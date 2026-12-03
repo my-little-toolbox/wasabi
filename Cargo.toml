@@ -1,0 +1,45 @@
+[package]
+name = "wasabi"
+version = "0.42.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Wasabi, explorateur de fichiers Linux avec egui, disposé comme celui de Windows 98"
+
+[dependencies]
+alacritty_terminal = "0.26"
+# Thèmes communs à Wasabi et Cracotte (mini-CSS). Par chemin tant que le dépôt
+# GitHub n'existe pas ; ensuite : tartan = { git = "https://github.com/…/tartan" }.
+tartan = { path = "../tartan" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+eframe = { version = "0.37", default-features = false, features = ["clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }
+md5 = "0.8"
+png = "0.18"
+# Manuel intégré (aide) : lecture du Markdown de manuel/.
+pulldown-cmark = { version = "0.13", default-features = false }
+raw-window-handle = "0.6"
+resvg = { version = "0.50", default-features = false }
+rustix = { version = "1", features = ["fs", "process", "termios"] }
+syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
+trash = "5.4"
+# Déjà tiré par le presse-papiers : type MIME d'après le contenu (base du système).
+tree_magic_mini = "3.2"
+two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+# Mêmes versions que celles d'eframe : forcer X11, et glisser-déposer XDND.
+winit = { version = "0.30", default-features = false, features = ["x11"] }
+x11rb = "0.13"
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+# La coloration syntaxique et le décodage des images (mode « aperçu » :
+# photos entières) sont trop lents sans optimisation, même en mise au point.
+[profile.dev.package]
+fdeflate.opt-level = 3
+image.opt-level = 3
+image-webp.opt-level = 3
+png.opt-level = 3
+zune-jpeg.opt-level = 3
+fancy-regex.opt-level = 3
+regex-automata.opt-level = 3
+regex-syntax.opt-level = 3
+syntect.opt-level = 3
+two-face.opt-level = 3

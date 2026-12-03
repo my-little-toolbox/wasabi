@@ -1,0 +1,263 @@
+//! Tout ce que l'interface peut demander à l'application.
+//!
+//! Les widgets ne modifient jamais l'état : ils émettent des actions.
+//! Pour ajouter une fonctionnalité, on ajoute une variante ici puis son
+//! traitement dans `app/actions.rs`.
+
+use std::path::PathBuf;
+
+use super::bookmarks::ItemId;
+use super::integration::Integration;
+use super::settings::{DetailsColumn, IconSize, SortColumn, ThemeChoice, ViewMode};
+use super::symfony::Daemon;
+use super::task::TaskId;
+use super::terminal::TerminalCommand;
+use super::yarn::YarnRequest;
+
+#[derive(Debug, Clone)]
+pub enum Action {
+    // Navigation
+    Navigate(PathBuf),
+    /// Texte saisi dans la barre d'adresse.
+    GoToAddress(String),
+    Back,
+    Forward,
+    Up,
+    Home,
+    Refresh,
+
+    // Arborescence
+    ToggleNode(PathBuf),
+
+    /// Ouvre un nœud (survol prolongé pendant un glisser).
+    ExpandNode(PathBuf),
+
+    // Sélection et ouverture
+    /// Clic sur un élément ; `toggle` = Ctrl, `range` = Maj.
+    Click {
+        path: PathBuf,
+        toggle: bool,
+        range: bool,
+    },
+    SetSelection(Vec<PathBuf>),
+    SelectAll,
+    ClearSelection,
+    /// Déplace la sélection de n éléments (clavier).
+    MoveSelection {
+        delta: isize,
+        extend: bool,
+    },
+    SelectFirst {
+        extend: bool,
+    },
+    SelectLast {
+        extend: bool,
+    },
+    // Fichiers
+    Move {
+        sources: Vec<PathBuf>,
+        destination: PathBuf,
+    },
+    /// Demande le nom du dossier à créer dans `parent`.
+    AskNewFolder(PathBuf),
+    CreateFolder {
+        parent: PathBuf,
+        name: String,
+    },
+    /// Met de côté des éléments, à déplacer au prochain « Coller ».
+    Cut(Vec<PathBuf>),
+    Paste(PathBuf),
+    /// Demande confirmation avant de retirer des éléments.
+    AskDelete {
+        paths: Vec<PathBuf>,
+        permanent: bool,
+    },
+    Delete {
+        paths: Vec<PathBuf>,
+        permanent: bool,
+    },
+    /// Remet ces éléments de la corbeille à leur emplacement d'origine.
+    Restore(Vec<PathBuf>),
+    /// Demande confirmation avant de vider la corbeille.
+    AskEmptyTrash,
+    EmptyTrash,
+    Open(PathBuf),
+    OpenSelected,
+    /// Ouvre ces éléments avec l'application d'identifiant `app` (fichier
+    /// `.desktop`), parmi celles proposées par « Ouvrir avec ».
+    OpenWith {
+        app: String,
+        paths: Vec<PathBuf>,
+    },
+    /// Lance l'éditeur de texte de l'utilisateur depuis `folder`, sur
+    /// `files` (aucun : l'éditeur seul). Dans le terminal, en plein écran,
+    /// si c'est un éditeur en ligne de commande.
+    OpenInEditor {
+        folder: PathBuf,
+        files: Vec<PathBuf>,
+    },
+    /// Montre cet élément en mode « aperçu » (menu contextuel).
+    Preview(PathBuf),
+    /// Entre en mode « aperçu » sur l'élément sélectionné, ou en sort.
+    TogglePreview,
+    ClosePreview,
+    /// Mode « aperçu » : élément suivant (1) ou précédent (-1) qui a un
+    /// aperçu, en bouclant.
+    PreviewStep(isize),
+    /// Copie ces chemins en texte (le dossier affiché si la liste est vide).
+    CopyPaths(Vec<PathBuf>),
+
+    // Affichage
+    SetViewMode(ViewMode),
+    /// Choisit une taille d'icônes (et passe en vue « Icônes »).
+    SetIconSize(IconSize),
+    /// Taille supérieure (+1) ou inférieure (-1).
+    ZoomIcons(i32),
+    SortBy(SortColumn),
+    /// Largeur d'une colonne de la vue « Détails », choisie à la souris.
+    SetColumnWidth(DetailsColumn, u16),
+    ToggleHidden,
+    /// Arborescence complète, ou à partir du dossier personnel.
+    ToggleFullTree,
+    SetTheme(ThemeChoice),
+    /// Relit les thèmes de `~/.config/wasabi/themes`.
+    ReloadThemes,
+    /// Ajoute `.wasabicfg` à ce `.gitignore` global.
+    AddToGitignore(PathBuf),
+    /// `true` : ne plus proposer d'ajouter `.wasabicfg` au `.gitignore`
+    /// global (« Ne plus demander ») ; `false` : le proposer de nouveau.
+    SetGitignoreDeclined(bool),
+    /// Commande de l'éditeur de texte (vide : `nano`).
+    SetEditorCommand(String),
+    /// L'éditeur se lance dans le terminal intégré (ligne de commande).
+    SetEditorInTerminal(bool),
+    /// Active ou désactive une intégration (onglet « Intégrations »).
+    SetIntegration(Integration, bool),
+
+    // Favoris
+    /// Ouvre la fenêtre d'ajout (ou de modification) d'un favori pour le
+    /// dossier affiché.
+    BookmarkCurrent,
+    /// Enregistre un favori : nouveau (`id` absent) ou existant.
+    SaveBookmark {
+        id: Option<ItemId>,
+        path: PathBuf,
+        name: String,
+        folder: ItemId,
+    },
+    /// Retire tous les favoris qui pointent vers ce dossier.
+    RemoveBookmarks(PathBuf),
+    CreateBookmarkFolder {
+        parent: ItemId,
+        name: String,
+    },
+    ToggleBookmarksBar,
+
+    CancelTask(TaskId),
+
+    // Terminal
+    /// Affiche ou masque le terminal ; le premier affichage le lance.
+    ToggleTerminal,
+    /// Le terminal prend toute la zone de droite, ou y reprend sa place sous
+    /// la liste des fichiers. Il s'affiche (et démarre) au besoin.
+    ToggleTerminalMaximized,
+    Terminal(TerminalCommand),
+    /// Lance `make <target>` dans le terminal (affiché, lancé au besoin),
+    /// pour le Makefile de `folder`.
+    RunMake {
+        folder: PathBuf,
+        target: String,
+    },
+    /// Lance `cargo run` dans le terminal (affiché, lancé au besoin), pour
+    /// le projet Rust de `folder`.
+    CargoRun {
+        folder: PathBuf,
+    },
+
+    // Symfony
+    /// Démarre (`start`) ou arrête un démon de la CLI Symfony pour le projet
+    /// PHP `project`, en arrière-plan.
+    Symfony {
+        daemon: Daemon,
+        start: bool,
+        project: PathBuf,
+    },
+
+    // Yarn
+    /// Compile, surveille ou arrête la surveillance du front du projet Yarn
+    /// `project`, en arrière-plan.
+    Yarn {
+        project: PathBuf,
+        request: YarnRequest,
+    },
+
+    // Application
+    ShowAbout,
+    /// Ouvre l'aide, à cette page du manuel si elle est donnée.
+    ShowHelp(Option<String>),
+    /// Ouvre une adresse web (lien du manuel) dans le navigateur.
+    OpenUrl(String),
+    ShowPreferences,
+    Quit,
+}
+
+impl Action {
+    /// Agit sur la liste des fichiers : les commandes du menu principal et
+    /// du clavier la visent de nouveau (et non plus l'arborescence).
+    pub fn acts_on_file_list(&self) -> bool {
+        matches!(
+            self,
+            Self::Click { .. }
+                | Self::SetSelection(_)
+                | Self::SelectAll
+                | Self::ClearSelection
+                | Self::MoveSelection { .. }
+                | Self::SelectFirst { .. }
+                | Self::SelectLast { .. }
+                | Self::Preview(_)
+                | Self::PreviewStep(_)
+        )
+    }
+
+    /// Chemins où l'action ajouterait ou retirerait des éléments. Dans la
+    /// corbeille, seuls la restauration, la suppression définitive et le
+    /// vidage sont permis : une action dont un de ces chemins y est est
+    /// refusée. Toute nouvelle action qui ajoute ou retire un élément doit
+    /// figurer ici.
+    pub fn changes_in(&self) -> Vec<&PathBuf> {
+        match self {
+            Self::Move {
+                sources,
+                destination,
+            } => sources.iter().chain([destination]).collect(),
+            Self::AskNewFolder(parent) | Self::CreateFolder { parent, .. } => vec![parent],
+            Self::Cut(paths) => paths.iter().collect(),
+            Self::Paste(destination) => vec![destination],
+            _ => Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_changes_name_their_paths() {
+        let (a, b) = (PathBuf::from("/a"), PathBuf::from("/b"));
+        let moved = Action::Move {
+            sources: vec![a.clone()],
+            destination: b.clone(),
+        };
+        assert_eq!(moved.changes_in(), [&a, &b]);
+        assert_eq!(Action::Paste(b.clone()).changes_in(), [&b]);
+        assert_eq!(Action::AskNewFolder(a.clone()).changes_in(), [&a]);
+        // Restaurer et supprimer ont leurs propres règles.
+        assert!(Action::Restore(vec![a.clone()]).changes_in().is_empty());
+        let delete = Action::AskDelete {
+            paths: vec![a],
+            permanent: true,
+        };
+        assert!(delete.changes_in().is_empty());
+    }
+}

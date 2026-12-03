@@ -1,0 +1,259 @@
+//! Interface. Chaque module dessine une zone de la fenêtre à partir de [`View`]
+//! (lecture seule) et émet des [`Action`].
+
+mod address_bar;
+pub mod bookmarks;
+pub mod commands;
+mod content;
+pub mod dialogs;
+pub mod drag_drop;
+mod git_status;
+pub mod help;
+mod menu_bar;
+mod modal;
+mod preferences;
+pub mod shortcut;
+mod status_bar;
+mod tasks;
+mod terminal;
+mod toolbar;
+mod tree_panel;
+mod widgets;
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use eframe::egui::{CentralPanel, Frame, Margin, Panel, Ui};
+
+use crate::apps::Applications;
+use crate::completion::Completions;
+use crate::fs::tree::TreeNode;
+use crate::git::{GitService, Marker};
+use crate::model::action::Action;
+use crate::model::bookmarks::Bookmarks;
+use crate::model::directory::Directory;
+use crate::model::history::History;
+use crate::model::settings::Settings;
+use crate::model::task::TaskInfo;
+use crate::preview::{Pictures, TextPreviews};
+use crate::theme::catalog::Catalog;
+use crate::theme::{Skin, icons::Icons};
+use crate::thumbnail::Thumbnails;
+
+/// Tout ce que l'interface a le droit de lire.
+pub struct View<'a> {
+    pub settings: &'a Settings,
+    pub directory: &'a Directory,
+    pub history: &'a History,
+    pub tree: &'a TreeNode,
+    pub icons: &'a Icons,
+    pub themes: &'a Catalog,
+    pub bookmarks: &'a Bookmarks,
+    /// Terminal affiché (lancé et visible).
+    pub terminal: Option<&'a crate::terminal::Session>,
+    /// Le terminal affiché prend toute la zone de droite.
+    pub terminal_maximized: bool,
+    pub thumbnails: &'a Thumbnails,
+    pub previews: &'a TextPreviews,
+    /// Mode « aperçu » : texte entier et image en pleine résolution.
+    pub full_texts: &'a TextPreviews,
+    pub pictures: &'a Pictures,
+    /// Captures du manuel (aide).
+    pub help_images: &'a crate::help::images::HelpImages,
+    /// Propositions de la barre d'adresse.
+    pub completions: &'a Completions,
+    /// Applications de « Ouvrir avec ».
+    pub applications: &'a Applications,
+    pub git: &'a GitService,
+    /// Serveur et proxy Symfony (projet PHP).
+    pub symfony: &'a crate::symfony::SymfonyService,
+    /// `yarn build` et `yarn watch` (projet Yarn).
+    pub yarn: &'a crate::yarn::YarnService,
+    /// Marques du dépôt du dossier affiché.
+    pub marker: Option<&'a Marker>,
+    /// Actions de fichiers en cours ou en attente.
+    pub tasks: &'a [TaskInfo],
+    /// Éléments coupés, affichés estompés.
+    pub cut: &'a [PathBuf],
+    /// Dossier en cours de lecture, et depuis combien de temps.
+    pub loading: Option<(&'a Path, Duration)>,
+}
+
+pub use content::PreviewMode;
+
+/// Une lecture plus brève ne s'annonce pas : elle clignoterait.
+pub const LOADING_NOTICE: Duration = Duration::from_millis(300);
+
+/// État purement visuel, conservé d'une image à l'autre.
+#[derive(Default)]
+pub struct UiState {
+    /// Texte de la barre d'adresse.
+    pub address: String,
+    /// Autocomplétion de la barre d'adresse.
+    pub address_completion: address_bar::Completion,
+    /// Fenêtre d'ajout ou de modification d'un favori.
+    pub bookmark_panel: Option<bookmarks::Panel>,
+    /// Étoile de la barre d'adresse, où s'ouvre cette fenêtre.
+    pub star_rect: Option<eframe::egui::Rect>,
+    pub error: Option<String>,
+    pub new_folder: Option<dialogs::NewFolder>,
+    pub confirm_delete: Option<dialogs::ConfirmDelete>,
+    /// Confirmation du vidage de la corbeille : nombre d'éléments, s'il est
+    /// connu (corbeille affichée).
+    pub confirm_empty_trash: Option<Option<usize>>,
+    /// Proposer d'ajouter `.wasabicfg` à ce `.gitignore` global.
+    pub gitignore_prompt: Option<PathBuf>,
+    /// Dossier cliqué dans l'arborescence : cible des commandes tant qu'il
+    /// est affiché et qu'on n'a pas cliqué dans la liste des fichiers.
+    pub tree_focus: Option<PathBuf>,
+    pub show_about: bool,
+    /// Fenêtre « Préférences » ouverte (fenêtre du système à part, qui ne
+    /// bloque pas la fenêtre principale).
+    pub show_preferences: bool,
+    /// La fenêtre « Préférences » doit passer au premier plan.
+    pub focus_preferences: bool,
+    /// Fenêtre « Aide de Wasabi » (fenêtre du système à part).
+    pub help: help::HelpState,
+    /// Onglet affiché dans « Préférences » (gardé à la fermeture).
+    pub preferences_tab: usize,
+    /// Commande de l'éditeur en cours de saisie dans « Préférences »,
+    /// enregistrée quand le champ perd le clavier.
+    pub editor_draft: Option<String>,
+    pub scroll_to_selection: bool,
+    pub scroll_tree_to_current: bool,
+    /// La liste de droite doit revenir en haut.
+    pub reset_content_scroll: bool,
+    /// Nombre de colonnes de la vue icônes (pour les flèches du clavier).
+    pub grid_columns: usize,
+    /// Hauteur du terminal choisie à la souris (0 : par défaut).
+    pub terminal_height: f32,
+    /// Le terminal vient d'être affiché : il prend le clavier.
+    pub focus_terminal: bool,
+    /// Molette accumulée au-dessus du terminal, en lignes.
+    pub terminal_wheel: f32,
+    /// Souris transmise au programme du terminal qui la demande.
+    pub terminal_mouse: terminal::mouse::Tracking,
+    /// Zoom Ctrl+molette accumulé, en attente d'un cran complet.
+    pub zoom_accumulator: f32,
+    /// Éléments en cours de glisser-déposer.
+    pub drag: Option<drag_drop::Drag>,
+    /// Dossier survolé pendant un glisser (recalculé à chaque image).
+    pub drop_target: Option<PathBuf>,
+    /// Le terminal est survolé pendant un glisser (recalculé à chaque image) :
+    /// un dépôt y écrit les chemins.
+    pub terminal_drop: bool,
+    /// Nœud replié survolé, et depuis quand : il s'ouvre après un délai.
+    pub spring: Option<(PathBuf, f64)>,
+    /// Rectangle de sélection en cours.
+    pub band: Option<content::Band>,
+    /// Colonne de la vue « Détails » en cours de redimensionnement.
+    pub column_resize: Option<content::ColumnResize>,
+    /// Fenêtres de progression (masquées, rouvertes).
+    pub task_windows: tasks::Windows,
+    /// Mode « aperçu », s'il est actif.
+    pub preview: Option<content::PreviewMode>,
+}
+
+impl UiState {
+    pub fn on_directory_changed(&mut self, path: &Path) {
+        if self.tree_focus.as_deref() != Some(path) {
+            self.tree_focus = None;
+        }
+        self.address = path.display().to_string();
+        self.scroll_tree_to_current = true;
+        self.scroll_to_selection = true;
+        self.reset_content_scroll = true;
+        self.drag = None;
+        self.band = None;
+        self.column_resize = None;
+        self.preview = None;
+    }
+
+    /// La souris est-elle en train de glisser quelque chose ?
+    pub fn mouse_gesture(&self) -> bool {
+        self.drag.is_some() || self.band.is_some()
+    }
+
+    /// Affiche une erreur. Une autre déjà affichée (survenue dans la même
+    /// image) n'est pas perdue : le message s'y ajoute.
+    pub fn report(&mut self, message: impl Into<String>) {
+        let message = message.into();
+        match &mut self.error {
+            Some(shown) if *shown != message => {
+                shown.push('\n');
+                shown.push_str(&message);
+            }
+            Some(_) => {}
+            None => self.error = Some(message),
+        }
+    }
+
+    pub fn has_dialog(&self) -> bool {
+        self.error.is_some()
+            || self.show_about
+            || self.new_folder.is_some()
+            || self.confirm_delete.is_some()
+            || self.confirm_empty_trash.is_some()
+            || self.gitignore_prompt.is_some()
+            || self.bookmark_panel.is_some()
+    }
+}
+
+pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
+    // « Chicago 95 » : fond gris sans traits entre les barres. Sinon, les
+    // panneaux d'egui avec leurs séparations.
+    let skin = Skin::of(ui.ctx());
+    let lines = !skin.beveled;
+    let bar = Frame::new()
+        .fill(skin.panel)
+        .inner_margin(Margin::symmetric(4, 2));
+    // Barre de menus : fond du thème (`menu-bar`), bleu canard en CDE.
+    let menu_bar = bar.fill(skin.parts.menu_bar.background.unwrap_or(skin.panel));
+    let body = Frame::new().fill(skin.panel).inner_margin(Margin::same(2));
+
+    // L'ordre compte : les panneaux extérieurs sont déclarés en premier.
+    let bar_rect = Panel::top("menu_bar")
+        .frame(menu_bar)
+        .show_separator_line(lines)
+        .show(ui, |ui| menu_bar::show(ui, view, state, actions))
+        .response
+        .rect;
+    // Relief de la barre (`menu-bar { bevel }`), en saillie sous Motif.
+    tartan::component_bevel(ui.painter(), bar_rect, &skin.parts.menu_bar);
+    Panel::top("toolbar")
+        .frame(bar)
+        .show_separator_line(lines)
+        .show(ui, |ui| toolbar::show(ui, view, actions));
+    Panel::top("address_bar")
+        .frame(bar)
+        .show_separator_line(lines)
+        .show(ui, |ui| address_bar::show(ui, view, state, actions));
+    if !view.settings.hide_bookmarks_bar && !bookmarks::bar::is_empty(view) {
+        Panel::top("bookmarks_bar")
+            .frame(bar)
+            .show_separator_line(lines)
+            .show(ui, |ui| bookmarks::bar::show(ui, view, actions));
+    }
+    Panel::bottom("status_bar")
+        .frame(bar)
+        .show_separator_line(lines)
+        .show(ui, |ui| status_bar::show(ui, view, state, actions));
+    state.drop_target = None;
+    state.terminal_drop = false;
+    Panel::left("tree_panel")
+        .resizable(true)
+        .default_size(220.0)
+        .size_range(120.0..=(ui.available_width() * 0.6).max(120.0))
+        .frame(body)
+        .show(ui, |ui| tree_panel::show(ui, view, state, actions));
+    CentralPanel::default()
+        .frame(body)
+        .show(ui, |ui| content::show(ui, view, state, actions));
+
+    drag_drop::finish(ui.ctx(), state, actions);
+    tasks::windows(ui.ctx(), view, state, actions);
+    preferences::window(ui.ctx(), view, state, actions);
+    help::window(ui.ctx(), view, state, actions);
+    bookmarks::panel::show(ui.ctx(), view, state, actions);
+    dialogs::show(ui.ctx(), state, actions);
+}

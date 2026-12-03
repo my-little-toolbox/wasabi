@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#e8d3a2"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0644a"/><stop offset="1" stop-color="#b3291b"/></linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b87a3e"/><stop offset="1" stop-color="#7a4a1c"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#9fd2fb"/><stop offset="1" stop-color="#3b82d0"/></linearGradient>
+  </defs>
+  <rect x="31" y="7" width="6" height="11" rx="1" fill="#a7472f" stroke="#5c2414" stroke-width="2"/>
+  <path d="M9 22 V42 Q9 44 11 44 H37 Q39 44 39 42 V22" fill="url(#wall)" stroke="#6e5326" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M3 24.5 L24 5 L45 24.5 Q46 26 44 26.5 L41.5 27 L24 11 L6.5 27 L4 26.5 Q2 26 3 24.5 Z" fill="url(#roof)" stroke="#5c1a10" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="14" y="30" width="9" height="14" rx="1.5" fill="url(#door)" stroke="#4a2a0c" stroke-width="2"/>
+  <circle cx="20.5" cy="37.5" r="1.1" fill="#f6d36b"/>
+  <rect x="27" y="29" width="8" height="8" rx="1" fill="url(#glass)" stroke="#2c4f78" stroke-width="2"/>
+  <path d="M31 29 V37 M27 33 H35" stroke="#2c4f78" stroke-width="1.4"/>
+</svg>

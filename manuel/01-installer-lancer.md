@@ -1,0 +1,72 @@
+# 1. Installer et lancer
+
+[← Sommaire](README.md) · [Chapitre suivant →](02-fenetre-principale.md)
+
+## Prérequis
+
+- Linux (Wasabi ne fonctionne pas sous Windows ni macOS).
+- **Rust 1.95 ou plus récent** pour le compiler : `rustup update stable`
+  (installation : <https://rustup.rs>). La première compilation télécharge les
+  dépendances : il faut une connexion internet.
+- Sur une installation minimale de Debian ou Ubuntu, quelques paquets système :
+
+  ```bash
+  sudo apt install build-essential libxkbcommon-x11-0 libgl1 libegl1 libfontconfig1 xdg-utils
+  ```
+
+- Facultatif : `git` (2.26 ou plus) pour l'[état Git](10-git.md), la CLI
+  `symfony` pour les [boutons Symfony](09-outils-developpement.md#projets-php--serveur-et-proxy-symfony),
+  `cargo` et `make` pour les autres outils de développement.
+
+## Lancer depuis les sources
+
+Dans le dossier du dépôt :
+
+```bash
+cargo run                      # ouvre votre dossier personnel
+cargo run -- /usr/share        # ouvre un dossier précis
+cargo run --release            # version optimisée (plus rapide)
+```
+
+## Installer dans le menu des applications
+
+Le script `packaging/linux/install.sh` compile la version optimisée puis
+installe le programme, son lanceur (`wasabi.desktop`), son icône et ses
+métadonnées AppStream. Wasabi apparaît alors dans le menu des applications.
+
+```bash
+packaging/linux/install.sh                  # dans ~/.local, sans sudo
+packaging/linux/install.sh --uninstall      # désinstalle
+```
+
+Pour tous les utilisateurs, compiler d'abord sans `sudo`, puis installer dans
+`/usr/local` :
+
+```bash
+cargo build --release --locked
+sudo packaging/linux/install.sh             # implique --no-build
+```
+
+Autres options : `--prefix /un/dossier`, `--no-build` ; la variable `DESTDIR`
+est respectée. Le lanceur contient le chemin complet du programme :
+`~/.local/bin` n'a pas besoin d'être dans le `PATH`. La désinstallation laisse
+les préférences (`~/.config/wasabi`) et les miniatures.
+
+Wasabi est proposé pour ouvrir les dossiers, sans devenir le gestionnaire de
+fichiers par défaut. Pour qu'il le devienne :
+
+```bash
+xdg-mime default wasabi.desktop inode/directory
+```
+
+## Session X11 ou Wayland
+
+Wasabi passe par X11 (XWayland sur une session Wayland), ce qui permet le
+glisser-déposer avec les autres applications. Sans serveur X, il démarre en
+Wayland natif, sans glisser-déposer avec l'extérieur.
+
+## Quitter
+
+*Fichier › Fermer* ou **Ctrl+Q**. La fenêtre refuse de se fermer tant qu'une
+copie, un déplacement ou une suppression est en cours (voir
+[Actions en cours](05-gerer-fichiers.md#actions-en-cours)).

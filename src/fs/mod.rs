@@ -1,0 +1,23 @@
+//! Accès au système de fichiers. Aucune dépendance à egui ici.
+
+pub mod bookmarks;
+pub mod cargo;
+pub mod completion;
+pub mod composer;
+pub mod conf;
+pub mod create;
+pub mod entry;
+pub mod folder_views;
+pub mod guard;
+pub mod makefile;
+pub mod opener;
+pub mod operations;
+pub mod path;
+pub mod preferences;
+pub mod reader;
+pub mod removal;
+pub mod themes;
+pub mod trash_bin;
+pub mod tree;
+pub mod uri;
+pub mod yarn;

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Petit éléphant bleu-violet de profil (projets PHP). -->
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a7b0e0"/>
+      <stop offset="1" stop-color="#6a74b4"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#2e3466" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Pattes, corps, tête, trompe. -->
+    <path d="M12 30 V41 H18 V34 H27 V41 H33 V30 Z" fill="url(#skin)"/>
+    <path d="M7 27 C7 17 15 12 24 12 C30 12 33 14 35 16 L35 33 C30 35 13 35 9 33 C7.5 32 7 30 7 27 Z" fill="url(#skin)"/>
+    <path d="M30 13 C36 9 44 12 44 20 C44 24 43 27 43 31 C43 35 45 37 46 38 C44 40 40 39 39 35 C38 31 38 28 36 27 C33 26 30 22 30 18 Z" fill="url(#skin)"/>
+    <!-- Oreille. -->
+    <path d="M32 15 C27 15 25 19 26 24 C27 27 31 28 34 26 C35 22 35 18 32 15 Z" fill="#8a94cf"/>
+    <!-- Queue. -->
+    <path d="M7 24 C4 25 3 28 4 31" fill="none"/>
+  </g>
+  <circle cx="39" cy="19" r="2" fill="#1d2147"/>
+</svg>

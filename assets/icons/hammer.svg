@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Compiler : marteau penché, manche en bois, tête d'acier. -->
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0a860"/>
+      <stop offset="1" stop-color="#a0662a"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4e8ee"/>
+      <stop offset="1" stop-color="#7c8794"/>
+    </linearGradient>
+  </defs>
+  <!-- Manche, de la tête vers le bas à gauche. -->
+  <path d="M27.5 17.5 L31 21 L10.5 41.5 C9.5 42.5 8 42.5 7 41.5 C6 40.5 6 39 7 38 Z"
+        fill="url(#wood)" stroke="#5e3812" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Tête : panne à gauche, table de frappe à droite. -->
+  <g transform="rotate(45 30 15)">
+    <path d="M17 10 L38 10 L41 12 L41 20 L38 22 L17 22 L14 19 L14 13 Z"
+          fill="url(#steel)" stroke="#2f3a46" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M17 13 L38 13" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

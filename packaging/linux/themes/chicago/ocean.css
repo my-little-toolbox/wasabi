@@ -1,0 +1,64 @@
+/* Exemple de variante tartan : un thème en relief sur fond sombre, de la
+   famille Chicago (la forme de Windows 95). Commun à Wasabi et Cracotte.
+
+   Installation : copier ce fichier dans ~/.local/share/tartan/chicago/
+   (identifiant chicago/ocean), puis Préférences (Ctrl+,) › onglet « Thème »
+   › Recharger les thèmes. Il faut aussi la famille Chicago (style.css), que
+   installe tartan (install.sh) ; @import la trouve où qu'elle soit.
+
+   Une variante ne change que des couleurs (les variables de style.css) ;
+   elle peut aussi ajouter des règles, comme le fond des boutons ici.
+   Couleurs : #rgb, #rrggbb ou #rrggbbaa. */
+@import "style.css";
+@variant "Océan";
+
+:root {
+  --face: #1b2a38;
+  --face-hover: #2c4560;
+  --field: #0f1a24;
+  --text: #e0ecf5;
+  --weak-text: #7d93a8;
+  --selection: #2f6f9f;
+  --selection-text: #ffffff;
+  --accent: #7fc4ff;
+  --menu-selection: #2f6f9f;
+  --menu-selection-text: #ffffff;
+  --tooltip: #ffffe1;
+  --tooltip-text: #000000;
+
+  /* Arêtes des reliefs : éclairées, puis dans l'ombre. */
+  --highlight: #4d6a86;
+  --light: #34506b;
+  --shadow: #0d151d;
+  --dark-shadow: #05090d;
+
+  /* Cracotte : lignes de mode. */
+  --title-bar: #2f6f9f;
+  --title-bar-text: #ffffff;
+  --title-bar-inactive: #22364a;
+  --title-bar-inactive-text: #7d93a8;
+
+  /* Terminal intégré de Wasabi : texte, curseur, puis les 16 couleurs ANSI
+     (0 à 7 normales, 8 à 15 vives). */
+  --terminal-text: #d6e6f2;
+  --terminal-cursor: #7fc4ff;
+  --ansi-0: #0b141c;
+  --ansi-1: #aa0000;
+  --ansi-2: #00aa00;
+  --ansi-3: #aa5500;
+  --ansi-4: #4f9de8;
+  --ansi-5: #aa00aa;
+  --ansi-6: #00aaaa;
+  --ansi-7: #aaaaaa;
+  --ansi-8: #555555;
+  --ansi-9: #ff5555;
+  --ansi-10: #55ff55;
+  --ansi-11: #ffff55;
+  --ansi-12: #7fc4ff;
+  --ansi-13: #ff55ff;
+  --ansi-14: #55ffff;
+  --ansi-15: #ffffff;
+}
+
+button { background: #22364a; }
+wasabi-terminal:selected { background: var(--selection); color: var(--selection-text); }

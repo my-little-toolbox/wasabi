@@ -1,0 +1,149 @@
+# 5. Gérer les fichiers
+
+[← Sommaire](README.md) · [← Précédent](04-apercus.md) · [Suivant →](06-corbeille.md)
+
+> **Rien n'est jamais écrasé.** Si un nom existe déjà à destination,
+> l'élément reste en place et un message l'indique. Toute suppression est
+> confirmée.
+
+## Sélection
+
+- **Clic** : un élément. **Ctrl+clic** : ajoute ou retire. **Maj+clic** : une
+  plage (**Ctrl+Maj+clic** l'ajoute à la sélection).
+- **Rectangle de sélection** : glisser depuis une zone vide ; en vue
+  « Détails », aussi depuis les colonnes Taille, Type ou Date. Avec Ctrl, il
+  inverse la sélection existante.
+- **Clavier** : flèches, Début, Fin (avec Maj : étendre la sélection),
+  **Ctrl+A** pour tout sélectionner, **Échap** pour désélectionner.
+
+**Cible des commandes** : la sélection de la liste. Après un clic sur un
+dossier de l'arborescence, c'est ce dossier (affiché) qui est coupé ou
+supprimé, jusqu'au prochain clic dans la liste. Le clic droit agit sur
+l'élément visé, sans changer de dossier.
+
+## Menu contextuel
+
+Le clic droit sur un fichier, une sélection, un dossier de l'arborescence ou
+le fond de la liste ouvre un menu avec les commandes qui s'y appliquent.
+Chaque commande existe aussi dans la barre des menus et au clavier.
+
+![Menu contextuel](images/clic-droit.png)
+
+## Ouvrir
+
+Double-clic ou **Entrée** : un dossier s'affiche ; un fichier s'ouvre avec
+l'application par défaut du bureau (`xdg-open`).
+
+### Ouvrir avec l'éditeur
+
+Le bouton **Éditeur** de la barre d'outils, **Ctrl+E**, *Fichier › Ouvrir
+avec l'éditeur* et la même entrée du clic droit sur un fichier lancent votre
+éditeur de texte (`nano` par défaut, réglable dans les
+[Préférences](11-preferences.md#éditeur)) :
+
+- **depuis le dossier affiché**, sur les éléments sélectionnés : avec
+  plusieurs fichiers, l'éditeur les reçoit tous ;
+- sans sélection, l'éditeur s'ouvre seul, dans le dossier affiché ;
+- un éditeur **en ligne de commande** (case *Lancer dans le terminal*,
+  cochée par défaut) s'ouvre dans le [terminal intégré](08-terminal.md#éditeur-de-texte),
+  en plein écran ; sinon, l'éditeur est lancé comme un programme à part
+  (`code --wait`, `gedit`…).
+
+L'entrée n'existe pas dans la corbeille : rien ne s'y modifie.
+
+### Ouvrir avec
+
+Le sous-menu **Ouvrir avec** du clic droit propose l'application par défaut,
+marquée « (par défaut) », puis les autres par ordre alphabétique, chacune
+avec son icône.
+
+![Ouvrir avec](images/ouvrir-avec.png)
+
+- Les applications sont celles du système, trouvées comme le fait GIO (GNOME) :
+  type MIME du fichier (d'après son nom, sinon son contenu, types parents
+  compris : un source Rust propose les éditeurs de texte), fichiers `.desktop`
+  et préférences `mimeapps.list`.
+- Les icônes viennent du thème d'icônes du bureau.
+- Pour une sélection de plusieurs types, seules les applications qui les
+  ouvrent tous sont proposées. Une application qui s'ouvre une fois par
+  fichier est refusée au-delà de dix fichiers.
+- Une application en terminal s'ouvre dans le terminal du bureau
+  (`xdg-terminal-exec`, `x-terminal-emulator`…).
+
+## Nouveau dossier
+
+*Fichier › Nouveau dossier…*, clic droit, ou **Ctrl+Maj+N** : saisir le nom,
+puis **Entrée** ou **Créer**.
+
+![Nouveau dossier](images/nouveau-dossier.png)
+
+## Couper, coller
+
+**Ctrl+X** puis **Ctrl+V** dans le dossier de destination : les éléments sont
+**déplacés**. Il n'y a pas encore de copie. Le presse-papiers est interne à
+Wasabi ; seuls les chemins sont placés en texte dans celui du système
+(**Ctrl+Maj+C**, *Copier le chemin*, les y met aussi).
+
+## Glisser-déposer
+
+Glisser la sélection sur un dossier de la liste ou de l'arborescence la
+**déplace** dedans (en vue « Détails », la saisir par son nom). Une
+bulle indique ce qui va se passer ; **Échap** annule.
+
+![Glisser-déposer](images/glisser-deposer.png)
+
+- Un nœud replié de l'arborescence s'ouvre si on le survole un moment ; les
+  listes défilent près de leurs bords.
+- Un dossier ne peut pas être déplacé dans lui-même. Si le dossier affiché
+  est déplacé, l'affichage le suit.
+- Vers un autre disque : copie complète, puis suppression de l'original
+  seulement si la copie a réussi. Dates et permissions sont conservées.
+- Déposer sur la **Corbeille** de l'arborescence met à la corbeille ; déposer
+  sur le [terminal](08-terminal.md) y écrit les chemins.
+
+### Avec les autres applications
+
+- **Vers Wasabi** : des fichiers glissés depuis une autre application sont
+  déplacés dans le dossier survolé (sur le fond de la liste : dans le dossier
+  affiché).
+- **Depuis Wasabi** : un glisser qui sort de la fenêtre continue vers les
+  autres applications. Wasabi propose une copie, ou un déplacement avec
+  **Maj** ; c'est l'autre application qui agit. Si elle demande ensuite à
+  Wasabi de supprimer l'original, Wasabi refuse.
+
+## Supprimer
+
+- **Suppr** (*Supprimer (corbeille)*) : met à la corbeille du bureau, après
+  confirmation.
+- **Maj+Suppr** (*Supprimer définitivement*) : irréversible. **Entrée** ne
+  suffit pas à confirmer : il faut cliquer.
+
+![Confirmation de mise à la corbeille](images/confirmation-suppression.png)
+
+Protections :
+
+- la racine, le dossier personnel (et ses parents) et les points de montage ne
+  peuvent être ni déplacés ni supprimés ;
+- une suppression définitive supprime les liens sans toucher à leur cible et
+  n'entre jamais dans un autre disque monté ;
+- sur un disque sans corbeille utilisable, la mise à la corbeille est refusée
+  (plutôt que de recopier l'élément dans la corbeille personnelle) : utiliser
+  Maj+Suppr.
+
+## Actions en cours
+
+Déplacements, suppressions, restaurations et vidage de la corbeille
+s'exécutent en arrière-plan ; la fenêtre reste utilisable.
+
+- **Fenêtre de progression** : elle apparaît si l'action dure plus d'une
+  demi-seconde. *Masquer* ou la croix la ferment sans arrêter l'action ;
+  *Annuler* l'arrête.
+- **Barre d'état** : tant qu'une action est en cours, une icône en bas à
+  droite en indique le nombre. Un clic liste les tâches avec leur
+  progression, *Détails* (rouvre la fenêtre) et *Annuler*.
+- **Annulation** : les éléments déjà traités le restent ; celui en cours de
+  copie reste intact à sa place, et sa copie partielle est supprimée.
+- Plusieurs actions s'exécutent en parallèle ; celles qui touchent aux mêmes
+  dossiers attendent leur tour.
+- Sur un même disque, un déplacement est instantané : la progression se voit
+  surtout vers une clé USB ou un autre disque.

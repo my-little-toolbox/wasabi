@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Wasabi
+GenericName=Explorateur de fichiers
+GenericName[en]=File Manager
+Comment=Parcourir et gérer ses fichiers, disposé comme l'explorateur de Windows 98
+Comment[en]=Browse and manage files, laid out like the Windows 98 explorer
+# install.sh remplace ces deux lignes par le chemin complet du programme installé.
+TryExec=wasabi
+Exec=wasabi %f
+Icon=wasabi
+Terminal=false
+Categories=System;FileTools;FileManager;
+Keywords=fichiers;dossiers;explorateur;files;folders;explorer;
+MimeType=inode/directory;
+StartupNotify=true
+# Même nom que l'app_id de la fenêtre (src/main.rs) : associe la fenêtre au lanceur.
+StartupWMClass=wasabi

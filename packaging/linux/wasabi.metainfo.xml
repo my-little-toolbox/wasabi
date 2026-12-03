@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>wasabi</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Wasabi</name>
+  <summary>Explorateur de fichiers disposé comme celui de Windows 98</summary>
+  <summary xml:lang="en">File manager laid out like the Windows 98 explorer</summary>
+  <description>
+    <p>
+      Wasabi est un explorateur de fichiers pour Linux : arborescence à gauche,
+      contenu du dossier à droite, barre d'adresse et barre d'état, comme
+      l'explorateur de Windows 98.
+    </p>
+    <ul>
+      <li>Miniatures selon la norme freedesktop et dossiers illustrés</li>
+      <li>Aperçu des images et des fichiers texte colorés</li>
+      <li>Déplacements et suppressions en arrière-plan, sans écrasement</li>
+      <li>État Git des dépôts et des fichiers</li>
+      <li>Thèmes clair, sombre et « Chicago 95 »</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">wasabi.desktop</launchable>
+  <provides>
+    <binary>wasabi</binary>
+  </provides>
+  <developer id="io.github.martin-damien">
+    <name>Damien</name>
+  </developer>
+  <url type="homepage">https://github.com/martin-damien/wasabi</url>
+  <url type="vcs-browser">https://github.com/martin-damien/wasabi</url>
+  <categories>
+    <category>System</category>
+    <category>FileManager</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.20.0" date="2026-11-30"/>
+  </releases>
+</component>

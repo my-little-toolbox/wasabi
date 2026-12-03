@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Makefile : feuille de cibles et marteau. -->
+  <defs>
+    <linearGradient id="sheet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe5ee"/>
+    </linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9d1dc"/>
+      <stop offset="1" stop-color="#6d7889"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="4" width="28" height="36" rx="3" fill="url(#sheet)" stroke="#6b7a90" stroke-width="2"/>
+  <path d="M10 12 H14 M17 12 H27 M10 19 H14 M17 19 H25 M10 26 H14 M17 26 H23" stroke="#2f5fb3" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M10 12 H14 M10 19 H14 M10 26 H14" stroke="#e0892b" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M26 44 L38 26" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M26 44 L38 26" stroke="#c48a4c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M31.5 21.5 L41.5 28.5 L45 23.5 L35 16.5 Z" fill="url(#head)" stroke="#3d4655" stroke-width="2" stroke-linejoin="round"/>
+</svg>

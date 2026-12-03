@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Fenêtre de terminal : invite « > » et curseur. -->
+  <defs>
+    <linearGradient id="screen" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#2b3445"/>
+      <stop offset="1" stop-color="#141a24"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="7" width="40" height="34" rx="4" fill="url(#screen)" stroke="#56627a" stroke-width="2"/>
+  <path d="M5 15 H43" stroke="#56627a" stroke-width="2"/>
+  <circle cx="9.5" cy="11" r="1.5" fill="#e66c5c"/>
+  <circle cx="14.5" cy="11" r="1.5" fill="#f2c14e"/>
+  <path d="M11 22 L18 27 L11 32" fill="none" stroke="#7fe08a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="21" y="30" width="10" height="3" rx="1" fill="#e8edf5"/>
+</svg>

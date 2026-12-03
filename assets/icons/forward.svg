@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ee06c"/><stop offset="1" stop-color="#23862a"/></linearGradient>
+  </defs>
+  <path d="M4 24 L22 7 Q25 5 25 9 V16 H41 Q44 16 44 19 V29 Q44 32 41 32 H25 V39 Q25 43 22 41 Z" transform="matrix(-1 0 0 1 48 0)" fill="url(#go)" stroke="#165c1c" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>
