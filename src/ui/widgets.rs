@@ -221,7 +221,7 @@ pub fn menu_body<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
                 add(ui)
             })
     });
-    chrome::popup_bevel(ui);
+    chrome::menu_bevel(ui);
     inner
 }
 
