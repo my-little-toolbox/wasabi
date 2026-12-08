@@ -618,6 +618,7 @@ name = "cracotte"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "image",
  "libc",
  "tartan",
 ]
