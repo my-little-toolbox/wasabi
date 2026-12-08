@@ -72,7 +72,7 @@ pub fn indicator(
                     }
                 })
             });
-            chrome::popup_bevel(ui.ctx(), ui.layer_id());
+            chrome::popup_bevel(ui);
         });
 }
 

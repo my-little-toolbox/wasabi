@@ -1,4 +1,4 @@
-//! Créer, couper, coller et supprimer.
+//! Créer, supprimer, restaurer.
 
 use std::path::PathBuf;
 
@@ -35,25 +35,6 @@ impl ExplorerApp {
                     .report(format!("Impossible de créer « {name} » : {e}"));
             }
         }
-    }
-
-    pub(super) fn cut(&mut self, paths: Vec<PathBuf>, ctx: &egui::Context) {
-        if paths.is_empty() {
-            return;
-        }
-        // Les chemins vont aussi dans le presse-papiers du système : sans texte
-        // dedans, egui ne signale pas Ctrl+V.
-        copy_paths_text(ctx, &paths);
-        self.cut = paths;
-    }
-
-    pub(super) fn paste(&mut self, destination: PathBuf) {
-        // Recoller sur place ne fait rien : les éléments restent coupés.
-        if self.cut.iter().all(|p| p.parent() == Some(&destination)) {
-            return;
-        }
-        let sources = std::mem::take(&mut self.cut);
-        self.tasks.start(Operation::Move { destination }, sources);
     }
 
     /// Dans la corbeille, on ne peut que supprimer définitivement : y
@@ -99,14 +80,13 @@ impl ExplorerApp {
             .filter_map(|item| self.directory.trash_info.get(item))
             .map(|info| info.original.clone())
             .collect();
-        self.cut
-            .retain(|cut| !items.iter().any(|p| cut.starts_with(p)));
+        self.forget_clipped(&items);
         self.tasks.start(Operation::Restore { origins }, items);
     }
 
     pub(super) fn empty_trash(&mut self) {
         if let Some(files) = trash_bin::files_dir() {
-            self.cut.retain(|cut| !cut.starts_with(&files));
+            self.forget_clipped(std::slice::from_ref(&files));
             self.tasks.start(Operation::EmptyTrash, vec![files]);
         }
     }
@@ -132,8 +112,7 @@ impl ExplorerApp {
     }
 
     pub(super) fn delete(&mut self, paths: Vec<PathBuf>, permanent: bool) {
-        self.cut
-            .retain(|cut| !paths.iter().any(|p| cut.starts_with(p)));
+        self.forget_clipped(&paths);
         let operation = if permanent {
             Operation::Delete
         } else {

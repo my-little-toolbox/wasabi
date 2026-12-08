@@ -68,7 +68,8 @@ pub fn bytes_to_copy(source: &Path, destination: &Path, monitor: &dyn Monitor) -
     }
 }
 
-fn tree_size(path: &Path, monitor: &dyn Monitor) -> u64 {
+/// Volume des fichiers de `path` (liens non suivis).
+pub fn tree_size(path: &Path, monitor: &dyn Monitor) -> u64 {
     let Ok(metadata) = fs::symlink_metadata(path) else {
         return 0;
     };
@@ -86,23 +87,10 @@ fn tree_size(path: &Path, monitor: &dyn Monitor) -> u64 {
         .sum()
 }
 
-/// Déplace `source` dans le dossier `destination`, en gardant son nom.
+/// Déplace `source` vers `target` (dossier et nom), sans rien écraser.
 ///
 /// Entre deux systèmes de fichiers, l'élément est copié en entier puis
 /// l'original est supprimé seulement si toute la copie a réussi.
-pub fn move_into(
-    source: &Path,
-    destination: &Path,
-    monitor: &mut dyn Monitor,
-) -> io::Result<Moved> {
-    let Some(name) = source.file_name() else {
-        return Err(io::Error::other("cet élément ne peut pas être déplacé"));
-    };
-    move_as(source, &destination.join(name), monitor)
-}
-
-/// Comme [`move_into`], mais vers `target` (dossier et nom) : la restauration
-/// rend son nom d'origine à un élément renommé dans la corbeille.
 pub fn move_as(source: &Path, target: &Path, monitor: &mut dyn Monitor) -> io::Result<Moved> {
     if monitor.cancelled() {
         return Ok(Moved::Cancelled);
@@ -170,7 +158,7 @@ fn plan_move(source: &Path, destination: &Path, new_name: &OsStr) -> io::Result<
     }))
 }
 
-fn conflict() -> io::Error {
+pub(super) fn conflict() -> io::Error {
     io::Error::new(
         io::ErrorKind::AlreadyExists,
         "un élément du même nom existe déjà à destination",
@@ -178,7 +166,7 @@ fn conflict() -> io::Error {
 }
 
 /// Renommage atomique qui échoue si la cible existe.
-fn rename_no_replace(source: &Path, target: &Path) -> io::Result<()> {
+pub(super) fn rename_no_replace(source: &Path, target: &Path) -> io::Result<()> {
     match renameat_with(CWD, source, CWD, target, RenameFlags::NOREPLACE) {
         Ok(()) => Ok(()),
         Err(Errno::EXIST) => Err(conflict()),
@@ -250,7 +238,7 @@ fn copy_then_remove(
     Ok(Moved::Done)
 }
 
-fn staging_path(target: &Path) -> io::Result<PathBuf> {
+pub(super) fn staging_path(target: &Path) -> io::Result<PathBuf> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let parent = target
         .parent()
@@ -263,7 +251,7 @@ fn staging_path(target: &Path) -> io::Result<PathBuf> {
 }
 
 /// Copie récursive qui ne suit pas les liens et ne remplace rien.
-fn copy_tree(
+pub(super) fn copy_tree(
     source: &Path,
     target: &Path,
     device: u64,
@@ -334,11 +322,13 @@ fn copy_file(
 }
 
 fn special_file() -> io::Error {
-    io::Error::other("les fichiers spéciaux ne peuvent pas changer de disque")
+    io::Error::other(
+        "les fichiers spéciaux (tubes, sockets, périphériques) ne peuvent pas être recopiés",
+    )
 }
 
 /// Rend durable la création ou le renommage de `path` dans son dossier.
-fn sync_parent(path: &Path) -> io::Result<()> {
+pub(super) fn sync_parent(path: &Path) -> io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::other("destination sans dossier"))?;
@@ -385,7 +375,7 @@ fn times(metadata: &Metadata) -> FileTimes {
 }
 
 /// Supprime la copie partielle ; absente, il n'y a rien à faire.
-fn remove_staging(path: &Path) -> io::Result<()> {
+pub(super) fn remove_staging(path: &Path) -> io::Result<()> {
     match fs::symlink_metadata(path) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e),
@@ -407,6 +397,18 @@ impl Monitor for Silent {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn move_into(
+        source: &Path,
+        destination: &Path,
+        monitor: &mut dyn Monitor,
+    ) -> io::Result<Moved> {
+        move_as(
+            source,
+            &destination.join(source.file_name().unwrap()),
+            monitor,
+        )
+    }
 
     /// Annule après un nombre d'octets donné (`u64::MAX` : jamais).
     struct Probe {

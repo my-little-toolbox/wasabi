@@ -8,6 +8,7 @@ use super::modal::{self, Shown};
 use super::{UiState, widgets};
 use crate::fs::entry::display_name;
 use crate::model::action::Action;
+use crate::model::clipboard::{FileClip, OnConflict};
 use tartan::ModalMode;
 
 /// Saisie du nom d'un nouveau dossier.
@@ -36,6 +37,14 @@ pub struct ConfirmDelete {
     pub single_folder: bool,
 }
 
+/// Coller alors que la destination a déjà des éléments du même nom.
+pub struct ConfirmPaste {
+    pub clip: FileClip,
+    pub destination: PathBuf,
+    /// Éléments en place dont le nom est pris (vide : rien à demander).
+    pub conflicts: Vec<PathBuf>,
+}
+
 pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     if let Some(message) = state.error.clone() {
         if message_box(ctx, modal::ERROR, "Erreur", &message) {
@@ -48,6 +57,10 @@ pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     } else if let Some(request) = &state.confirm_delete {
         if confirm_delete(ctx, request, actions) {
             state.confirm_delete = None;
+        }
+    } else if let Some(request) = &state.confirm_paste {
+        if confirm_paste(ctx, request, actions) {
+            state.confirm_paste = None;
         }
     } else if let Some(count) = state.confirm_empty_trash {
         if confirm_empty_trash(ctx, count, actions) {
@@ -223,6 +236,74 @@ fn gitignore(ctx: &Context, file: &Path, actions: &mut Vec<Action>) -> bool {
         return true;
     }
     later || response.close
+}
+
+/// Noms déjà pris : remplacer (l'élément en place va à la corbeille),
+/// garder les deux (l'élément collé est renommé) ou ignorer. Entrée garde
+/// les deux : rien ne bouge de ce qui est en place.
+fn confirm_paste(ctx: &Context, request: &ConfirmPaste, actions: &mut Vec<Action>) -> bool {
+    const SHOWN: usize = 6;
+    let folder = display_name(&request.destination);
+    let response = modal::show(ctx, modal::PASTE, "Éléments du même nom", 380.0, |ui| {
+        match request.conflicts.as_slice() {
+            [single] => ui.label(format!(
+                "Le dossier « {folder} » contient déjà un élément nommé « {} ».",
+                display_name(single)
+            )),
+            many => ui.label(format!(
+                "Le dossier « {folder} » contient déjà {} éléments de ces noms :",
+                many.len()
+            )),
+        };
+        if request.conflicts.len() > 1 {
+            for path in request.conflicts.iter().take(SHOWN) {
+                widgets::truncated_label(ui, format!("• {}", display_name(path)));
+            }
+            if request.conflicts.len() > SHOWN {
+                ui.label(format!("… et {} autres", request.conflicts.len() - SHOWN));
+            }
+        }
+        ui.add_space(4.0);
+        ui.label(if request.conflicts.len() == 1 {
+            "Remplacer met l'élément en place à la corbeille. Garder les deux \
+             renomme l'élément collé : « nom (copie) ». Ignorer ne colle que \
+             les autres."
+        } else {
+            "Remplacer met les éléments en place à la corbeille. Garder les deux \
+             renomme les éléments collés : « nom (copie) ». Ignorer ne colle que \
+             les autres."
+        });
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            let choices = [
+                ("Remplacer", OnConflict::Replace),
+                ("Garder les deux", OnConflict::KeepBoth),
+                ("Ignorer", OnConflict::Skip),
+            ];
+            let mut answer = None;
+            for (label, choice) in choices {
+                if widgets::dialog_button(ui, label).clicked() {
+                    answer = Some(choice);
+                }
+            }
+            (answer, widgets::dialog_button(ui, "Annuler").clicked())
+        })
+        .inner
+    });
+    let (answer, cancelled) = response.inner;
+    if cancelled {
+        return true;
+    }
+    let answer = answer.or(response.enter.then_some(OnConflict::KeepBoth));
+    if let Some(on_conflict) = answer {
+        actions.push(Action::PasteFiles {
+            clip: request.clip.clone(),
+            destination: request.destination.clone(),
+            on_conflict,
+        });
+        return true;
+    }
+    response.close
 }
 
 /// Vider la corbeille : irréversible, Entrée ne suffit pas.

@@ -2,6 +2,7 @@
 
 pub mod action;
 pub mod bookmarks;
+pub mod clipboard;
 pub mod directory;
 pub mod editor;
 pub mod folder_views;

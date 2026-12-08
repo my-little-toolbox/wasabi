@@ -48,6 +48,9 @@ fn main() -> eframe::Result {
             .with_inner_size([1000.0, 650.0])
             .with_min_inner_size([480.0, 320.0]),
         event_loop_builder: Some(Box::new(prefer_x11)),
+        // Ctrl+C, Ctrl+X et Ctrl+V copient aussi des fichiers : voir
+        // `ui::clipboard_keys`.
+        clipboard_shortcuts: false,
         ..Default::default()
     };
 

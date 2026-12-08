@@ -2,7 +2,7 @@
 
 use std::cell::OnceCell;
 
-use eframe::egui::{Context, Event, Key, Modifiers, Popup};
+use eframe::egui::{Context, Key, Modifiers, Popup};
 
 use crate::model::action::Action;
 use crate::model::directory::Directory;
@@ -42,8 +42,8 @@ pub fn collect(
         })
     };
     let fixed = |action: Action| -> Binding<'_> { Box::new(move || action.clone()) };
-    let command = |shortcut: Shortcut| -> Option<Binding<'_>> {
-        Some(match shortcut {
+    let command = |shortcut: Shortcut| -> Binding<'_> {
+        match shortcut {
             Shortcut::Open => fixed(Action::OpenSelected),
             Shortcut::OpenInEditor => Box::new(|| commands::open_in_editor(directory)),
             Shortcut::Preview => fixed(Action::TogglePreview),
@@ -69,18 +69,17 @@ pub fn collect(
             Shortcut::Preferences => fixed(Action::ShowPreferences),
             Shortcut::Help => fixed(Action::ShowHelp(None)),
             Shortcut::Quit => fixed(Action::Quit),
-            // Événements de presse-papiers, traités plus bas.
-            Shortcut::Cut | Shortcut::Paste => return None,
-        })
+            Shortcut::Cut => Box::new(|| Action::Cut(targets().items.clone())),
+            Shortcut::Copy => Box::new(|| Action::Copy(targets().items.clone())),
+            Shortcut::Paste => Box::new(|| Action::Paste(targets().folder.clone())),
+        }
     };
 
     // Les commandes (avec modificateurs en premier), puis les déplacements.
     let mut bindings: Vec<(Modifiers, Key, Binding<'_>)> = Vec::new();
     for shortcut in Shortcut::ALL {
         for &(modifiers, key) in shortcut.keys() {
-            if let Some(binding) = command(shortcut) {
-                bindings.push((modifiers, key, binding));
-            }
+            bindings.push((modifiers, key, command(shortcut)));
         }
     }
     // Mode « aperçu » : Échap en sort, les flèches gauche et droite changent
@@ -133,14 +132,6 @@ pub fn collect(
     }
 
     ctx.input_mut(|input| {
-        // egui traduit Ctrl+X et Ctrl+V en événements de presse-papiers.
-        for event in &input.events {
-            match event {
-                Event::Cut => actions.push(Action::Cut(targets().items.clone())),
-                Event::Paste(_) => actions.push(Action::Paste(targets().folder.clone())),
-                _ => {}
-            }
-        }
         for (modifiers, key, action) in bindings {
             if input.consume_key(modifiers, key) {
                 actions.push(action());

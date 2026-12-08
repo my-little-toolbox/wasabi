@@ -1,8 +1,9 @@
 //! URI `file://` des chemins, encodées comme le fait GLib : c'est la forme
 //! attendue par les autres programmes (miniatures partagées, glisser-déposer).
 
+use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub fn file_uri(path: &Path) -> String {
     format!("file://{}", encode(path.as_os_str().as_bytes()))
@@ -41,6 +42,36 @@ pub fn decode(text: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Chemin d'une URI `file://` (hôte vide ou `localhost`). `None` pour une
+/// autre URI : un fichier distant n'est pas un chemin.
+pub fn file_path(uri: &str) -> Option<PathBuf> {
+    let rest = uri.strip_prefix("file://")?;
+    let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+    if !rest.starts_with('/') {
+        return None;
+    }
+    let bytes = decode(rest)?;
+    Some(PathBuf::from(OsStr::from_bytes(&bytes)))
+}
+
+/// `text/uri-list` (RFC 2483) : une URI par ligne, terminée par CR LF.
+pub fn uri_list(paths: &[PathBuf]) -> String {
+    paths
+        .iter()
+        .map(|p| format!("{}\r\n", file_uri(p)))
+        .collect()
+}
+
+/// Chemins d'une liste d'URI, une par ligne ; commentaires (`#`) et URI qui
+/// ne désignent pas un fichier local ignorés.
+pub fn paths_of_uri_list(text: &str) -> Vec<PathBuf> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .filter_map(file_path)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,5 +91,23 @@ mod tests {
         assert_eq!(decode(&encode(raw)).as_deref(), Some(raw));
         assert_eq!(decode("%4"), None);
         assert_eq!(decode("%zz"), None);
+    }
+
+    #[test]
+    fn lists_uris_like_the_specification() {
+        let paths = [PathBuf::from("/a b/c"), PathBuf::from("/日本")];
+        let list = uri_list(&paths);
+        assert_eq!(list, "file:///a%20b/c\r\nfile:///%E6%97%A5%E6%9C%AC\r\n");
+        assert_eq!(paths_of_uri_list(&list), paths);
+    }
+
+    #[test]
+    fn reads_only_local_files() {
+        let text = "# commentaire\nfile://localhost/x\nhttps://a/b\nfile://hote/y\nfile:///z%20z\n";
+        assert_eq!(
+            paths_of_uri_list(text),
+            [PathBuf::from("/x"), PathBuf::from("/z z")]
+        );
+        assert_eq!(file_path("file:///%zz"), None);
     }
 }

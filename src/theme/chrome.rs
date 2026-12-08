@@ -462,9 +462,29 @@ pub fn submenu_gap(ctx: &Context) -> f32 {
 }
 
 /// Relief autour d'un menu, d'une liste déroulante ou d'un panneau flottant
-/// (zone `layer`), à la place du contour d'egui. À appeler une fois son
+/// (zone de `ui`), à la place du contour d'egui. À appeler une fois son
 /// contenu dessiné ; la zone garde la place de l'image précédente.
-pub fn popup_bevel(ctx: &Context, layer: LayerId) {
+///
+/// Rien pendant la passe de mesure d'egui (première image d'un menu, encore
+/// invisible et pas à sa place) : le relief apparaîtrait seul, une fraction
+/// de seconde, avant le menu.
+pub fn popup_bevel(ui: &Ui) {
+    if ui.is_visible() {
+        paint_popup_bevel(ui.ctx(), ui.layer_id());
+    }
+}
+
+/// [`popup_bevel`] d'une zone `layer` ouverte par egui hors de notre `Ui`
+/// (liste de l'autocomplétion). Une fenêtre surgissante d'egui fait sa passe
+/// de mesure à l'image où elle s'ouvre : rien tant qu'elle n'était pas
+/// visible à l'image précédente.
+pub fn popup_layer_bevel(ctx: &Context, layer: LayerId) {
+    if ctx.memory(|m| m.areas().visible_last_frame(&layer)) {
+        paint_popup_bevel(ctx, layer);
+    }
+}
+
+fn paint_popup_bevel(ctx: &Context, layer: LayerId) {
     if !Skin::of(ctx).beveled {
         return;
     }

@@ -12,6 +12,7 @@ pub mod guard;
 pub mod makefile;
 pub mod opener;
 pub mod operations;
+pub mod paste;
 pub mod path;
 pub mod preferences;
 pub mod reader;

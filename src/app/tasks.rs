@@ -12,14 +12,20 @@ use std::time::Instant;
 use eframe::egui::Context;
 
 use crate::fs::entry::display_name;
-use crate::fs::operations::{self, Monitor, Moved};
+use crate::fs::operations::{Monitor, Moved};
+use crate::fs::paste::{self, Pasted};
 use crate::fs::{removal, trash_bin};
+use crate::model::clipboard::{ClipMode, OnConflict};
 use crate::model::task::{Phase, Progress, TaskId, TaskInfo};
 
 #[derive(Debug, Clone)]
 pub enum Operation {
-    Move {
+    /// Copie (`ClipMode::Copy`) ou déplacement (`ClipMode::Cut`) dans
+    /// `destination` : coller, glisser-déposer.
+    Paste {
         destination: PathBuf,
+        mode: ClipMode,
+        on_conflict: OnConflict,
     },
     Trash,
     Delete,
@@ -37,7 +43,14 @@ pub enum Operation {
 impl Operation {
     fn label(&self) -> &'static str {
         match self {
-            Self::Move { .. } => "Déplacement",
+            Self::Paste {
+                mode: ClipMode::Cut,
+                ..
+            } => "Déplacement",
+            Self::Paste {
+                mode: ClipMode::Copy,
+                ..
+            } => "Copie",
             Self::Trash => "Mise à la corbeille",
             Self::Delete => "Suppression",
             Self::EmptyTrash => "Vidage de la corbeille",
@@ -51,6 +64,8 @@ impl Operation {
 pub struct Report {
     /// Éléments déplacés : ancien et nouvel emplacement.
     pub moved: Vec<(PathBuf, PathBuf)>,
+    /// Éléments collés (copiés ou déplacés), à leur nouvel emplacement.
+    pub pasted: Vec<PathBuf>,
     /// Un message par élément qui n'a pas pu être déplacé.
     pub errors: Vec<String>,
 }
@@ -199,7 +214,7 @@ impl TaskManager {
         };
         let trash = trash_bin::files_dir();
         let destination = match &operation {
-            Operation::Move { destination } => Some(destination.as_path()),
+            Operation::Paste { destination, .. } => Some(destination.as_path()),
             // Pas en même temps qu'un vidage : celui-ci emporterait un élément
             // dont la fiche `.trashinfo` est en cours d'écriture.
             Operation::Trash => trash.as_deref(),
@@ -207,7 +222,7 @@ impl TaskManager {
         };
         let title = match (&operation, destination) {
             (Operation::EmptyTrash, _) => operation.label().to_owned(),
-            (Operation::Move { .. }, Some(d)) => {
+            (Operation::Paste { .. }, Some(d)) => {
                 format!("{} de {what} vers {}", operation.label(), display_name(d))
             }
             _ => format!("{} de {what}", operation.label()),
@@ -220,6 +235,16 @@ impl TaskManager {
             title,
             footprint: match &operation {
                 Operation::Restore { origins } => Footprint::restoring(&sources, origins),
+                Operation::Paste {
+                    on_conflict: OnConflict::Replace,
+                    ..
+                } => {
+                    // Les éléments remplacés vont à la corbeille : pas pendant
+                    // un vidage.
+                    let mut footprint = Footprint::new(&sources, destination);
+                    footprint.targets.extend(trash.iter().cloned());
+                    footprint
+                }
                 _ => Footprint::new(&sources, destination),
             },
             operation,
@@ -328,9 +353,11 @@ fn run(shared: &Shared, operation: &Operation, sources: &[PathBuf], report: &mut
     };
     // Volume à copier de chaque élément (zéro hors déplacement entre disques).
     let sizes: Vec<u64> = match operation {
-        Operation::Move { destination } => sources
+        Operation::Paste {
+            destination, mode, ..
+        } => sources
             .iter()
-            .map(|s| operations::bytes_to_copy(s, destination, &reporter))
+            .map(|s| paste::bytes_to_copy(s, destination, *mode, &reporter))
             .collect(),
         Operation::Trash
         | Operation::Delete
@@ -350,15 +377,23 @@ fn run(shared: &Shared, operation: &Operation, sources: &[PathBuf], report: &mut
             state.1.bytes_done
         };
         let outcome = match operation {
-            Operation::Move { destination } => {
-                operations::move_into(source, destination, &mut reporter).inspect(|outcome| {
-                    if *outcome == Moved::Done
-                        && let Some(name) = source.file_name()
-                    {
-                        report.moved.push((source.clone(), destination.join(name)));
+            Operation::Paste {
+                destination,
+                mode,
+                on_conflict,
+            } => paste::paste(source, destination, *mode, *on_conflict, &mut reporter).map(
+                |pasted| match pasted {
+                    Pasted::Done(target) => {
+                        if *mode == ClipMode::Cut {
+                            report.moved.push((source.clone(), target.clone()));
+                        }
+                        report.pasted.push(target);
+                        Moved::Done
                     }
-                })
-            }
+                    Pasted::AlreadyThere | Pasted::Skipped => Moved::AlreadyThere,
+                    Pasted::Cancelled => Moved::Cancelled,
+                },
+            ),
             Operation::Trash => removal::move_to_trash(source).map(|()| Moved::Done),
             Operation::Restore { .. } => {
                 trash_bin::restore(source, &mut reporter).map(|(outcome, target)| {

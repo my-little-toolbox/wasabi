@@ -47,6 +47,13 @@ key ctrl+shift+n; shot nouveau-dossier
 key Escape
 click 754 172; key Delete; shot confirmation-suppression
 key Escape
+# Coller sur des noms déjà pris : deux homonymes dans Musique (xdotool
+# perd les accents de la barre d'adresse).
+printf 'autre\n' > "$HOME/Musique/rapport.txt"
+printf 'autre\n' > "$HOME/Musique/notes.md"
+key ctrl+a; key ctrl+c; go ~/Musique; key ctrl+v; pause 1.5
+move 995 600; shot coller-conflit
+key Escape; go ~/Documents
 click 135 13; click 120 295; pause 2
 P=$(window "Préférences")
 shotwin preferences-theme "Préférences"

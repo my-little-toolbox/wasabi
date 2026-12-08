@@ -3,6 +3,7 @@
 mod actions;
 mod appearance;
 mod bookmarks;
+mod clipboard;
 mod desktop_dnd;
 mod editor;
 mod file_actions;
@@ -81,8 +82,8 @@ pub struct ExplorerApp {
     refresh_at: Vec<std::time::Instant>,
     /// La position du pointeur a été donnée à egui pendant un survol externe.
     pointer_injected: bool,
-    /// Éléments « coupés », en attente d'être collés.
-    cut: Vec<PathBuf>,
+    /// Fichiers copiés ou coupés, et presse-papiers du système.
+    clipboard: clipboard::Clipboard,
     color_scheme: ColorScheme,
     /// Terminal intégré, lancé au premier affichage.
     terminal: Option<terminal::TerminalState>,
@@ -139,7 +140,7 @@ impl ExplorerApp {
             dnd: connect_dnd(cc),
             refresh_at: Vec::new(),
             pointer_injected: false,
-            cut: Vec::new(),
+            clipboard: clipboard::Clipboard::new(&cc.egui_ctx),
             color_scheme: ColorScheme::watch(&cc.egui_ctx),
             terminal: None,
             themes: Catalog::load(),
@@ -185,6 +186,17 @@ impl ExplorerApp {
         while let Some(report) = self.tasks.poll() {
             self.follow_moves(&report.moved, ctx);
             self.refresh(ctx);
+            // Ce qui vient d'être collé ici est sélectionné.
+            let here: Vec<PathBuf> = report
+                .pasted
+                .into_iter()
+                .filter(|p| p.parent() == Some(self.directory.path.as_path()))
+                .collect();
+            if !here.is_empty() {
+                self.directory.set_selection(here);
+                self.ui_state.tree_focus = None;
+                self.ui_state.scroll_to_selection = true;
+            }
             if !report.errors.is_empty() {
                 const SHOWN: usize = 8;
                 let mut message = "Certaines opérations ont échoué :".to_owned();
@@ -216,6 +228,7 @@ impl ExplorerApp {
 impl ExplorerApp {
     /// Ce que les fils d'arrière-plan ont terminé depuis l'image précédente.
     fn poll_background(&mut self, ctx: &egui::Context) {
+        self.poll_clipboard(ctx);
         self.collect_loaded(ctx, Duration::ZERO);
         self.tree_loader.apply(&mut self.tree, Duration::ZERO);
         // Le fil réveille l'interface à la fin ; avant, il faut une image
@@ -289,6 +302,8 @@ impl eframe::App for ExplorerApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        // Avant tout widget : Ctrl+C, Ctrl+X et Ctrl+V d'un champ de saisie.
+        ui::clipboard_keys::apply(ui.ctx());
         self.poll_background(ui.ctx());
         let tasks = self.tasks.snapshot();
 
@@ -332,7 +347,8 @@ impl eframe::App for ExplorerApp {
             yarn: &self.yarn,
             marker: marker.as_ref(),
             tasks: &tasks,
-            cut: &self.cut,
+            cut: self.clipboard.cut_paths(),
+            can_paste: self.clipboard.can_paste(),
             loading: self.loader.pending(),
         };
         ui::show(ui, &view, &mut self.ui_state, &mut actions);

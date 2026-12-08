@@ -12,6 +12,7 @@ use crate::fs::entry::{FileEntry, FileKind};
 use crate::fs::tree::TreeNode;
 use crate::fs::{opener, path, trash_bin};
 use crate::model::action::Action;
+use crate::model::clipboard::{ClipMode, OnConflict};
 use crate::model::editor::Editor;
 use crate::model::settings::{FolderView, Settings, ViewMode};
 use crate::terminal::sync::Job;
@@ -102,11 +103,24 @@ impl ExplorerApp {
             Action::Move {
                 sources,
                 destination,
-            } => self.tasks.start(Operation::Move { destination }, sources),
+            } => {
+                let operation = Operation::Paste {
+                    destination,
+                    mode: ClipMode::Cut,
+                    on_conflict: OnConflict::Refuse,
+                };
+                self.tasks.start(operation, sources);
+            }
             Action::AskNewFolder(parent) => self.ask_new_folder(parent, ctx),
             Action::CreateFolder { parent, name } => self.create_folder(parent, &name, ctx),
-            Action::Cut(paths) => self.cut(paths, ctx),
-            Action::Paste(destination) => self.paste(destination),
+            Action::Copy(paths) => self.clip(ClipMode::Copy, paths),
+            Action::Cut(paths) => self.clip(ClipMode::Cut, paths),
+            Action::Paste(destination) => self.paste(destination, ctx),
+            Action::PasteFiles {
+                clip,
+                destination,
+                on_conflict,
+            } => self.paste_files(clip, destination, on_conflict),
             Action::Restore(paths) => self.restore(paths),
             Action::AskEmptyTrash => self.ask_empty_trash(ctx),
             Action::EmptyTrash => self.empty_trash(),

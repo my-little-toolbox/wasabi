@@ -72,7 +72,7 @@ pub fn background(
         let folder = &view.directory.path;
         ui.set_min_width(commands::MENU_WIDTH);
         commands::new_folder(ui, actions, folder);
-        commands::cut_and_paste(ui, view, actions, &[], folder);
+        commands::clipboard(ui, view, actions, &[], folder);
         ui.separator();
         commands::copy_paths(ui, actions, vec![folder.clone()]);
         commands::item(

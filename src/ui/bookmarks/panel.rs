@@ -109,7 +109,7 @@ pub fn show(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut V
             let inner = Frame::popup(ui.style())
                 .show(ui, |ui| contents(ui, view, panel, actions))
                 .inner;
-            chrome::popup_bevel(ui.ctx(), ui.layer_id());
+            chrome::popup_bevel(ui);
             inner
         });
 
@@ -251,7 +251,7 @@ fn folder_choice(ui: &mut Ui, view: &View<'_>, panel: &mut Panel) {
                     }
                     ui.separator();
                     choose = ui.selectable_label(false, "Choisir…").clicked();
-                    chrome::popup_bevel(ui.ctx(), ui.layer_id());
+                    chrome::popup_bevel(ui);
                 })
         });
         chrome::button_bevel(ui, &combo.response);

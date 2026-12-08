@@ -14,6 +14,7 @@ pub enum Shortcut {
     Preview,
     NewFolder,
     Cut,
+    Copy,
     Paste,
     CopyPaths,
     SelectAll,
@@ -44,7 +45,7 @@ const CTRL_SHIFT: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 impl Shortcut {
     /// Ordre de priorité : avec modificateurs d'abord, sans quoi la touche
     /// seule l'emporterait (Suppr avant Maj+Suppr).
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::NewFolder,
         Self::ToggleTerminalMaximized,
         Self::CopyPaths,
@@ -71,18 +72,22 @@ impl Shortcut {
         Self::OpenInEditor,
         Self::Preview,
         Self::Cut,
+        Self::Copy,
         Self::Paste,
     ];
 
-    /// Touches liées. Couper et coller n'en ont pas : egui traduit Ctrl+X et
-    /// Ctrl+V en événements de presse-papiers.
+    /// Touches liées. Ctrl+X, Ctrl+C et Ctrl+V arrivent comme des touches
+    /// ordinaires : `ui::clipboard_keys` ne les rend au presse-papiers d'egui
+    /// que dans un champ de saisie ou le terminal.
     pub fn keys(self) -> &'static [(Modifiers, Key)] {
         match self {
             Self::Open => &[(Modifiers::NONE, Key::Enter)],
             Self::OpenInEditor => &[(CTRL, Key::E)],
             Self::Preview => &[(Modifiers::NONE, Key::Space)],
             Self::NewFolder => &[(CTRL_SHIFT, Key::N)],
-            Self::Cut | Self::Paste => &[],
+            Self::Cut => &[(CTRL, Key::X), (Modifiers::NONE, Key::Cut)],
+            Self::Copy => &[(CTRL, Key::C), (Modifiers::NONE, Key::Copy)],
+            Self::Paste => &[(CTRL, Key::V), (Modifiers::NONE, Key::Paste)],
             Self::CopyPaths => &[(CTRL_SHIFT, Key::C)],
             Self::SelectAll => &[(CTRL, Key::A)],
             Self::Delete => &[(Modifiers::NONE, Key::Delete)],
@@ -118,6 +123,7 @@ impl Shortcut {
             Self::Preview => "Espace",
             Self::NewFolder => "Ctrl+Maj+N",
             Self::Cut => "Ctrl+X",
+            Self::Copy => "Ctrl+C",
             Self::Paste => "Ctrl+V",
             Self::CopyPaths => "Ctrl+Maj+C",
             Self::SelectAll => "Ctrl+A",
@@ -167,6 +173,7 @@ mod tests {
         assert!(order(Shortcut::EmptyTrash) < order(Shortcut::DeletePermanently));
         assert!(order(Shortcut::DeletePermanently) < order(Shortcut::Delete));
         assert!(order(Shortcut::ToggleTerminalMaximized) < order(Shortcut::ToggleTerminal));
+        assert!(order(Shortcut::CopyPaths) < order(Shortcut::Copy));
     }
 
     #[test]

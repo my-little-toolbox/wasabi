@@ -3,6 +3,7 @@
 
 mod address_bar;
 pub mod bookmarks;
+pub mod clipboard_keys;
 pub mod commands;
 mod content;
 pub mod dialogs;
@@ -77,6 +78,8 @@ pub struct View<'a> {
     pub tasks: &'a [TaskInfo],
     /// Éléments coupés, affichés estompés.
     pub cut: &'a [PathBuf],
+    /// Le presse-papiers contient des fichiers (« Coller » possible).
+    pub can_paste: bool,
     /// Dossier en cours de lecture, et depuis combien de temps.
     pub loading: Option<(&'a Path, Duration)>,
 }
@@ -100,6 +103,8 @@ pub struct UiState {
     pub error: Option<String>,
     pub new_folder: Option<dialogs::NewFolder>,
     pub confirm_delete: Option<dialogs::ConfirmDelete>,
+    /// Coller alors que des noms sont déjà pris : que faire ?
+    pub confirm_paste: Option<dialogs::ConfirmPaste>,
     /// Confirmation du vidage de la corbeille : nombre d'éléments, s'il est
     /// connu (corbeille affichée).
     pub confirm_empty_trash: Option<Option<usize>>,
@@ -195,6 +200,7 @@ impl UiState {
             || self.show_about
             || self.new_folder.is_some()
             || self.confirm_delete.is_some()
+            || self.confirm_paste.is_some()
             || self.confirm_empty_trash.is_some()
             || self.gitignore_prompt.is_some()
             || self.bookmark_panel.is_some()
