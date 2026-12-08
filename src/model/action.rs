@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use super::bookmarks::ItemId;
+use super::clipboard::{FileClip, OnConflict};
 use super::integration::Integration;
 use super::settings::{DetailsColumn, IconSize, SortColumn, ThemeChoice, ViewMode};
 use super::symfony::Daemon;
@@ -64,9 +65,20 @@ pub enum Action {
         parent: PathBuf,
         name: String,
     },
-    /// Met de côté des éléments, à déplacer au prochain « Coller ».
+    /// Met des éléments dans le presse-papiers, à copier au prochain
+    /// « Coller » (ici ou dans une autre application).
+    Copy(Vec<PathBuf>),
+    /// Met des éléments dans le presse-papiers, à déplacer au prochain
+    /// « Coller ».
     Cut(Vec<PathBuf>),
+    /// Colle dans ce dossier les fichiers du presse-papiers.
     Paste(PathBuf),
+    /// Colle ces fichiers, avec la réponse choisie pour les noms déjà pris.
+    PasteFiles {
+        clip: FileClip,
+        destination: PathBuf,
+        on_conflict: OnConflict,
+    },
     /// Demande confirmation avant de retirer des éléments.
     AskDelete {
         paths: Vec<PathBuf>,
@@ -233,6 +245,13 @@ impl Action {
             Self::AskNewFolder(parent) | Self::CreateFolder { parent, .. } => vec![parent],
             Self::Cut(paths) => paths.iter().collect(),
             Self::Paste(destination) => vec![destination],
+            Self::PasteFiles {
+                clip, destination, ..
+            } => {
+                // Copier depuis la corbeille la laisse intacte.
+                let sources = clip.paths.iter().filter(|_| clip.is_cut());
+                sources.chain([destination]).collect()
+            }
             _ => Vec::new(),
         }
     }
@@ -241,6 +260,7 @@ impl Action {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::clipboard::ClipMode;
 
     #[test]
     fn file_changes_name_their_paths() {
@@ -251,6 +271,17 @@ mod tests {
         };
         assert_eq!(moved.changes_in(), [&a, &b]);
         assert_eq!(Action::Paste(b.clone()).changes_in(), [&b]);
+        let paste = |mode| Action::PasteFiles {
+            clip: FileClip {
+                mode,
+                paths: vec![a.clone()],
+            },
+            destination: b.clone(),
+            on_conflict: OnConflict::Refuse,
+        };
+        assert_eq!(paste(ClipMode::Cut).changes_in(), [&a, &b]);
+        assert_eq!(paste(ClipMode::Copy).changes_in(), [&b]);
+        assert!(Action::Copy(vec![a.clone()]).changes_in().is_empty());
         assert_eq!(Action::AskNewFolder(a.clone()).changes_in(), [&a]);
         // Restaurer et supprimer ont leurs propres règles.
         assert!(Action::Restore(vec![a.clone()]).changes_in().is_empty());

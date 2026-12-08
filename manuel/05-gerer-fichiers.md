@@ -2,9 +2,9 @@
 
 [← Sommaire](README.md) · [← Précédent](04-apercus.md) · [Suivant →](06-corbeille.md)
 
-> **Rien n'est jamais écrasé.** Si un nom existe déjà à destination,
-> l'élément reste en place et un message l'indique. Toute suppression est
-> confirmée.
+> **Rien n'est jamais écrasé.** Si un nom existe déjà à destination, Wasabi
+> demande quoi faire en collant ; en glissant-déposant, l'élément reste en
+> place et un message l'indique. Toute suppression est confirmée.
 
 ## Sélection
 
@@ -17,8 +17,8 @@
   **Ctrl+A** pour tout sélectionner, **Échap** pour désélectionner.
 
 **Cible des commandes** : la sélection de la liste. Après un clic sur un
-dossier de l'arborescence, c'est ce dossier (affiché) qui est coupé ou
-supprimé, jusqu'au prochain clic dans la liste. Le clic droit agit sur
+dossier de l'arborescence, c'est ce dossier (affiché) qui est coupé, copié
+ou supprimé, jusqu'au prochain clic dans la liste. Le clic droit agit sur
 l'élément visé, sans changer de dossier.
 
 ## Menu contextuel
@@ -77,12 +77,62 @@ puis **Entrée** ou **Créer**.
 
 ![Nouveau dossier](images/nouveau-dossier.png)
 
-## Couper, coller
+## Couper, copier, coller
 
-**Ctrl+X** puis **Ctrl+V** dans le dossier de destination : les éléments sont
-**déplacés**. Il n'y a pas encore de copie. Le presse-papiers est interne à
-Wasabi ; seuls les chemins sont placés en texte dans celui du système
-(**Ctrl+Maj+C**, *Copier le chemin*, les y met aussi).
+*Édition › Couper*, *Copier*, *Coller*, le clic droit, ou le clavier :
+
+- **Ctrl+C** puis **Ctrl+V** dans le dossier de destination : les éléments
+  sont **copiés** ; les originaux restent.
+- **Ctrl+X** puis **Ctrl+V** : les éléments sont **déplacés**. Ils restent
+  estompés jusqu'au collage, qui vide ensuite le presse-papiers : des
+  éléments coupés ne se collent qu'une fois.
+- Coller dans le dossier d'origine : une copie se fait à côté, sous le nom
+  « nom (copie) », puis « nom (copie 2) »… (l'extension reste à la fin :
+  `photo (copie).jpg`) ; des éléments coupés ne bougent pas.
+- Les éléments collés sont sélectionnés. Un dossier est copié avec tout son
+  contenu ; un lien symbolique est copié comme un lien. Dates et permissions
+  sont conservées.
+- Copier depuis la corbeille est possible (l'élément y reste) ; couper ou
+  coller dans la corbeille ne l'est pas.
+
+Copies et déplacements sont des [actions en arrière-plan](#actions-en-cours) :
+une copie annulée ne laisse rien dans le dossier de destination.
+
+### Avec les autres applications
+
+Le presse-papiers est celui du bureau :
+
+- des fichiers copiés ou coupés dans Wasabi se collent dans un autre
+  gestionnaire de fichiers (Nautilus, Thunar, Nemo, Caja, PCManFM, Dolphin…),
+  qui les copie ou les déplace ;
+- des fichiers copiés ou coupés dans un autre gestionnaire se collent dans
+  Wasabi de la même façon (*Coller* est grisé s'il n'y a pas de fichier dans
+  le presse-papiers) ;
+- collés dans un éditeur de texte ou un terminal, des fichiers copiés dans
+  Wasabi donnent leurs chemins, un par ligne (**Ctrl+Maj+C**, *Copier le
+  chemin*, met seulement ces chemins, en texte).
+
+Dans la barre d'adresse et les autres champs de saisie, Ctrl+C, Ctrl+X et
+Ctrl+V gardent leur sens habituel : ils agissent sur le texte.
+
+### Éléments du même nom
+
+Si le dossier de destination contient déjà un élément du même nom, Wasabi
+demande quoi faire, pour tous les éléments concernés :
+
+![Éléments du même nom](images/coller-conflit.png)
+
+- **Remplacer** : l'élément en place va à la **corbeille** (on peut l'en
+  restaurer), l'élément collé prend sa place. Une copie n'y va qu'une fois
+  terminée. Sur un disque sans corbeille utilisable, l'élément n'est pas
+  remplacé et un message l'indique.
+- **Garder les deux** (**Entrée**) : l'élément collé prend le nom
+  « nom (copie) », ou le premier nom libre.
+- **Ignorer** : ces éléments ne sont pas collés ; les autres le sont.
+- **Annuler** : rien n'est collé.
+
+Un dossier n'est jamais fusionné avec celui du même nom : il le remplace
+(l'ancien va à la corbeille) ou se colle à côté.
 
 ## Glisser-déposer
 
@@ -132,7 +182,7 @@ Protections :
 
 ## Actions en cours
 
-Déplacements, suppressions, restaurations et vidage de la corbeille
+Copies, déplacements, suppressions, restaurations et vidage de la corbeille
 s'exécutent en arrière-plan ; la fenêtre reste utilisable.
 
 - **Fenêtre de progression** : elle apparaît si l'action dure plus d'une

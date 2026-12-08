@@ -8,7 +8,7 @@ apparence par défaut est sobre ; l'habillage rétro est un thème au choix,
 
 ![Fenêtre principale de Wasabi](images/fenetre-principale.png)
 
-Ce manuel décrit la version **0.42.0**. Il est aussi intégré au programme :
+Ce manuel décrit la version **0.43.0**. Il est aussi intégré au programme :
 *? › Rubriques d'aide* ou **F1** l'ouvre dans une fenêtre d'aide (voir
 [Aide](02-fenetre-principale.md#aide)).
 
@@ -21,7 +21,7 @@ Ce manuel décrit la version **0.42.0**. Il est aussi intégré au programme :
    colonnes, fichiers cachés, miniatures, dossiers illustrés
 4. [Aperçus](04-apercus.md) — aperçu dans la zone d'informations, mode « aperçu »
 5. [Gérer les fichiers](05-gerer-fichiers.md) — sélection, ouvrir, « Ouvrir
-   avec », nouveau dossier, couper / coller, glisser-déposer, suppression,
+   avec », nouveau dossier, couper / copier / coller, glisser-déposer, suppression,
    actions en cours
 6. [La corbeille](06-corbeille.md)
 7. [Les favoris](07-favoris.md)

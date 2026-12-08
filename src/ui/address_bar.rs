@@ -119,7 +119,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
         };
         if output.is_open {
             let layer = LayerId::new(PopupKind::Popup.order(), id.with("completion_popup"));
-            chrome::popup_bevel(child.ctx(), layer);
+            chrome::popup_layer_bevel(child.ctx(), layer);
         }
         let response = output.text_edit.response.response;
 

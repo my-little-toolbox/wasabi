@@ -42,7 +42,7 @@ pub fn view_choices(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
 
 /// Cible des commandes du menu principal et du clavier.
 pub struct Targets {
-    /// Éléments à couper ou supprimer.
+    /// Éléments à couper, copier ou supprimer.
     pub items: Vec<PathBuf>,
     /// Dossier où créer et coller.
     pub folder: PathBuf,
@@ -126,19 +126,21 @@ pub fn new_folder(ui: &mut Ui, actions: &mut Vec<Action>, parent: &Path) {
     );
 }
 
-pub fn cut_and_paste(
+/// Couper, Copier et Coller.
+pub fn clipboard(
     ui: &mut Ui,
     view: &View<'_>,
     actions: &mut Vec<Action>,
     items: &[PathBuf],
     destination: &Path,
 ) {
-    // Rien n'entre dans la corbeille ni n'en sort ainsi.
-    let any = !items.is_empty() && !items.iter().any(|p| trash_bin::contains(p));
+    // Rien n'entre dans la corbeille ni n'en sort ainsi ; copier depuis la
+    // corbeille la laisse intacte.
+    let in_trash = items.iter().any(|p| trash_bin::contains(p));
     item(
         ui,
         actions,
-        any,
+        !items.is_empty() && !in_trash,
         "Couper",
         Some(Shortcut::Cut),
         Action::Cut(items.to_vec()),
@@ -146,7 +148,15 @@ pub fn cut_and_paste(
     item(
         ui,
         actions,
-        !view.cut.is_empty() && !trash_bin::contains(destination),
+        !items.is_empty(),
+        "Copier",
+        Some(Shortcut::Copy),
+        Action::Copy(items.to_vec()),
+    );
+    item(
+        ui,
+        actions,
+        view.can_paste && !trash_bin::contains(destination),
         "Coller",
         Some(Shortcut::Paste),
         Action::Paste(destination.to_path_buf()),
@@ -304,7 +314,7 @@ pub struct MenuTarget<'a> {
     pub preview: Option<&'a Path>,
     /// « Ouvrir avec l'éditeur » sur `items` (clic droit sur un fichier).
     pub edit: bool,
-    /// Éléments à couper, supprimer ou dont copier le chemin.
+    /// Éléments à couper, copier, supprimer ou dont copier le chemin.
     pub items: &'a [PathBuf],
     /// Dossier où créer.
     pub new_in: &'a Path,
@@ -343,7 +353,7 @@ pub fn context_menu(
     ui.separator();
     new_folder(ui, actions, new_in);
     ui.separator();
-    cut_and_paste(ui, view, actions, items, paste_in);
+    clipboard(ui, view, actions, items, paste_in);
     ui.separator();
     // La racine ne se supprime pas, mais son chemin se copie.
     let paths = if items.is_empty() {

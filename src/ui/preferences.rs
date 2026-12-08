@@ -39,6 +39,7 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
     let focus = std::mem::take(&mut state.focus_preferences);
     let id = ViewportId::from_hash_of("preferences");
     let close = ctx.show_viewport_immediate(id, builder, |ui, _class| {
+        super::clipboard_keys::apply(ui.ctx());
         if focus {
             ui.ctx().send_viewport_cmd(ViewportCommand::Focus);
         }

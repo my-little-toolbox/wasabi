@@ -92,8 +92,11 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   d'outils les fait défiler ; sa flèche ▾ ouvre la liste pour choisir en un clic
 - Précédent / Suivant / Parent, barre d'adresse (`~` et chemins relatifs
   acceptés) avec autocomplétion (voir ci-dessous)
-- Sélection multiple et déplacement par glisser-déposer ou couper / coller,
-  y compris avec les autres applications (voir ci-dessous)
+- Sélection multiple, copie et déplacement par copier / couper / coller
+  (presse-papiers du bureau : avec les autres gestionnaires de fichiers),
+  déplacement par glisser-déposer, y compris avec les autres applications
+  (voir ci-dessous) ; noms déjà pris : remplacer (l'ancien à la corbeille),
+  garder les deux ou ignorer
 - Nouveau dossier, mise à la corbeille et suppression définitive
 - Corbeille dans l'arborescence, au même niveau que la racine (aussi : Aller à
   › Corbeille) : contenu affiché comme un dossier, restauration, vidage (voir
@@ -133,7 +136,8 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
 | Espace | Mode « aperçu » (entrer, sortir) |
 | Ctrl+A | Tout sélectionner |
 | Ctrl+Maj+N | Nouveau dossier |
-| Ctrl+X / Ctrl+V | Couper / Coller (déplacer) |
+| Ctrl+C / Ctrl+X | Copier / Couper (aussi vers les autres applications) |
+| Ctrl+V | Coller (copier ou déplacer) |
 | Ctrl+Maj+C | Copier le chemin |
 | Suppr | Mettre à la corbeille |
 | Maj+Suppr | Supprimer définitivement |
@@ -580,19 +584,35 @@ survole un moment, et les listes défilent près de leurs bords.
   s'ouvre donc via XWayland (s'il n'y a pas de serveur X, il démarre en Wayland,
   sans glisser-déposer avec l'extérieur).
 
-## Créer, couper, supprimer
+## Créer, copier, couper, supprimer
 
 Chaque commande est dans le menu principal (Fichier, Édition), dans le menu du
 clic droit (fichiers, fond de la liste, arborescence) et au clavier.
 
 **Cible** : la sélection de la liste des fichiers. Après un clic sur un dossier de
-l'arborescence, c'est ce dossier (affiché) qui est coupé ou supprimé, jusqu'au
+l'arborescence, c'est ce dossier (affiché) qui est copié, coupé ou supprimé, jusqu'au
 prochain clic ou à la prochaine sélection dans la liste. Le clic droit agit sur
 l'élément visé, sans changer de dossier.
 
-- **Coller** déplace ; il n'y a pas encore de copie. Le presse-papiers est interne
-  à l'explorateur : on ne colle pas depuis ou vers un autre gestionnaire (seuls
-  les chemins sont placés en texte dans le presse-papiers du système).
+- **Copier** (Ctrl+C) puis **Coller** (Ctrl+V) copie ; **Couper** (Ctrl+X)
+  puis **Coller** déplace, une seule fois (le presse-papiers est ensuite
+  vidé). Une copie dans son propre dossier prend le nom « nom (copie) »,
+  « nom (copie 2) »… Les éléments collés sont sélectionnés.
+- **Presse-papiers du bureau** (sélection `CLIPBOARD` d'X11,
+  `desktop/clipboard/`) : Wasabi propose `x-special/gnome-copied-files`
+  (Nautilus, Thunar, Nemo, Caja, PCManFM), `text/uri-list` avec
+  `application/x-kde-cutselection` (Dolphin) et les chemins en texte (éditeur,
+  terminal) ; il lit les deux premiers chez les autres. XFixes signale les
+  changements de propriétaire : *Coller* est grisé sans fichier à coller.
+  Ctrl+X, Ctrl+C et Ctrl+V arrivent comme des touches
+  (`clipboard_shortcuts: false`) ; `ui/clipboard_keys.rs` les rend à egui
+  dans un champ de saisie ou le terminal.
+- **Noms déjà pris** : avant de coller, un fil cherche les conflits
+  (`fs/paste.rs`, `conflicts`) ; s'il y en a, une boîte propose *Remplacer*
+  (l'élément en place va à la corbeille, après la fin de la copie),
+  *Garder les deux* (Entrée ; nom « (copie) ») ou *Ignorer*. Jamais de fusion
+  de dossiers ni d'écrasement : un nom pris entre-temps fait échouer
+  l'élément (ou prendre le nom libre suivant).
 - Les dossiers de l'arborescence se glissent sur un autre dossier. Si le dossier
   affiché est déplacé, l'affichage le suit.
 - **Corbeille** : celle du bureau (norme freedesktop). Sur un disque sans
@@ -902,7 +922,8 @@ src/
 ├── app/               état global
 │   ├── actions.rs     exécution des actions
 │   ├── shortcuts.rs   clavier
-│   ├── file_actions.rs créer, couper, coller, supprimer
+│   ├── file_actions.rs créer, supprimer, restaurer
+│   ├── clipboard.rs   copier, couper, coller : presse-papiers, conflits
 │   ├── appearance.rs  thème à l'écran, enregistrement des préférences
 │   │                  et de l'affichage des dossiers
 │   ├── view_saving.rs affichage par dossier : .wasabicfg écrits en
@@ -917,6 +938,8 @@ src/
 │   └── terminal.rs    terminal : lancement, commandes, synchronisation
 ├── model/             état sans affichage
 │   ├── action.rs      liste des actions possibles
+│   ├── clipboard.rs   fichiers du presse-papiers, formats d'échange,
+│   │                  réponse aux noms déjà pris (OnConflict)
 │   ├── bookmarks.rs   favoris : racines, dossiers, dossiers récents
 │   ├── directory.rs   contenu, tri, sélection
 │   ├── editor.rs      éditeur de texte de l'utilisateur (réglage)
@@ -934,7 +957,8 @@ src/
 │                      sync.rs (dossier courant partagé, chemins déposés,
 │                      `make` d'une cible, `cargo run`, éditeur, sans affichage)
 ├── desktop/           color_scheme.rs : thème clair ou sombre du bureau ;
-│                      dnd/ : glisser-déposer avec les autres applications (XDND)
+│                      dnd/ : glisser-déposer avec les autres applications (XDND) ;
+│                      clipboard/ : presse-papiers des fichiers (X11, XFixes)
 ├── fs/                accès disque (sans egui)
 │   ├── conf.rs        petits fichiers : lecture si présent, écriture atomique
 │   │                  (temporaire neuf, jamais un lien suivi)
@@ -948,6 +972,7 @@ src/
 │   ├── path.rs        résolution des chemins
 │   ├── completion.rs  autocomplétion : contenu d'un dossier, filtrage
 │   ├── operations.rs  déplacement sans écrasement
+│   ├── paste.rs       coller : copie ou déplacement, noms déjà pris
 │   ├── create.rs      nouveau dossier
 │   ├── removal.rs     corbeille et suppression définitive
 │   ├── trash_bin.rs   corbeille personnelle : emplacement, fiches .trashinfo,
@@ -992,6 +1017,7 @@ src/
 │   ├── git_status.rs  état Git à l'écran
 │   ├── commands.rs    commandes communes aux menus, et leur cible
 │   ├── shortcut.rs    raccourcis : touches et texte affiché dans les menus
+│   ├── clipboard_keys.rs Ctrl+X/C/V rendus à egui dans un champ de saisie
 │   ├── bookmarks/     bar.rs (barre des favoris), menu.rs (menus des
 │   │                  dossiers, menu « Favoris »), panel.rs (fenêtre de l'étoile)
 │   ├── tasks/         window.rs (progression), indicator.rs (barre d'état)
@@ -1087,7 +1113,17 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   l'échelle fractionnaire (125 %, 150 %…), il peut être un peu flou.
 - Glisser-déposer avec l'extérieur : seulement des fichiers (`text/uri-list`) ;
   essayé entre deux Wasabi, pas encore avec Nautilus, Thunar ou un bureau réel.
-- Pas encore de copier, renommer ni Ctrl+Z.
+- Pas encore de renommer ni Ctrl+Z ; le glisser-déposer interne déplace
+  toujours (pas de copie avec Ctrl).
+- Coller ne fusionne pas deux dossiers du même nom (remplacer ou garder les
+  deux).
+- Presse-papiers des fichiers : X11 seulement (hors X11, il reste interne à
+  Wasabi) ; son contenu disparaît à la fermeture de Wasabi (pas de
+  gestionnaire de presse-papiers pour les fichiers) ; pas de transfert en
+  morceaux (`INCR`) vers les autres applications, donc pas au-delà de la
+  taille d'une requête X (des dizaines de milliers de fichiers) ; `MULTIPLE`
+  et `TIMESTAMP` non proposés. Essayé avec `xclip`, pas encore avec Nautilus,
+  Thunar ou Dolphin.
 - Corbeille : seule la corbeille personnelle est affichée et vidée ; celles des
   autres disques (`.Trash-<uid>` d'une clé USB) ne le sont pas. Les éléments
   s'affichent sous leur nom dans la corbeille (parfois suffixé, `a.2.txt`) ;

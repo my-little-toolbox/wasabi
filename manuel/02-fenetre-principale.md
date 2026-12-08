@@ -20,7 +20,7 @@ De haut en bas :
 | Menu | Contenu |
 |---|---|
 | **Fichier** | Ouvrir, Aperçu, Ouvrir avec l'éditeur, Nouveau dossier…, Supprimer (corbeille), Supprimer définitivement, Restaurer et Vider la corbeille… (dans la corbeille), Fermer |
-| **Édition** | Couper, Coller, Copier le chemin, Tout sélectionner |
+| **Édition** | Couper, Copier, Coller, Copier le chemin, Tout sélectionner |
 | **Affichage** | taille des icônes et vue « Détails », Trier par, Fichiers cachés, Terminal, Terminal en plein écran, Actualiser, Préférences… |
 | **Aller à** | Précédent, Suivant, Dossier parent, Dossier personnel, Corbeille |
 | **Favoris** | ajouter ou modifier un favori, afficher la barre des favoris, les trois dossiers de favoris |

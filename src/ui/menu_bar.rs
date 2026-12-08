@@ -91,7 +91,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &UiState, actions: &mut Vec<Act
         });
         menu_button(ui, "Édition", |ui| {
             let targets = targets();
-            commands::cut_and_paste(ui, view, actions, &targets.items, &targets.folder);
+            commands::clipboard(ui, view, actions, &targets.items, &targets.folder);
             ui.separator();
             commands::copy_paths(ui, actions, targets.items);
             item(

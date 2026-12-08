@@ -27,8 +27,10 @@ suppression** et le nom d'origine s'il a changé.
   élément échoue avec un message.
 - Restauration et vidage sont des [actions en arrière-plan](05-gerer-fichiers.md#actions-en-cours)
   (progression, annulation).
-- On ne peut rien créer dans la corbeille, ni en couper ou en glisser des
-  éléments au-dehors (utiliser *Restaurer*), ni y déposer ailleurs qu'à sa
-  racine dans l'arborescence. Ces commandes sont grisées.
+- On ne peut rien créer ni coller dans la corbeille, ni en couper ou en
+  glisser des éléments au-dehors (utiliser *Restaurer*), ni y déposer
+  ailleurs qu'à sa racine dans l'arborescence. Ces commandes sont grisées.
+  *Copier* reste possible : la copie collée ailleurs laisse l'élément dans
+  la corbeille.
 - Seule la corbeille personnelle est affichée ; celles des autres disques
   (clé USB) ne le sont pas encore.

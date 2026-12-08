@@ -5,7 +5,7 @@ description: Règles de sûreté et système de tâches (progression, annulation
 
 # Opérations sur les fichiers
 
-Code : `src/fs/{operations,create,removal,guard}.rs` (disque),
+Code : `src/fs/{operations,paste,create,removal,guard}.rs` (disque),
 `src/app/file_actions.rs` (commandes), `src/app/tasks.rs` (exécution),
 `src/model/task.rs` (progression), `src/ui/tasks/` (affichage).
 
@@ -53,6 +53,13 @@ Code : `src/fs/{operations,create,removal,guard}.rs` (disque),
   application, et une demande `DELETE` de sa part est toujours refusée.
 - Les actions portent leurs chemins : la cible est figée à l'ouverture du menu ou
   de la confirmation (`ui/commands.rs`).
+- Coller (`fs/paste.rs`, `Operation::Paste`) : une copie se fait dans
+  `.wasabi-partiel-…` puis se renomme sans écrasement ; « Remplacer » met
+  l'élément en place à la corbeille (jamais de suppression), pour une copie
+  seulement une fois celle-ci terminée, et seulement si la destination est
+  inscriptible ; jamais un élément qui contient ce qui est collé. Un nom pris
+  entre la boîte de conflit et la tâche : refus, ou nom libre suivant pour
+  « Garder les deux ».
 
 ## Ajouter une opération (copier, renommer…)
 

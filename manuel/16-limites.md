@@ -7,8 +7,14 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
 
 ## Fichiers
 
-- Pas encore de **copie**, de **renommage** ni d'annulation (**Ctrl+Z**) :
-  coller et glisser-déposer déplacent.
+- Pas encore de **renommage** ni d'annulation (**Ctrl+Z**). Le
+  glisser-déposer dans Wasabi déplace toujours (pas de copie avec Ctrl).
+- Coller ne fusionne pas deux dossiers du même nom : l'un remplace l'autre
+  (qui va à la corbeille), ou les deux sont gardés.
+- Le presse-papiers des fichiers est celui d'X11 : des fichiers copiés dans
+  Wasabi ne se collent plus ailleurs une fois Wasabi fermé. Au-delà de
+  quelques dizaines de milliers de fichiers, les autres applications ne
+  peuvent pas les lire.
 - Pas d'actualisation automatique : **F5** après un changement fait par un
   autre programme (sauf depuis le terminal intégré).
 - Pas de vitesse ni de temps restant estimé pendant une action.

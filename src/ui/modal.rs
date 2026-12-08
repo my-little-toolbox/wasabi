@@ -39,6 +39,10 @@ pub const DELETE: Kind = Kind {
     selector: "wasabi-modal-delete",
     family: "modal-confirm",
 };
+pub const PASTE: Kind = Kind {
+    selector: "wasabi-modal-paste",
+    family: "modal-confirm",
+};
 pub const EMPTY_TRASH: Kind = Kind {
     selector: "wasabi-modal-empty-trash",
     family: "modal-confirm",
@@ -75,5 +79,9 @@ pub fn show<R>(
     width: f32,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> Shown<R> {
-    tartan::modal::show(ctx, spec(kind, title, width), add)
+    tartan::modal::show(ctx, spec(kind, title, width), |ui| {
+        // Fenêtre à part : Ctrl+C et Ctrl+V dans ses champs de saisie.
+        super::clipboard_keys::apply(ui.ctx());
+        add(ui)
+    })
 }

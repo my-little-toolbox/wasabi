@@ -40,7 +40,9 @@ cargo test
 src/app/       état global, exécution des actions, tâches, thème, préférences
 src/model/     état sans affichage (aucun egui)
 src/fs/        accès disque (aucun egui)
-src/desktop/   thème clair/sombre du bureau (D-Bus)
+src/desktop/   thème clair/sombre du bureau (D-Bus) ; dnd/ (XDND) ;
+               clipboard/ : sélection CLIPBOARD d'X11 pour les fichiers
+               (connexion et fil à part, XFixes ; sans egui)
 src/thumbnail/ miniatures (cache freedesktop, fils d'arrière-plan)
 src/help/      aide intégrée : manuel/ inclus par build.rs (embedded.rs),
                Markdown → blocs (markdown.rs, pulldown-cmark), index et
@@ -160,7 +162,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 01/12/2026 : version 0.42.0
+## État au 08/12/2026 : version 0.43.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -360,10 +362,28 @@ par le moteur de rendu de Cracotte, sans le réimplémenter (dépendance
 inerte dans la zone d'information, en texte réduit (`DocTheme::text_size`
 de Cracotte, ajouté pour cela), document entier en mode « aperçu »
 (titres repliables, liens) ; **affichage seulement**, l'édition passe
-toujours par Cracotte, Wasabi n'écrit jamais un `.crac`.
+toujours par Cracotte, Wasabi n'écrit jamais un `.crac` ; copier / couper /
+coller de fichiers, dans Wasabi et avec les autres applications : Ctrl+C,
+Ctrl+X, Ctrl+V, *Édition* et clic droit (`Action::Copy`, `Cut`, `Paste`,
+`PasteFiles` ; `app/clipboard.rs`) ; presse-papiers du bureau par
+`desktop/clipboard/` (Wasabi détient `CLIPBOARD` : `x-special/gnome-copied-files`,
+`text/uri-list` + `application/x-kde-cutselection`, chemins en texte ; il lit
+les deux premiers chez les autres, fil à part, `INCR` en lecture ; XFixes
+pour griser « Coller » ; `model/clipboard.rs` : `FileClip`, formats) ;
+`clipboard_shortcuts: false` dans `main.rs` : Ctrl+X/C/V arrivent comme des
+touches, `ui/clipboard_keys.rs` les rend à egui quand un widget a le clavier
+(champ, terminal ; à appeler au début de chaque fenêtre à part qui a un
+champ, et `ui/modal.rs` le fait) ; tâche `Operation::Paste` (copie ou
+déplacement, remplace `Move`) → `fs/paste.rs` (copie dans un temporaire puis
+renommage sans écrasement ; copie sur place : « nom (copie) ») ; noms déjà
+pris cherchés par un fil (`paste::conflicts`), boîte `wasabi-modal-paste`
+(`dialogs::ConfirmPaste`) : Remplacer (l'élément en place à la corbeille,
+après la copie), Garder les deux (Entrée), Ignorer (`OnConflict`) ; collés
+sélectionnés (`Report::pasted`) ; coupés collés une fois (presse-papiers vidé).
 Toutes sont livrées.
 
-**Jamais testé** : glisser-déposer avec un autre programme que Wasabi, Wayland, vrai bureau GNOME/KDE, clé USB réelle, `xdg-open`
+**Jamais testé** : glisser-déposer avec un autre programme que Wasabi,
+presse-papiers des fichiers avec un vrai gestionnaire (essayé avec `xclip`), Wayland, vrai bureau GNOME/KDE, clé USB réelle, `xdg-open`
 réel, écran haute densité, icône de fenêtre dans la barre des tâches, lanceur
 installé dans un vrai menu d'applications. Les essais
 ont eu lieu sous Xvfb (X11 sans gestionnaire de fenêtres).
@@ -371,8 +391,8 @@ ont eu lieu sous Xvfb (X11 sans gestionnaire de fenêtres).
 **Limites** : voir la fin du README.
 
 **Pistes proposées, non demandées** : « Autre application… » dans « Ouvrir
-avec », copier (réutiliser le gestionnaire de
-tâches), renommer, corbeilles des autres disques, colonne « Emplacement
+avec », renommer, copie au glisser-déposer
+(Ctrl), fusion de dossiers en collant, corbeilles des autres disques, colonne « Emplacement
 d'origine » en vue « Détails », Ctrl+Z, zone
 d'information redimensionnable, miniatures SVG, paquets `.deb`/`.rpm`
 (`cargo-deb`), AppImage, CI produisant les paquets.

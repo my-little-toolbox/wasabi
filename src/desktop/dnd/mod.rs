@@ -20,7 +20,7 @@ use raw_window_handle::RawWindowHandle;
 pub use xdnd::Pointer;
 use xdnd::{Under, X11};
 
-use crate::fs::uri::file_uri;
+use crate::fs::uri::uri_list;
 
 /// Au-delà, une cible qui n'a jamais dit « terminé » est oubliée.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(30);
@@ -93,7 +93,7 @@ impl Dnd {
             return false;
         }
         let outgoing = self.outgoing.get_or_insert_with(|| {
-            self.x11.offer(uri_list(paths));
+            self.x11.offer(uri_list(paths).into_bytes());
             self.x11.grab_keyboard(true);
             Outgoing {
                 target: None,
@@ -169,28 +169,5 @@ impl Dnd {
             self.dropped = None;
             Outcome::Abandoned
         })
-    }
-}
-
-/// `text/uri-list` : une URI par ligne, terminée par CR LF.
-fn uri_list(paths: &[PathBuf]) -> Vec<u8> {
-    paths
-        .iter()
-        .map(|p| format!("{}\r\n", file_uri(p)))
-        .collect::<String>()
-        .into_bytes()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn lists_uris_like_the_specification() {
-        let paths = [PathBuf::from("/a b/c"), PathBuf::from("/日本")];
-        assert_eq!(
-            uri_list(&paths),
-            b"file:///a%20b/c\r\nfile:///%E6%97%A5%E6%9C%AC\r\n"
-        );
     }
 }

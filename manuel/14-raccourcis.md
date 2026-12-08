@@ -13,7 +13,8 @@
 | Ctrl+A | tout sélectionner |
 | Échap | désélectionner, ou annuler un glisser |
 | Ctrl+Maj+N | nouveau dossier |
-| Ctrl+X / Ctrl+V | couper / coller (déplacer) |
+| Ctrl+C / Ctrl+X | copier / couper (aussi vers les autres applications) |
+| Ctrl+V | coller (copier ou déplacer) |
 | Ctrl+Maj+C | copier le chemin |
 | Suppr | mettre à la corbeille (dans la corbeille : supprimer définitivement) |
 | Maj+Suppr | supprimer définitivement |
