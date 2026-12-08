@@ -57,7 +57,7 @@ pub fn show(ui: &mut Ui, area: Rect, view: &View<'_>, entry: &FileEntry, state: 
         area.show(ui, |ui| {
             scroll_keys(ui, inner.height());
             let mut job =
-                text_preview::layout_job(&snippet, skin.text, FontId::monospace(FONT_SIZE), LINE);
+                text_preview::layout_job(&snippet, &skin, FontId::monospace(FONT_SIZE), LINE);
             job.wrap = TextWrapping {
                 max_width: if snippet.wrap {
                     (ui.available_width() - 2.0 * PADDING).max(1.0)
@@ -69,8 +69,21 @@ pub fn show(ui: &mut Ui, area: Rect, view: &View<'_>, entry: &FileEntry, state: 
             let galley = ui.painter().layout_job(job);
             let (rect, _) =
                 ui.allocate_exact_size(galley.size() + Vec2::splat(2.0 * PADDING), Sense::empty());
-            ui.painter()
-                .galley(rect.min + Vec2::splat(PADDING), galley, skin.text);
+            let origin = rect.min + Vec2::splat(PADDING);
+            // Fonds des lignes changées sur toute la largeur visible, filet
+            // toujours au bord gauche, même après un défilement horizontal.
+            let visible = ui.clip_rect();
+            text_preview::paint_changes(
+                ui.painter(),
+                &galley,
+                origin,
+                (
+                    rect.left().max(visible.left()),
+                    rect.right().max(visible.right()),
+                ),
+                &snippet.changes,
+            );
+            ui.painter().galley(origin, galley, skin.text);
             if snippet.truncated {
                 ui.horizontal(|ui| {
                     ui.add_space(PADDING);

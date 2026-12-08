@@ -30,6 +30,10 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
 
 ## Affichage
 
+- Changements Git dans l'aperçu : toujours par rapport au dernier commit
+  (pas à l'index seul) ; un fichier renommé paraît tout nouveau ; pas plus
+  de 1 Mo par version ; la zone d'informations montre le début du fichier,
+  pas forcément ses changements.
 - Miniatures : pas de SVG, GIF animés figés, fichiers de plus de 100 Mo
   ignorés.
 - La taille de la fenêtre et la largeur de l'arborescence ne sont pas

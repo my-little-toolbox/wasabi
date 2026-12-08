@@ -47,7 +47,8 @@ src/thumbnail/ miniatures (cache freedesktop, fils d'arrière-plan)
 src/help/      aide intégrée : manuel/ inclus par build.rs (embedded.rs),
                Markdown → blocs (markdown.rs, pulldown-cmark), index et
                recherche (search.rs) ; seul images.rs dépend d'egui
-src/preview/   aperçu texte coloré ; document.rs : document Cracotte lu
+src/preview/   aperçu texte coloré, avec ses changements Git (diff.rs,
+               version commitée par git/committed.rs) ; document.rs : document Cracotte lu
                et analysé par la bibliothèque de Cracotte (`../cracotte`,
                sans eframe), rendu par `cracotte::render`
                (ui/content/document_preview.rs) : jamais réimplémenté ici
@@ -162,7 +163,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 08/12/2026 : version 0.43.0
+## État au 08/12/2026 : version 0.44.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -379,8 +380,16 @@ renommage sans écrasement ; copie sur place : « nom (copie) ») ; noms déjà
 pris cherchés par un fil (`paste::conflicts`), boîte `wasabi-modal-paste`
 (`dialogs::ConfirmPaste`) : Remplacer (l'élément en place à la corbeille,
 après la copie), Garder les deux (Entrée), Ignorer (`OnConflict`) ; collés
-sélectionnés (`Report::pasted`) ; coupés collés une fois (presse-papiers vidé).
-Toutes sont livrées.
+sélectionnés (`Report::pasted`) ; coupés collés une fois (presse-papiers vidé) ; aperçu texte avec les
+changements Git comme GitHub/GitLab (zone d'informations et mode
+« aperçu ») : lignes ajoutées sur fond vert, retirées sur fond rouge à
+leur place, filet au bord gauche, texte changé d'une ligne surligné plus
+fort (`git/committed.rs` : `HEAD:<chemin>` par `cat-file blob`, sans
+filtre ; `preview/diff.rs` : Myers de `similar`, lignes d'un bloc
+appariées une à une, mots si ratio ≥ 0,5 ; `Highlighter::changes`,
+`Snippet::changes`, `Span::changed` ; couleurs `Skin::diff_colors` ;
+`text_preview::paint_changes` ; `TextPreviews::revise` au retour sur la
+fenêtre). Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer avec un autre programme que Wasabi,
 presse-papiers des fichiers avec un vrai gestionnaire (essayé avec `xclip`), Wayland, vrai bureau GNOME/KDE, clé USB réelle, `xdg-open`

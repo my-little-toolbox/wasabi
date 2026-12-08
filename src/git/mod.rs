@@ -3,6 +3,7 @@
 
 mod badges;
 mod command;
+pub mod committed;
 pub mod excludes;
 mod file;
 mod lines;

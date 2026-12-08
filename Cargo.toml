@@ -1,6 +1,6 @@
 [package]
 name = "wasabi"
-version = "0.43.0"
+version = "0.44.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Wasabi, explorateur de fichiers Linux avec egui, disposé comme celui de Windows 98"
@@ -22,6 +22,8 @@ pulldown-cmark = { version = "0.13", default-features = false }
 raw-window-handle = "0.6"
 resvg = { version = "0.50", default-features = false }
 rustix = { version = "1", features = ["fs", "process", "termios"] }
+# Aperçu texte : lignes et mots changés depuis le dernier commit.
+similar = { version = "3", features = ["unicode"] }
 syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
 trash = "5.4"
 # Déjà tiré par le presse-papiers : type MIME d'après le contenu (base du système).
@@ -44,5 +46,6 @@ zune-jpeg.opt-level = 3
 fancy-regex.opt-level = 3
 regex-automata.opt-level = 3
 regex-syntax.opt-level = 3
+similar.opt-level = 3
 syntect.opt-level = 3
 two-face.opt-level = 3

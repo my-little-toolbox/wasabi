@@ -27,6 +27,11 @@ description: Modifier les miniatures freedesktop, les icônes de dossier illustr
   dernière demande compte.
 - `View` ne donne qu'un accès partagé : le service garde son état dans un
   `RefCell` et appelle `request_repaint` quand un résultat arrive.
+- Changements Git : `service.rs` demande la version commitée
+  (`git::committed`, seul passage par Git) ; `diff.rs` compare les deux
+  textes entiers (1 Mo au plus, `read::whole`), `Highlighter::changes`
+  colore puis coupe aux limites. Couleurs : `Skin::diff_colors` (fondues
+  dans le fond des listes), dessin : `text_preview::paint_changes`.
 - Les paquets de coloration sont optimisés même en mise au point
   (`[profile.dev.package]` dans `Cargo.toml`).
 

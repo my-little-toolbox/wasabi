@@ -48,6 +48,10 @@ dernier commit (cumulées pour un dossier).
 
 ![État Git d'un fichier](images/apercu-texte.png)
 
+L'aperçu d'un fichier texte modifié montre ses lignes ajoutées (vert) et
+retirées (rouge), et le texte changé dans une ligne : voir
+[Changements Git](04-apercus.md#changements-git).
+
 ## Colonne « Lignes Git »
 
 En vue « Détails », dans un dépôt seulement : lignes ajoutées (vert) et

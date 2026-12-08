@@ -814,6 +814,17 @@ maximale d'un aperçu d'image (pas dans la liste des fichiers).
   binaire est ignoré. Les images (dont le SVG), sons, vidéos et archives ne sont
   pas lus.
 - Seuls les 32 premiers Ko sont lus, en arrière-plan. F5 force la relecture.
+- **Changements Git**, comme sur GitHub ou GitLab : dans un dépôt, un fichier
+  modifié depuis le dernier commit (`HEAD`, indexé ou non) montre ses lignes
+  ajoutées sur fond vert et ses lignes retirées sur fond rouge, à leur place,
+  avec un filet au bord gauche ; dans une ligne modifiée, le texte changé est
+  surligné plus fort (lignes appariées une à une dans chaque bloc, mots
+  comparés si elles ont au moins la moitié en commun). Un fichier non suivi
+  ou ajouté est tout en vert. Diff de Myers comme `git diff` (crate
+  `similar`), sur les deux versions entières jusqu'à 1 Mo chacune, puis seul
+  le début est montré ; version commitée lue par `git cat-file blob`, sans
+  filtre ni `textconv`. Relu au retour sur la fenêtre (commit fait
+  ailleurs). Même chose en mode « aperçu ».
 
 ## Aperçu des documents Cracotte
 
@@ -859,7 +870,7 @@ précédent, suivant et fermer.
   arrière-plan). L'image entière est décodée en arrière-plan ; sa miniature
   s'affiche en attendant.
 - **Textes** : comme dans la zone d'information (coloration, retour à la
-  ligne du texte courant), mais le fichier entier, jusqu'à 256 Ko et
+  ligne du texte courant, changements Git), mais le fichier entier, jusqu'à 256 Ko et
   20 000 lignes. ↑ / ↓, Page préc. / Page suiv., Début / Fin le font défiler.
 - **Documents Cracotte** : mis en page par Cracotte (voir plus haut).
 - Ont un aperçu : les images ci-dessus (pas le SVG), les fichiers texte, et
@@ -996,6 +1007,7 @@ src/
 │                      blocs, liens, ancres), search.rs (index, recherche),
 │                      images.rs (captures décodées par un fil)
 ├── preview/           aperçus : read.rs, highlight.rs, service.rs (texte),
+│                      diff.rs (lignes et mots changés depuis le commit),
 │                      picture.rs (image entière du mode « aperçu »),
 │                      document.rs (document Cracotte, lu par sa bibliothèque)
 ├── thumbnail/         miniatures

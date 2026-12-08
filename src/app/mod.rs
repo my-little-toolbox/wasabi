@@ -257,6 +257,9 @@ impl ExplorerApp {
         });
         if refocused {
             self.git.invalidate();
+            // Un commit change les lignes montrées comme modifiées.
+            self.previews.revise();
+            self.full_texts.revise();
         }
     }
 }
