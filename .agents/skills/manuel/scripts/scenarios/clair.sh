@@ -28,6 +28,10 @@ done
 click 280 13; click 300 72; shot a-propos
 key Escape
 go ~/Documents
+click 849 172; move 995 600; shot apercu-cracotte
+key space; shot mode-apercu-cracotte
+key Escape
+go ~/Documents
 rclick 563 172; shot clic-droit; crop clic-droit 860 440
 move 604 257; pause 1.5; shot ouvrir-avec; crop ouvrir-avec 860 440
 key Escape; key Escape

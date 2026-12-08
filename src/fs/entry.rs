@@ -122,8 +122,9 @@ impl FileEntry {
     }
 }
 
-/// Extension des documents de Cracotte (texte, voir `is_cracotte`).
-const CRACOTTE_EXTENSION: &str = "crac";
+/// Extension des documents de Cracotte (texte, voir `is_cracotte`), celle
+/// de sa bibliothèque.
+const CRACOTTE_EXTENSION: &str = cracotte::EXTENSION;
 
 /// Nom affichable d'un chemin.
 pub fn display_name(path: &Path) -> String {

@@ -5,12 +5,15 @@
 //! - `highlight` : coloration syntaxique
 //! - `service`   : façade texte utilisée par l'interface (calcul en arrière-plan)
 //! - `picture`   : image entière décodée en arrière-plan
+//! - `document`  : document de Cracotte, analysé par sa bibliothèque
 
+mod document;
 mod highlight;
 mod picture;
 mod read;
 mod service;
 
+pub use document::{DocumentPreview, Documents};
 pub use highlight::Snippet;
 pub use picture::{Picture, Pictures};
 pub use service::{TextPreview, TextPreviews};
@@ -24,6 +27,8 @@ pub const FULL_TEXT_BYTES: u64 = read::FULL.bytes;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewKind {
     Image,
+    /// Document de Cracotte, mis en page par son rendu.
+    Document,
     /// Texte, ou contenu à examiner (sans extension connue) : un binaire
     /// s'annonce alors comme tel.
     Text,
@@ -50,10 +55,16 @@ pub fn kind(entry: &FileEntry) -> Option<PreviewKind> {
     let listed = |list: &[&str]| extension.as_deref().is_some_and(|e| list.contains(&e));
     match entry.kind {
         FileKind::Image if !listed(UNDECODED_IMAGES) => Some(PreviewKind::Image),
+        FileKind::Text if is_document(entry) => Some(PreviewKind::Document),
         FileKind::Text => Some(PreviewKind::Text),
         FileKind::Other if !listed(BINARY_EXTENSIONS) => Some(PreviewKind::Text),
         _ => None,
     }
+}
+
+/// Document de Cracotte que son rendu affiche (sinon, trop gros : du texte).
+pub fn is_document(entry: &FileEntry) -> bool {
+    entry.is_cracotte() && entry.size <= document::MAX_BYTES
 }
 
 #[cfg(test)]
@@ -81,6 +92,13 @@ mod tests {
         assert_eq!(kind_of("a.JPG", FileKind::Image), Some(PreviewKind::Image));
         assert_eq!(kind_of("a.svg", FileKind::Image), None);
         assert_eq!(kind_of("a.rs", FileKind::Text), Some(PreviewKind::Text));
+        assert_eq!(
+            kind_of("notes.crac", FileKind::Text),
+            Some(PreviewKind::Document)
+        );
+        let mut huge = entry("gros.crac", FileKind::Text);
+        huge.size = document::MAX_BYTES + 1;
+        assert_eq!(kind(&huge), Some(PreviewKind::Text));
         assert_eq!(
             kind_of("Makefile", FileKind::Other),
             Some(PreviewKind::Text)

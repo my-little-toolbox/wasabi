@@ -3,6 +3,7 @@
 //! le fichier occupe tout le panneau ; le terminal aussi, en plein écran.
 
 mod details_view;
+mod document_preview;
 mod gestures;
 mod icon_view;
 mod info_pane;

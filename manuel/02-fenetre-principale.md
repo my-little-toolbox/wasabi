@@ -110,7 +110,8 @@ droite.
 Entre l'arborescence et la liste, elle décrit l'élément sélectionné : nom,
 type, date de modification, taille, permissions, et l'état Git dans un dépôt.
 En haut, un aperçu : miniature d'une image (avec ses dimensions), début d'un
-fichier texte, ou grande icône à défaut, sur un ciel nuageux (de nuit en
+fichier texte ou d'un [document Cracotte](04-apercus.md#documents-cracotte)
+mis en page, ou grande icône à défaut, sur un ciel nuageux (de nuit en
 thème sombre). Sans sélection, elle donne le nombre de dossiers et de
 fichiers du dossier affiché.
 

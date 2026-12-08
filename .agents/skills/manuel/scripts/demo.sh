@@ -41,6 +41,23 @@ MD
 printf 'Rapport annuel\n==============\n\nChiffre d'"'"'affaires en hausse de 12 %%.\n' > "$H/Documents/rapport.txt"
 printf 'mois;recettes;dépenses\njanvier;1200;800\nfévrier;1350;900\nmars;1500;950\n' > "$H/Documents/budget.csv"
 head -c 180000 /dev/urandom > "$H/Documents/présentation.pdf"
+# Document de Cracotte : dernier de la liste, ne décale pas les autres.
+cat > "$H/Documents/tâches.crac" <<'CRAC'
+@title Tâches de la semaine
+
+* Maison :maison:
+- [x] Payer le loyer
+- [ ] Courses
+  - [x] Pain
+  - [ ] Fromage
+- [ ] Réparer le vélo
+
+* Travail [%] :bureau:
+** DONE [#A] Rapport annuel
+** TODO [#B] Préparer la réunion de lundi
+Ordre du jour dans [les notes](crac://notes.crac), chiffres dans le budget.
+** TODO Commander des fournitures
+CRAC
 head -c 3000000 /dev/urandom > "$H/Musique/concert.mp3"
 head -c 9000000 /dev/urandom > "$H/Vidéos/anniversaire.mp4"
 head -c 450000 /dev/urandom > "$H/Téléchargements/archive.zip"
