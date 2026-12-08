@@ -474,6 +474,21 @@ pub fn popup_bevel(ui: &Ui) {
     }
 }
 
+/// Relief d'un menu (ou sous-menu) dont `ui` est le contenu, dans le cadre
+/// `Frame::menu` d'egui. Son rectangle est celui de l'image en cours, et non
+/// celui de l'image précédente comme pour [`popup_bevel`] : un sous-menu qui
+/// s'ouvre vers la gauche (près du bord droit) n'est à sa place qu'à la
+/// deuxième image ; son relief était dessiné une image à l'ancienne
+/// position, par-dessus le menu parent.
+pub fn menu_bevel(ui: &Ui) {
+    if !ui.is_visible() || !Skin::of(ui.ctx()).beveled {
+        return;
+    }
+    let margin = Frame::menu(ui.style()).total_margin();
+    let rect = eframe::egui::emath::GuiRounding::round_ui(ui.min_rect() + margin);
+    bevel::paint(&ui.ctx().layer_painter(ui.layer_id()), rect, Part::Menu);
+}
+
 /// [`popup_bevel`] d'une zone `layer` ouverte par egui hors de notre `Ui`
 /// (liste de l'autocomplétion). Une fenêtre surgissante d'egui fait sa passe
 /// de mesure à l'image où elle s'ouvre : rien tant qu'elle n'était pas
