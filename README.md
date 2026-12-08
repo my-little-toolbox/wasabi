@@ -25,6 +25,10 @@ son dépôt GitHub n'existe pas). Pour avoir Chicago 95 et CDE, installer
 aussi ses thèmes : `../tartan/install.sh` (dans `~/.local/share/tartan`).
 Sans eux, Wasabi propose clair, sombre et automatique.
 
+L'aperçu des documents de Cracotte (`.crac`) utilise le moteur de rendu de
+**Cracotte** : son dépôt doit lui aussi être à côté de celui-ci
+(`../cracotte`, seule sa bibliothèque est compilée, sans eframe).
+
 ### Paquets système
 
 Un bureau Linux courant les possède déjà. Sur une installation minimale
@@ -77,6 +81,8 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   icône à défaut d'aperçu, ciel nuageux en haut à gauche comme sous Windows 98)
 - Miniatures des images dans la liste et aperçu dans la zone d'information
   (PNG, JPEG, GIF, BMP, WebP, ICO, TIFF), calculées en arrière-plan
+- Documents de Cracotte (`.crac`) mis en page par le rendu de Cracotte, en
+  lecture seule (zone d'information et mode « aperçu »)
 - Mode « aperçu » (Espace) : l'image ou le texte sélectionné occupe toute la
   zone de droite ; ← et → passent au fichier suivant (voir ci-dessous)
 - Dossiers illustrés comme sous Windows XP : couverture ou mosaïque (voir ci-dessous)
@@ -789,6 +795,28 @@ maximale d'un aperçu d'image (pas dans la liste des fichiers).
   pas lus.
 - Seuls les 32 premiers Ko sont lus, en arrière-plan. F5 force la relecture.
 
+## Aperçu des documents Cracotte
+
+Un document de Cracotte (`.crac`) s'affiche mis en page, dans la zone
+d'information (son début, inerte, en texte réduit : réglage `text_size` du
+rendu de Cracotte) et en mode « aperçu » (entier, titres
+repliables, liens cliquables), par le **moteur de rendu de Cracotte** :
+dépendance `cracotte = { path = "../cracotte", default-features = false }`
+(la bibliothèque seule, sans eframe ; dépôt voisin, comme tartan).
+
+- Lecture et analyse en arrière-plan (`preview/document.rs`, un seul fil,
+  `cracotte::parse`), affichage par `cracotte::render::show`
+  (`ui/content/document_preview.rs`) avec les couleurs de
+  `cracotte::theme::DocTheme`, tirées du thème tartan courant (composants
+  `cracotte-*`) ou d'egui, comme dans Cracotte.
+- Lecture seule : Wasabi ne réécrit jamais un `.crac`. L'édition passe par
+  Cracotte (Ouvrir, application par défaut des `.crac`). Un repli de titre
+  en mode « aperçu » n'est pas enregistré.
+- Liens : `http(s)://` dans le navigateur, `file://` et `crac://` ouverts
+  par leur application (chemin relatif au dossier du document, `~/`
+  développé) ; `doc://` (manuel de Cracotte) est ignoré.
+- Au-delà de 1 Mo, le document s'affiche comme un texte (son début).
+
 ## Mode « aperçu »
 
 Espace, **Aperçu** au clic droit ou dans le menu **Fichier** : le fichier
@@ -813,6 +841,7 @@ précédent, suivant et fermer.
 - **Textes** : comme dans la zone d'information (coloration, retour à la
   ligne du texte courant), mais le fichier entier, jusqu'à 256 Ko et
   20 000 lignes. ↑ / ↓, Page préc. / Page suiv., Début / Fin le font défiler.
+- **Documents Cracotte** : mis en page par Cracotte (voir plus haut).
 - Ont un aperçu : les images ci-dessus (pas le SVG), les fichiers texte, et
   les fichiers de type inconnu (sans extension, comme `Makefile`, ou à
   extension non répertoriée, comme `.go`) sauf quelques extensions sûrement
@@ -942,7 +971,8 @@ src/
 │                      blocs, liens, ancres), search.rs (index, recherche),
 │                      images.rs (captures décodées par un fil)
 ├── preview/           aperçus : read.rs, highlight.rs, service.rs (texte),
-│                      picture.rs (image entière du mode « aperçu »)
+│                      picture.rs (image entière du mode « aperçu »),
+│                      document.rs (document Cracotte, lu par sa bibliothèque)
 ├── thumbnail/         miniatures
 │   ├── contents.rs        images qui illustrent un dossier
 │   ├── size.rs, uri.rs    formats et nommage
@@ -968,7 +998,9 @@ src/
 │   ├── terminal/      panneau, grid.rs (dessin), keys.rs (touches → séquences),
 │   │                  mouse.rs (souris → séquences xterm)
 │   └── content/       info_pane.rs, text_preview.rs, icon_view.rs, details_view.rs, gestures.rs ;
-│                      preview_mode/ (mode « aperçu » : backdrop.rs, image.rs, text.rs)
+│                      document_preview.rs (rendu de Cracotte, liens) ;
+│                      preview_mode/ (mode « aperçu » : backdrop.rs, image.rs, text.rs,
+│                      document.rs)
 ├── theme/             catalog.rs (clair, sombre, thèmes tartan), mod.rs
 │                      (application au style d'egui), skin.rs (couleurs et
 │                      composants du thème), chrome.rs (cadres et boutons par

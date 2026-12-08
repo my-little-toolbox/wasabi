@@ -8,7 +8,9 @@ Sélectionner un fichier en montre un aperçu en haut de la zone
 d'informations :
 
 - **image** : sa miniature et ses dimensions ;
-- **fichier texte** : son début, avec la coloration du code.
+- **fichier texte** : son début, avec la coloration du code ;
+- **document Cracotte** (`.crac`) : son début, mis en page comme dans
+  Cracotte (voir [Documents Cracotte](#documents-cracotte)).
 
 ![Aperçu d'un fichier Rust](images/apercu-texte.png)
 
@@ -52,10 +54,38 @@ fermer.
 
 ![Mode aperçu d'un fichier texte](images/mode-apercu-texte.png)
 
-Ont un aperçu : les images (pas le SVG), les fichiers texte, et les fichiers
+Ont un aperçu : les images (pas le SVG), les fichiers texte (dont les
+documents Cracotte), et les fichiers
 de type inconnu (sans extension, ou à extension non répertoriée) sauf
 quelques extensions sûrement binaires (`.pdf`, `.so`, `.docx`…). Un binaire
 non repéré s'annonce « pas du texte ».
 
 Changer de dossier ou de sélection fait sortir du mode « aperçu », comme une
 suppression.
+
+## Documents Cracotte
+
+Les documents de [Cracotte](https://github.com/my-little-toolbox/cracotte)
+(prise de notes, fichiers `.crac`) s'affichent **mis en page**, avec le
+moteur de rendu de Cracotte lui-même : titre du document, titres de
+sections, listes à cocher et leur avancement, états À FAIRE / FAIT,
+priorités, étiquettes, dates et liens, comme dans Cracotte.
+
+| Zone d'informations | Mode « aperçu » |
+|---|---|
+| ![Aperçu d'un document Cracotte](images/apercu-cracotte.png) | ![Mode aperçu d'un document Cracotte](images/mode-apercu-cracotte.png) |
+
+- Dans la zone d'informations, le début du document en plus petit, à lire
+  seulement.
+- En mode « aperçu » (**Espace**), le document entier, qui défile comme un
+  texte (↑ / ↓, Pg. préc. / Pg. suiv., Début / Fin). Un clic sur un titre
+  le replie ou le déplie (pour la lecture seulement : le fichier n'est pas
+  modifié). Un clic sur un lien l'ouvre : une page web dans le navigateur,
+  un fichier ou un autre document avec son application.
+- Les couleurs sont celles du thème choisi, comme dans Cracotte avec le
+  même thème (thèmes tartan, clair, sombre).
+- **Wasabi ne modifie jamais un document Cracotte** : pour l'éditer, l'ouvrir
+  (double-clic ou **Entrée**) dans Cracotte, application par défaut des
+  `.crac` une fois installée.
+- Un document de plus de 1 Mo s'affiche comme un texte (son début).
+

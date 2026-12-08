@@ -45,7 +45,10 @@ src/thumbnail/ miniatures (cache freedesktop, fils d'arrière-plan)
 src/help/      aide intégrée : manuel/ inclus par build.rs (embedded.rs),
                Markdown → blocs (markdown.rs, pulldown-cmark), index et
                recherche (search.rs) ; seul images.rs dépend d'egui
-src/preview/   aperçu texte coloré
+src/preview/   aperçu texte coloré ; document.rs : document Cracotte lu
+               et analysé par la bibliothèque de Cracotte (`../cracotte`,
+               sans eframe), rendu par `cracotte::render`
+               (ui/content/document_preview.rs) : jamais réimplémenté ici
 src/util/      format.rs ; worker.rs : fils requête/réponse (`latest`,
                `deduplicated`), à réutiliser plutôt que recopier ;
                process.rs : programme externe borné dans le temps ;
@@ -349,7 +352,15 @@ petites flèches, qu'egui n'affichait pas : tartan dessine les flèches en
 maillage) ; CDE comme le Cracotte d'avant tartan, validé par
 l'utilisateur (reliefs de 2 points, menus bleu canard, entrée choisie
 enfoncée, flèches `tartan::arrow`, boutons de barre d'outils en relief :
-`chrome::toolbar_button`).
+`chrome::toolbar_button`) ; aperçu des documents de Cracotte (`.crac`)
+par le moteur de rendu de Cracotte, sans le réimplémenter (dépendance
+`cracotte`, `default-features = false` : la bibliothèque seule ;
+`preview::is_document`, `PreviewKind::Document`, `preview/document.rs`,
+`ui/content/document_preview.rs`, `preview_mode/document.rs`) : début
+inerte dans la zone d'information, en texte réduit (`DocTheme::text_size`
+de Cracotte, ajouté pour cela), document entier en mode « aperçu »
+(titres repliables, liens) ; **affichage seulement**, l'édition passe
+toujours par Cracotte, Wasabi n'écrit jamais un `.crac`.
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer avec un autre programme que Wasabi, Wayland, vrai bureau GNOME/KDE, clé USB réelle, `xdg-open`

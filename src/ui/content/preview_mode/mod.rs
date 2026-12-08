@@ -6,8 +6,10 @@
 //! - `backdrop` : la zone telle qu'elle était, floutée, derrière l'image
 //! - `image`    : image ajustée, zoom à la molette
 //! - `text`     : texte entier coloré
+//! - `document` : document de Cracotte, par le rendu de Cracotte
 
 mod backdrop;
+mod document;
 mod image;
 mod text;
 
@@ -38,6 +40,7 @@ pub struct PreviewMode {
     backdrop: backdrop::Backdrop,
     image: image::ImageView,
     text: text::TextView,
+    document: document::DocumentView,
 }
 
 impl PreviewMode {
@@ -50,6 +53,7 @@ impl PreviewMode {
             backdrop: backdrop::Backdrop::default(),
             image: image::ImageView::default(),
             text: text::TextView::default(),
+            document: document::DocumentView::default(),
         }
     }
 
@@ -61,6 +65,10 @@ impl PreviewMode {
             self.text = text::TextView {
                 rewind: true,
                 ..text::TextView::default()
+            };
+            self.document = document::DocumentView {
+                rewind: true,
+                ..document::DocumentView::default()
             };
         }
         self.path = path;
@@ -99,6 +107,9 @@ pub fn show(
     match mode.kind {
         PreviewKind::Image => image::show(ui, body, view, entry, &mut mode.image),
         PreviewKind::Text => text::show(ui, body, view, entry, &mut mode.text),
+        PreviewKind::Document => {
+            document::show(ui, body, view, entry, &mut mode.document, actions);
+        }
     }
     header_bar(ui, header, view, mode, entry, actions);
     true
@@ -161,6 +172,7 @@ fn header_bar(
                 details += &format!("   {width} × {height}   {percent} %");
             }
         }
+        PreviewKind::Document => details += "   Document Cracotte",
         PreviewKind::Text => {
             if mode.text.truncated {
                 details += "   (début du fichier)";

@@ -34,7 +34,7 @@ use crate::model::directory::Directory;
 use crate::model::history::History;
 use crate::model::integration::Integration;
 use crate::model::settings::Settings;
-use crate::preview::{Pictures, TextPreviews};
+use crate::preview::{Documents, Pictures, TextPreviews};
 use crate::symfony::SymfonyService;
 use crate::theme::catalog::Catalog;
 use crate::theme::icons::Icons;
@@ -56,6 +56,8 @@ pub struct ExplorerApp {
     previews: TextPreviews,
     /// Mode « aperçu » : texte entier et image en pleine résolution.
     full_texts: TextPreviews,
+    /// Documents de Cracotte (zone d'information et mode « aperçu »).
+    documents: Documents,
     pictures: Pictures,
     /// Captures du manuel, pour l'aide.
     help_images: HelpImages,
@@ -122,6 +124,7 @@ impl ExplorerApp {
             thumbnails: Thumbnails::new(&cc.egui_ctx),
             previews: TextPreviews::head(&cc.egui_ctx),
             full_texts: TextPreviews::full(&cc.egui_ctx),
+            documents: Documents::new(&cc.egui_ctx),
             pictures: Pictures::new(&cc.egui_ctx),
             help_images: HelpImages::new(&cc.egui_ctx),
             completions: Completions::new(&cc.egui_ctx),
@@ -319,6 +322,7 @@ impl eframe::App for ExplorerApp {
             thumbnails: &self.thumbnails,
             previews: &self.previews,
             full_texts: &self.full_texts,
+            documents: &self.documents,
             pictures: &self.pictures,
             help_images: &self.help_images,
             completions: &self.completions,

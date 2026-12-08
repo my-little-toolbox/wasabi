@@ -30,6 +30,18 @@ description: Modifier les miniatures freedesktop, les icônes de dossier illustr
 - Les paquets de coloration sont optimisés même en mise au point
   (`[profile.dev.package]` dans `Cargo.toml`).
 
+## Documents de Cracotte (`.crac`)
+
+- Rendus par la bibliothèque de Cracotte (`cracotte::parse`,
+  `cracotte::render::show`, `cracotte::theme::DocTheme`) : ne rien
+  réimplémenter du format ni du rendu ici ; ce qui manque s'ajoute à
+  Cracotte (sa bibliothèque ne dépend que d'egui).
+- Lecture seule : jamais d'écriture d'un `.crac`, l'édition passe par
+  Cracotte. Lecture et analyse dans un fil (`preview/document.rs`, 1 Mo au
+  plus, sinon aperçu texte : `preview::is_document`).
+- Couleurs : `document_preview::theme` (thème tartan courant, composants
+  `cracotte-*`, sinon egui), comme Cracotte.
+
 ## Mode « aperçu » (`ui/content/preview_mode/`, `app/preview.rs`)
 
 - Ce qui a un aperçu : `preview::kind` (sans lecture du disque). Le fichier

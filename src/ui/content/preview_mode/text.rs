@@ -91,7 +91,7 @@ pub fn show(ui: &mut Ui, area: Rect, view: &View<'_>, entry: &FileEntry, state: 
 
 /// Touches de défilement, consommées ici : les flèches gauche et droite
 /// changent de fichier (`app/shortcuts.rs`).
-fn scroll_keys(ui: &mut Ui, page: f32) {
+pub(super) fn scroll_keys(ui: &mut Ui, page: f32) {
     // Un champ de saisie ou une boîte de dialogue garde ses touches.
     if ui.ctx().egui_wants_keyboard_input() {
         return;

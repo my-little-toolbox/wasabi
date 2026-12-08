@@ -10,6 +10,8 @@ alacritty_terminal = "0.26"
 # Thèmes communs à Wasabi et Cracotte (mini-CSS). Par chemin tant que le dépôt
 # GitHub n'existe pas ; ensuite : tartan = { git = "https://github.com/…/tartan" }.
 tartan = { path = "../tartan" }
+# Documents de Cracotte (.crac) : format et rendu en lecture seule, sans eframe.
+cracotte = { path = "../cracotte", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 eframe = { version = "0.37", default-features = false, features = ["clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }

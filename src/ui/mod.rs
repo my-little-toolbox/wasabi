@@ -35,7 +35,7 @@ use crate::model::directory::Directory;
 use crate::model::history::History;
 use crate::model::settings::Settings;
 use crate::model::task::TaskInfo;
-use crate::preview::{Pictures, TextPreviews};
+use crate::preview::{Documents, Pictures, TextPreviews};
 use crate::theme::catalog::Catalog;
 use crate::theme::{Skin, icons::Icons};
 use crate::thumbnail::Thumbnails;
@@ -57,6 +57,8 @@ pub struct View<'a> {
     pub previews: &'a TextPreviews,
     /// Mode « aperçu » : texte entier et image en pleine résolution.
     pub full_texts: &'a TextPreviews,
+    /// Documents de Cracotte, analysés par sa bibliothèque.
+    pub documents: &'a Documents,
     pub pictures: &'a Pictures,
     /// Captures du manuel (aide).
     pub help_images: &'a crate::help::images::HelpImages,

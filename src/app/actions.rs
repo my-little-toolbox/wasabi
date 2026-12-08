@@ -433,6 +433,7 @@ impl ExplorerApp {
         self.thumbnails.forget_folders();
         self.previews.forget();
         self.full_texts.forget();
+        self.documents.forget();
         self.pictures.forget();
         self.git.invalidate();
 

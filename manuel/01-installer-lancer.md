@@ -14,6 +14,8 @@
   sudo apt install build-essential libxkbcommon-x11-0 libgl1 libegl1 libfontconfig1 xdg-utils
   ```
 
+- Les dépôts **tartan** (thèmes) et **Cracotte** (rendu des documents
+  `.crac`) à côté de celui de Wasabi : `../tartan` et `../cracotte`.
 - Facultatif : `git` (2.26 ou plus) pour l'[état Git](10-git.md), la CLI
   `symfony` pour les [boutons Symfony](09-outils-developpement.md#projets-php--serveur-et-proxy-symfony),
   `cargo` et `make` pour les autres outils de développement.
