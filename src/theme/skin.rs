@@ -201,6 +201,26 @@ impl Skin {
         }
     }
 
+    /// Fonds des changements montrés dans l'aperçu texte, comme sur les
+    /// forges : teintes du vert et du rouge fondues dans le fond des listes,
+    /// plus franches sur un fond sombre.
+    pub fn diff_colors(&self) -> DiffColors {
+        let dark = self.field.intensity() < 0.5;
+        let green = Color32::from_rgb(46, 160, 67);
+        let red = Color32::from_rgb(248, 81, 73);
+        let (line, word) = if dark { (0.2, 0.45) } else { (0.12, 0.35) };
+        let tint = |color| self.field.lerp_to_gamma(color, line);
+        let strong = |color| self.field.lerp_to_gamma(color, word);
+        DiffColors {
+            added: tint(green),
+            added_words: strong(green),
+            added_edge: green,
+            removed: tint(red),
+            removed_words: strong(red),
+            removed_edge: red,
+        }
+    }
+
     /// Multiplicateur d'une icône dans son état normal.
     pub const PLAIN_TINT: Color32 = Color32::WHITE;
 
@@ -280,4 +300,18 @@ pub struct StatusColors {
     pub ready_dot: Color32,
     /// Pastille « pas encore indexé ».
     pub pending_dot: Color32,
+}
+
+/// Changements depuis le dernier commit (aperçu texte).
+#[derive(Clone, Copy)]
+pub struct DiffColors {
+    /// Fond d'une ligne ajoutée.
+    pub added: Color32,
+    /// Fond du texte changé dans une ligne ajoutée.
+    pub added_words: Color32,
+    /// Filet au bord gauche d'une ligne ajoutée.
+    pub added_edge: Color32,
+    pub removed: Color32,
+    pub removed_words: Color32,
+    pub removed_edge: Color32,
 }

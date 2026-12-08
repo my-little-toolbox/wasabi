@@ -8,7 +8,9 @@ Sélectionner un fichier en montre un aperçu en haut de la zone
 d'informations :
 
 - **image** : sa miniature et ses dimensions ;
-- **fichier texte** : son début, avec la coloration du code ;
+- **fichier texte** : son début, avec la coloration du code et, dans un
+  dépôt Git, ses changements depuis le dernier commit (voir
+  [Changements Git](#changements-git)) ;
 - **document Cracotte** (`.crac`) : son début, mis en page comme dans
   Cracotte (voir [Documents Cracotte](#documents-cracotte)).
 
@@ -24,6 +26,27 @@ Pour le texte :
   binaire est ignoré ; images, sons, vidéos et archives ne sont pas lus ;
 - seuls les 32 premiers Ko sont lus, en arrière-plan. **F5** force la
   relecture.
+
+### Changements Git
+
+Dans un dépôt Git, un fichier texte modifié depuis le dernier commit montre
+ses changements comme GitHub ou GitLab, dans la zone d'informations comme en
+mode « aperçu » :
+
+- les **lignes ajoutées** ont un fond vert, les **lignes retirées** un fond
+  rouge, à leur place (juste avant celles qui les remplacent), avec un filet
+  de la même couleur au bord gauche ;
+- dans une ligne modifiée, le **texte changé** est surligné plus fort, sur
+  la ligne retirée comme sur la nouvelle (si les deux se ressemblent assez ;
+  sinon, toute la ligne a changé) ;
+- un fichier non suivi, ou ajouté depuis le dernier commit, est tout en vert ;
+- la comparaison se fait avec le dernier commit (`HEAD`), changements
+  indexés ou non, comme la colonne « Lignes Git » ; un fichier inchangé ou
+  ignoré s'affiche normalement ;
+- les deux versions sont comparées en entier jusqu'à 1 Mo chacune ; au-delà,
+  ou pour un binaire, l'aperçu est le texte seul ;
+- après un commit fait ailleurs (terminal…), l'aperçu suit au retour sur la
+  fenêtre, ou avec **F5**.
 
 ## Mode « aperçu »
 
@@ -50,7 +73,8 @@ fermer.
   assombrie. L'image entière est décodée en arrière-plan ; sa miniature
   s'affiche en attendant.
 - **Textes** : le fichier entier, jusqu'à 256 Ko et 20 000 lignes, coloré
-  comme dans la zone d'informations.
+  comme dans la zone d'informations, avec ses
+  [changements Git](#changements-git).
 
 ![Mode aperçu d'un fichier texte](images/mode-apercu-texte.png)
 

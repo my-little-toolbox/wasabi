@@ -29,6 +29,19 @@ pub const FULL: Limits = Limits {
     columns: 1_000,
 };
 
+/// Changements depuis le dernier commit : les deux versions sont comparées
+/// en entier, puis seul le début est montré (selon `HEAD` ou `FULL`).
+pub const DIFF_BYTES: u64 = 1024 * 1024;
+
+/// Pour comparer les versions : tout le texte, lignes coupées comme `limits`.
+pub fn whole(limits: Limits) -> Limits {
+    Limits {
+        bytes: DIFF_BYTES,
+        lines: usize::MAX,
+        columns: limits.columns,
+    }
+}
+
 /// Texte prêt à afficher.
 #[derive(Debug, PartialEq)]
 pub struct Text {
@@ -53,14 +66,20 @@ pub fn head(path: &Path, known_text: bool, limits: Limits) -> io::Result<Option<
     }
     let mut bytes = Vec::new();
     file.take(limits.bytes).read_to_end(&mut bytes)?;
-    let cut = bytes.len() as u64 == limits.bytes;
-    Ok(decode(&bytes, cut, known_text).map(|text| {
+    Ok(text(&bytes, known_text, limits))
+}
+
+/// Comme `head`, pour un contenu déjà lu (version commitée).
+pub fn text(bytes: &[u8], known_text: bool, limits: Limits) -> Option<Text> {
+    let cut = bytes.len() as u64 >= limits.bytes;
+    let bytes = &bytes[..bytes.len().min(limits.bytes as usize)];
+    decode(bytes, cut, known_text).map(|text| {
         let (text, more_lines) = tidy(&text, limits);
         Text {
             text,
             truncated: cut || more_lines,
         }
-    }))
+    })
 }
 
 fn decode(bytes: &[u8], truncated: bool, known_text: bool) -> Option<String> {

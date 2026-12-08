@@ -16,7 +16,7 @@ mod skin;
 mod tabs;
 pub mod terminal;
 
-pub use skin::Skin;
+pub use skin::{DiffColors, Skin};
 
 use std::sync::Arc;
 

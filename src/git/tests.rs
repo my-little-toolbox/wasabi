@@ -6,6 +6,7 @@ use std::process::Command;
 
 use std::ffi::OsStr;
 
+use super::committed::{self, Committed};
 use super::{FileState, Mark, RepoState, RepoStatus, file, lines, repository};
 
 struct Sandbox(PathBuf);
@@ -197,5 +198,35 @@ fn never_runs_programs_named_by_the_repository() {
     assert!(file::read(&repo.path("b.md")).is_some());
     let counts = lines::read(&repo.0).unwrap();
     assert!(counts.child(OsStr::new("a.txt")).is_some());
+    assert_eq!(
+        committed::read(&repo.path("a.txt"), 1024),
+        Some(Committed::Content(b"un\n".to_vec()))
+    );
+    assert!(committed::read(&repo.path("b.md"), 1024).is_some());
     assert!(!marker.exists(), "un programme du dépôt a été lancé");
+}
+
+#[test]
+fn reads_the_committed_version_of_changed_files() {
+    let repo = Sandbox::new("commit");
+    // Aucun commit : tout est nouveau.
+    repo.write("a.txt", "un\n");
+    assert_eq!(
+        committed::read(&repo.path("a.txt"), 1024),
+        Some(Committed::Absent)
+    );
+    repo.write("b.txt", "b\n");
+    repo.write("ignore.log", "x\n");
+    repo.write(".gitignore", "*.log\n");
+    repo.commit();
+
+    let read = |name: &str| committed::read(&repo.path(name), 1024);
+    assert_eq!(read("a.txt"), None, "inchangé");
+    assert_eq!(read("ignore.log"), None, "ignoré");
+    repo.write("a.txt", "deux\n");
+    assert_eq!(read("a.txt"), Some(Committed::Content(b"un\n".to_vec())));
+    assert_eq!(committed::read(&repo.path("a.txt"), 2), None, "trop gros");
+    repo.write("nouveau.txt", "n\n");
+    assert_eq!(read("nouveau.txt"), Some(Committed::Absent));
+    assert_eq!(committed::read(&repo.0, 1024), None, "dossier");
 }

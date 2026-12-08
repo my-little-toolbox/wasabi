@@ -3,16 +3,19 @@
 //!
 //! - `read`      : début du fichier, texte ou binaire ?
 //! - `highlight` : coloration syntaxique
+//! - `diff`      : changements depuis le dernier commit (Git)
 //! - `service`   : façade texte utilisée par l'interface (calcul en arrière-plan)
 //! - `picture`   : image entière décodée en arrière-plan
 //! - `document`  : document de Cracotte, analysé par sa bibliothèque
 
+mod diff;
 mod document;
 mod highlight;
 mod picture;
 mod read;
 mod service;
 
+pub use diff::LineChange;
 pub use document::{DocumentPreview, Documents};
 pub use highlight::Snippet;
 pub use picture::{Picture, Pictures};
