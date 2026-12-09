@@ -8,7 +8,7 @@ apparence par défaut est sobre ; l'habillage rétro est un thème au choix,
 
 ![Fenêtre principale de Wasabi](images/fenetre-principale.png)
 
-Ce manuel décrit la version **0.44.0**. Il est aussi intégré au programme :
+Ce manuel décrit la version **0.45.0**. Il est aussi intégré au programme :
 *? › Rubriques d'aide* ou **F1** l'ouvre dans une fenêtre d'aide (voir
 [Aide](02-fenetre-principale.md#aide)).
 

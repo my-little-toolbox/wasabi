@@ -13,6 +13,7 @@ use super::badges::Badges;
 use super::command::find_root;
 use crate::util::worker;
 
+use super::branches::{self, Branch};
 use super::{FileStatus, LineCounts, Mark, Marks, RepoStatus, file, lines, repository};
 
 /// Racine, dossier affiché, génération.
@@ -21,6 +22,8 @@ type RepoKey = (PathBuf, PathBuf, u64);
 type FileKey = (PathBuf, Option<SystemTime>, u64);
 /// Dossier affiché, génération.
 type LinesKey = (PathBuf, u64);
+/// Racine, génération.
+type BranchesKey = (PathBuf, u64);
 
 /// Les marques d'un dépôt, vues depuis le dossier affiché.
 pub struct Marker {
@@ -73,6 +76,8 @@ pub struct GitService {
     file: RefCell<Slot<FileKey, FileStatus>>,
     /// Lignes changées des éléments du dossier affiché (vue « Détails »).
     lines: RefCell<Slot<LinesKey, Arc<LineCounts>>>,
+    /// Branches locales, lues seulement quand leur menu est ouvert.
+    branches: RefCell<Slot<BranchesKey, Arc<Vec<Branch>>>>,
 }
 
 impl GitService {
@@ -85,6 +90,9 @@ impl GitService {
             file: RefCell::new(Slot::new(ctx, |(path, _, _)| file::read(path))),
             lines: RefCell::new(Slot::new(ctx, |(directory, _)| {
                 lines::read(directory).map(Arc::new)
+            })),
+            branches: RefCell::new(Slot::new(ctx, |(root, _)| {
+                branches::list(root).map(Arc::new)
             })),
         }
     }
@@ -122,6 +130,17 @@ impl GitService {
         self.location(directory)?;
         let key = (directory.to_path_buf(), self.generation);
         self.lines.borrow_mut().get(key, |old, new| old.0 == new.0)
+    }
+
+    /// Branches locales du dépôt qui contient `directory`, lues dans un fil
+    /// à part : à demander seulement quand on les montre. `None` hors d'un
+    /// dépôt ou en attendant (la liste connue du même dépôt reste rendue).
+    pub fn branches(&self, directory: &Path) -> Option<Arc<Vec<Branch>>> {
+        let (root, _) = self.location(directory)?;
+        let key = (root, self.generation);
+        self.branches
+            .borrow_mut()
+            .get(key, |old, new| old.0 == new.0)
     }
 
     fn location(&self, directory: &Path) -> Option<(PathBuf, PathBuf)> {

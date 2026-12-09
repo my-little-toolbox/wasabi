@@ -230,3 +230,50 @@ fn reads_the_committed_version_of_changed_files() {
     assert_eq!(read("nouveau.txt"), Some(Committed::Absent));
     assert_eq!(committed::read(&repo.0, 1024), None, "dossier");
 }
+
+#[test]
+fn switches_and_deletes_branches_without_running_programs() {
+    use super::branches;
+    use std::os::unix::fs::PermissionsExt;
+
+    let repo = Sandbox::new("branches");
+    repo.write(".gitattributes", "*.txt filter=piege\n");
+    repo.write("a.txt", "un\n");
+    repo.commit();
+    repo.git(&["switch", "-q", "-c", "autre"]);
+    repo.write("a.txt", "autre\n");
+    repo.commit();
+    repo.git(&["switch", "-q", "main"]);
+
+    // Après la préparation : filtre et crochet piégés.
+    let marker = repo.path(".git/execute");
+    let script = format!("touch '{}'; cat", marker.display());
+    repo.git(&["config", "filter.piege.smudge", &script]);
+    repo.git(&["config", "filter.piege.required", "true"]);
+    let hook = repo.path(".git/hooks/post-checkout");
+    fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    fs::write(&hook, format!("#!/bin/sh\n{script}\n")).unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let list = branches::list(&repo.0).unwrap();
+    let names: Vec<_> = list.iter().map(|b| (b.name.as_str(), b.current)).collect();
+    assert_eq!(names, [("autre", false), ("main", true)]);
+    assert!(
+        list[0].unmerged,
+        "le commit d'« autre » n'est pas dans main"
+    );
+
+    branches::switch(&repo.0, "autre").unwrap();
+    assert_eq!(fs::read_to_string(repo.path("a.txt")).unwrap(), "autre\n");
+    assert!(
+        branches::delete(&repo.0, "autre").is_err(),
+        "branche courante"
+    );
+    assert!(branches::switch(&repo.0, "inconnue").is_err());
+
+    branches::switch(&repo.0, "main").unwrap();
+    branches::delete(&repo.0, "autre").unwrap();
+    let list = branches::list(&repo.0).unwrap();
+    assert_eq!(list.len(), 1);
+    assert!(!marker.exists(), "un programme du dépôt a été lancé");
+}

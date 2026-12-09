@@ -72,8 +72,10 @@ src/yarn/      `yarn build` / `yarn watch` d'un projet Yarn (yarn.lock,
                fermeture (Drop)
 src/completion.rs autocomplétion de la barre d'adresse (fil d'arrière-plan ;
                lecture et filtrage dans fs/completion.rs)
-src/git/       état Git (lecture seule, fils d'arrière-plan ; seule écriture :
-               ajout de `.wasabicfg` au .gitignore global, à la demande)
+src/git/       état Git (lecture, fils d'arrière-plan ; écritures à la
+               demande seulement : `git switch` et `git branch -D` depuis le
+               menu des branches (branches.rs), ajout de `.wasabicfg` au
+               .gitignore global)
 src/ui/bookmarks/ favoris : barre, menus, fenêtre de l'étoile (Firefox)
 src/terminal/  terminal intégré : shell en pseudo-terminal (alacritty_terminal,
                son propre fil), dossier partagé avec l'explorateur (sync.rs)
@@ -163,7 +165,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 08/12/2026 : version 0.44.0
+## État au 09/12/2026 : version 0.45.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -389,7 +391,15 @@ filtre ; `preview/diff.rs` : Myers de `similar`, lignes d'un bloc
 appariées une à une, mots si ratio ≥ 0,5 ; `Highlighter::changes`,
 `Snippet::changes`, `Span::changed` ; couleurs `Skin::diff_colors` ;
 `text_preview::paint_changes` ; `TextPreviews::revise` au retour sur la
-fenêtre). Toutes sont livrées.
+fenêtre) ; menu des branches au clic sur l'état Git de la barre d'état
+(flèche ▴, `git_status::branch_menu`) : branches locales lues à
+l'ouverture (`git/branches.rs`, `GitService::branches`), clic = `git switch
+--no-guess` (dossier relu, ou plus proche parent existant), poubelle
+(`Atom::custom` au bout de l'entrée) = `git branch -D` après la boîte
+`wasabi-modal-delete-branch` (avertit si des commits seraient perdus :
+`Branch::unmerged`) ; commandes dans un fil (`app/branches.rs`,
+`Git::try_run` rend le message d'erreur de Git), crochets jamais lancés.
+Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer avec un autre programme que Wasabi,
 presse-papiers des fichiers avec un vrai gestionnaire (essayé avec `xclip`), Wayland, vrai bureau GNOME/KDE, clé USB réelle, `xdg-open`

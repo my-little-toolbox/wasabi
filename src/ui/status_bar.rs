@@ -24,7 +24,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
         let width = git_status::cell_width(ui, &status).min(rect.width() * 0.6);
         let cell = Rect::from_min_size(rect.min, vec2(width, rect.height()));
         rect.min.x = cell.right() + 2.0;
-        git_status::cell(ui, cell, &status);
+        git_status::cell(ui, cell, view, &status, actions);
     }
 
     let selected = directory.selection_len();

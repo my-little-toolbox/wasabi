@@ -7,6 +7,7 @@ use eframe::egui::{Align2, Context, Id, Key, Ui, Window, vec2};
 use super::modal::{self, Shown};
 use super::{UiState, widgets};
 use crate::fs::entry::display_name;
+use crate::git::branches::Branch;
 use crate::model::action::Action;
 use crate::model::clipboard::{FileClip, OnConflict};
 use tartan::ModalMode;
@@ -65,6 +66,10 @@ pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     } else if let Some(count) = state.confirm_empty_trash {
         if confirm_empty_trash(ctx, count, actions) {
             state.confirm_empty_trash = None;
+        }
+    } else if let Some((repository, branch)) = &state.confirm_delete_branch {
+        if confirm_delete_branch(ctx, repository, branch, actions) {
+            state.confirm_delete_branch = None;
         }
     } else if let Some(file) = &state.gitignore_prompt {
         if gitignore(ctx, file, actions) {
@@ -200,6 +205,35 @@ fn confirm_delete(ctx: &Context, request: &ConfirmDelete, actions: &mut Vec<Acti
         actions.push(Action::Delete {
             paths: request.paths.clone(),
             permanent: request.permanent,
+        });
+    })
+}
+
+/// Supprimer une branche locale. Si ses commits ne sont nulle part
+/// ailleurs, l'avertissement le dit et Entrée ne suffit pas.
+fn confirm_delete_branch(
+    ctx: &Context,
+    repository: &Path,
+    branch: &Branch,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let title = "Supprimer la branche";
+    let response = modal::show(ctx, modal::DELETE_BRANCH, title, 360.0, |ui| {
+        ui.label(format!("Supprimer la branche locale « {} » ?", branch.name));
+        ui.add_space(4.0);
+        ui.label(if branch.unmerged {
+            "Certains de ses commits ne sont ni dans la branche courante, ni \
+             sur sa branche distante : ils seront perdus."
+        } else {
+            "Ses commits restent dans la branche courante ou sur sa branche \
+             distante."
+        });
+        buttons(ui, "Supprimer")
+    });
+    conclude(&response, !branch.unmerged, || {
+        actions.push(Action::DeleteBranch {
+            repository: repository.to_path_buf(),
+            branch: branch.name.clone(),
         });
     })
 }

@@ -121,6 +121,30 @@ impl Git {
         let (status, stdout) = output_within(command, DEADLINE)?;
         status.success().then_some(stdout)
     }
+
+    /// Comme `run`, pour une commande que l'utilisateur a demandée : en
+    /// cas d'échec, le message de `git` à lui montrer.
+    pub fn try_run<I, S>(&self, arguments: I) -> Result<Vec<u8>, String>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let mut command = self.command();
+        command.args(arguments);
+        match process::capture_within(command, DEADLINE) {
+            Err(error) => Err(format!("Git n'a pas pu être lancé : {error}")),
+            Ok(None) => Err("Git n'a pas répondu à temps.".to_owned()),
+            Ok(Some(captured)) if captured.status.success() => Ok(captured.stdout),
+            Ok(Some(captured)) => {
+                let message = String::from_utf8_lossy(&captured.stderr).trim().to_owned();
+                Err(if message.is_empty() {
+                    format!("Git a échoué ({}).", captured.status)
+                } else {
+                    message
+                })
+            }
+        }
+    }
 }
 
 /// Code de sortie et sortie standard ; `None` si `git` n'a pas pu être

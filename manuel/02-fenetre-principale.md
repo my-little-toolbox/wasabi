@@ -134,6 +134,8 @@ De gauche à droite :
 
 - dans un dépôt Git, la branche, le nombre de modifications et les commits à
   pousser ou à tirer, avec une pastille de couleur (voir [Git](10-git.md)) ;
+  un clic dessus ouvre la liste des branches, pour [changer de
+  branche](10-git.md#changer-de-branche) ou en supprimer une ;
 - le nombre d'objets du dossier (et de fichiers cachés), ou le nom et le type
   de l'élément sélectionné ; « Chargement… » pendant la lecture d'un dossier
   lent ;

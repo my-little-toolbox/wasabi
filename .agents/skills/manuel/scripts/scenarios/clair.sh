@@ -19,6 +19,9 @@ key Escape
 go ~/Projets/outil-rust
 click 335 63; click 395 180; move 995 600
 click 754 135; move 995 600; shot vue-details
+# Menu des branches : clic sur l'état Git de la barre d'état.
+click 40 638; move 120 612; pause 1; shot branches; crop branches 520 200 0 450
+click 700 400
 click 500 50; shot makefile; crop makefile 1000 260
 key Escape
 click 335 63; click 395 111; move 995 600

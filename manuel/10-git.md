@@ -3,7 +3,9 @@
 [← Sommaire](README.md) · [← Précédent](09-outils-developpement.md) · [Suivant →](11-preferences.md)
 
 Dans un dépôt Git (ou un de ses sous-dossiers), Wasabi affiche l'état du
-dépôt. Il ne modifie rien et ne contacte aucun serveur.
+dépôt. Il ne contacte aucun serveur et ne modifie rien, sauf à votre
+demande : [changer de branche ou en supprimer
+une](#changer-de-branche), ajouter `.wasabicfg` au `.gitignore` global.
 
 ![État Git en vue Détails](images/vue-details.png)
 
@@ -20,6 +22,27 @@ pousser ou à tirer (« main · 3 modifications »), avec une pastille :
 | rouge | conflits |
 
 « À pousser » et « à tirer » s'appuient sur le dernier `git fetch`.
+
+## Changer de branche
+
+Un clic sur l'état Git de la barre d'état (la flèche ▴ l'annonce) ouvre la
+liste des branches locales, par ordre alphabétique ; la branche courante est
+marquée « courante ».
+
+![Menu des branches](images/branches.png)
+
+- Un clic sur une branche passe dessus (`git switch`). Les modifications non
+  commitées suivent ; si elles empêchent le changement, Git refuse et son
+  message s'affiche. Si le dossier affiché n'existe pas sur la nouvelle
+  branche, Wasabi remonte au plus proche dossier parent qui existe.
+- La **poubelle** au bout d'une branche la supprime en local, après
+  confirmation (`git branch -D`) ; la branche distante n'est pas touchée. Si
+  certains de ses commits ne sont ni dans la branche courante ni sur sa
+  branche distante, la confirmation prévient qu'ils seront perdus, et
+  **Entrée** ne suffit pas : il faut cliquer sur *Supprimer*. La branche
+  courante n'a pas de poubelle.
+
+Les crochets (*hooks*) du dépôt, comme `post-checkout`, ne sont pas lancés.
 
 ## Badge des dépôts
 
@@ -76,7 +99,6 @@ comme non suivi dans chaque dépôt. Si votre `.gitignore` global
 (`core.excludesFile`, sinon `~/.config/git/ignore`) ne l'ignore pas, Wasabi
 propose, au premier `.wasabicfg` écrit, de l'y ajouter :
 
-- **Ajouter** : une ligne à la fin du fichier (créé au besoin) — c'est la
-  seule écriture de Wasabi liée à Git ;
+- **Ajouter** : une ligne à la fin du fichier (créé au besoin) ;
 - **Plus tard** : la question revient à la session suivante ;
 - **Ne plus demander** : se réactive dans *Préférences › Git*.
