@@ -14,6 +14,7 @@ use super::symfony::Daemon;
 use super::task::TaskId;
 use super::terminal::TerminalCommand;
 use super::yarn::YarnRequest;
+use crate::git::branches::Branch;
 
 #[derive(Debug, Clone)]
 pub enum Action {
@@ -193,6 +194,25 @@ pub enum Action {
         daemon: Daemon,
         start: bool,
         project: PathBuf,
+    },
+
+    // Git
+    /// Passe le dépôt qui contient `repository` sur la branche locale
+    /// `branch` (`git switch`), en arrière-plan.
+    SwitchBranch {
+        repository: PathBuf,
+        branch: String,
+    },
+    /// Demande confirmation avant de supprimer une branche locale.
+    AskDeleteBranch {
+        repository: PathBuf,
+        branch: Branch,
+    },
+    /// Supprime la branche locale `branch`, même non fusionnée, en
+    /// arrière-plan.
+    DeleteBranch {
+        repository: PathBuf,
+        branch: String,
     },
 
     // Yarn

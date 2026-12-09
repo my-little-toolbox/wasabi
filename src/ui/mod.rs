@@ -29,6 +29,7 @@ use eframe::egui::{CentralPanel, Frame, Margin, Panel, Ui};
 use crate::apps::Applications;
 use crate::completion::Completions;
 use crate::fs::tree::TreeNode;
+use crate::git::branches::Branch;
 use crate::git::{GitService, Marker};
 use crate::model::action::Action;
 use crate::model::bookmarks::Bookmarks;
@@ -68,6 +69,8 @@ pub struct View<'a> {
     /// Applications de « Ouvrir avec ».
     pub applications: &'a Applications,
     pub git: &'a GitService,
+    /// Un changement ou une suppression de branche est en cours.
+    pub branch_busy: bool,
     /// Serveur et proxy Symfony (projet PHP).
     pub symfony: &'a crate::symfony::SymfonyService,
     /// `yarn build` et `yarn watch` (projet Yarn).
@@ -108,6 +111,9 @@ pub struct UiState {
     /// Confirmation du vidage de la corbeille : nombre d'éléments, s'il est
     /// connu (corbeille affichée).
     pub confirm_empty_trash: Option<Option<usize>>,
+    /// Confirmation de la suppression d'une branche locale : dossier du
+    /// dépôt, branche.
+    pub confirm_delete_branch: Option<(PathBuf, Branch)>,
     /// Proposer d'ajouter `.wasabicfg` à ce `.gitignore` global.
     pub gitignore_prompt: Option<PathBuf>,
     /// Dossier cliqué dans l'arborescence : cible des commandes tant qu'il
@@ -202,6 +208,7 @@ impl UiState {
             || self.confirm_delete.is_some()
             || self.confirm_paste.is_some()
             || self.confirm_empty_trash.is_some()
+            || self.confirm_delete_branch.is_some()
             || self.gitignore_prompt.is_some()
             || self.bookmark_panel.is_some()
     }

@@ -3,6 +3,7 @@
 mod actions;
 mod appearance;
 mod bookmarks;
+mod branches;
 mod clipboard;
 mod desktop_dnd;
 mod editor;
@@ -66,6 +67,8 @@ pub struct ExplorerApp {
     /// Applications de « Ouvrir avec ».
     applications: Applications,
     git: GitService,
+    /// `git switch` et `git branch -D` demandés depuis la barre d'état.
+    branches: branches::BranchCommands,
     /// Serveur et proxy Symfony du projet PHP affiché.
     symfony: SymfonyService,
     /// `yarn build` et `yarn watch` des projets Yarn.
@@ -131,6 +134,7 @@ impl ExplorerApp {
             completions: Completions::new(&cc.egui_ctx),
             applications: Applications::new(&cc.egui_ctx),
             git: GitService::new(&cc.egui_ctx),
+            branches: branches::BranchCommands::new(&cc.egui_ctx),
             symfony: SymfonyService::new(&cc.egui_ctx),
             yarn: YarnService::new(&cc.egui_ctx),
             ui_state: UiState::default(),
@@ -249,6 +253,7 @@ impl ExplorerApp {
             self.ui_state.report(failure);
         }
         self.collect_yarn(ctx);
+        self.collect_branch_commands(ctx);
         // On a pu travailler ailleurs (éditeur, terminal) : relire Git.
         let refocused = ctx.input(|i| {
             i.events
@@ -346,6 +351,7 @@ impl eframe::App for ExplorerApp {
             completions: &self.completions,
             applications: &self.applications,
             git: &self.git,
+            branch_busy: self.branches.busy(),
             symfony: &self.symfony,
             yarn: &self.yarn,
             marker: marker.as_ref(),

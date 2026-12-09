@@ -215,6 +215,11 @@ impl ExplorerApp {
                 project,
             } => self.symfony.run(daemon, start, project),
             Action::Yarn { project, request } => self.yarn.run(project, request),
+            Action::SwitchBranch { repository, branch } => self.switch_branch(repository, branch),
+            Action::AskDeleteBranch { repository, branch } => {
+                self.ui_state.confirm_delete_branch = Some((repository, branch));
+            }
+            Action::DeleteBranch { repository, branch } => self.delete_branch(repository, branch),
 
             Action::ShowAbout => self.ui_state.show_about = true,
             Action::ShowHelp(page) => self.ui_state.help.show(page.as_deref()),

@@ -1,7 +1,10 @@
-//! État Git du dossier affiché et du fichier sélectionné (lecture seule, via la
-//! commande `git`).
+//! État Git du dossier affiché et du fichier sélectionné, via la commande
+//! `git`. Lecture seule, sauf à la demande de l'utilisateur : changer de
+//! branche ou en supprimer une (`branches.rs`), compléter le `.gitignore`
+//! global (`excludes.rs`).
 
 mod badges;
+pub mod branches;
 mod command;
 pub mod committed;
 pub mod excludes;

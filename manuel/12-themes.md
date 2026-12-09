@@ -144,7 +144,7 @@ Wasabi en lit :
 | `scrollbar` (`:active`), `scrollbar-thumb`, `scrollbar-arrow` (`:active`) | barres de défilement des thèmes en relief ; `arrow-shape` : `glyph` (bouton de Windows 95) ou `relief` (triangle de Motif) |
 | `wasabi-terminal`, `:selected` | terminal : fond et texte, sélection ; variables `--ansi-0` à `--ansi-15` (couleurs ANSI) et `--terminal-cursor` |
 | `modal`, `modal-message`, `modal-confirm`, `modal-prompt` | rendu des boîtes de dialogue : `mode: web` (dans la fenêtre) ou `system` (fenêtre à part) |
-| `wasabi-modal-about`, `-error`, `-delete`, `-empty-trash`, `-gitignore`, `-new-folder` | rendu d'une boîte en particulier |
+| `wasabi-modal-about`, `-error`, `-delete`, `-delete-branch`, `-empty-trash`, `-gitignore`, `-new-folder` | rendu d'une boîte en particulier |
 
 Un thème dont le fond des panneaux est sombre part du style sombre d'egui
 et montre le ciel de nuit dans la zone d'informations.

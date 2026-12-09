@@ -47,6 +47,10 @@ pub const EMPTY_TRASH: Kind = Kind {
     selector: "wasabi-modal-empty-trash",
     family: "modal-confirm",
 };
+pub const DELETE_BRANCH: Kind = Kind {
+    selector: "wasabi-modal-delete-branch",
+    family: "modal-confirm",
+};
 pub const GITIGNORE: Kind = Kind {
     selector: "wasabi-modal-gitignore",
     family: "modal-confirm",

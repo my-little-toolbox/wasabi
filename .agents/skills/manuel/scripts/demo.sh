@@ -100,6 +100,8 @@ printf "/target\n" > "$R/.gitignore"
 printf '# Outil Rust\n\nUn petit programme de démonstration.\n' > "$R/README.md"
 G="git -C $R -c user.name=Démo -c user.email=demo@example.invalid -c init.defaultBranch=main"
 $G init -q; $G add -A; $G commit -qm "Premier commit"
+# D'autres branches pour le menu des branches de la barre d'état.
+$G branch correctif-tri; $G branch fonction/export
 # Une ligne modifiée et des lignes ajoutées : l'aperçu montre le diff.
 sed -i 's/argument(s)"/argument(s) reçu(s)"/' "$R/src/main.rs"
 cat >> "$R/src/main.rs" <<'RS'

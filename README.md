@@ -103,7 +103,8 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   ci-dessous)
 - Ouverture des fichiers avec l'application par défaut (`xdg-open`), ou avec
   une autre au choix : « Ouvrir avec » du clic droit (voir ci-dessous)
-- État Git dans la barre d'état et sur le fichier sélectionné (voir ci-dessous)
+- État Git dans la barre d'état et sur le fichier sélectionné ; un clic sur
+  la branche pour changer de branche ou en supprimer une (voir ci-dessous)
 - Terminal intégré sous la liste des fichiers (ou en plein écran sur toute la
   zone de droite), qui suit le dossier affiché ;
   y déposer des fichiers écrit leurs chemins (voir ci-dessous)
@@ -713,6 +714,14 @@ jetés. C'est le dossier `$XDG_DATA_HOME/Trash/files` (par défaut
 
 Dans un dépôt (ou un de ses sous-dossiers), la barre d'état commence par la
 branche, le nombre de modifications et les commits à pousser ou à tirer.
+Un clic dessus ouvre la liste des branches locales (lue en arrière-plan,
+`git/branches.rs`) : un clic sur une branche y passe (`git switch
+--no-guess`), la poubelle au bout la supprime après confirmation
+(`git branch -D` ; si ses commits ne sont ni dans la branche courante ni sur
+sa branche distante, la boîte `wasabi-modal-delete-branch` le dit et Entrée
+ne suffit pas). Ces commandes tournent dans un fil (`app/branches.rs`), puis
+le dossier est relu (ou son plus proche parent, s'il n'existe pas sur la
+nouvelle branche) ; un refus de Git s'affiche avec son message.
 
 | Couleur | État |
 |---|---|
@@ -755,13 +764,15 @@ le compte est partiel.
 - Relecture à chaque navigation, au retour sur la fenêtre et avec F5.
 - Une commande `git` qui dure plus de 15 secondes est arrêtée (rien n'est
   alors affiché pour ce dépôt).
-- Rien n'est modifié et rien n'est contacté : « à pousser » et « à tirer »
+- Rien n'est contacté, et rien n'est modifié sans demande (changer de branche,
+  en supprimer une, `.gitignore` global) : « à pousser » et « à tirer »
   s'appuient sur le dernier `fetch`. Une branche sans suivi est comparée à toutes
   les branches distantes ; sans dépôt distant, un dépôt sans modification est dit
   « à jour ».
 - Parcourir un dépôt téléchargé ne lance aucun programme désigné par sa
   configuration (`fsmonitor`, filtres, diff externe…). En contrepartie, un dépôt
-  qui définit ses propres filtres peut paraître modifié.
+  qui définit ses propres filtres peut paraître modifié. Changer de branche ne
+  lance pas non plus ses crochets (`post-checkout`…).
 
 ## Actions en cours
 
@@ -940,6 +951,7 @@ src/
 │   ├── view_saving.rs affichage par dossier : .wasabicfg écrits en
 │   │                  arrière-plan, folders.conf (FolderViewStore)
 │   ├── gitignore.rs   proposer d'ajouter .wasabicfg au .gitignore global
+│   ├── branches.rs    changer de branche, en supprimer une (fil à part)
 │   ├── bookmarks.rs   favoris : lecture, modifications, enregistrement
 │   ├── loading.rs     lecture des dossiers en arrière-plan
 │   ├── tree_loading.rs lecture de l'arborescence en arrière-plan
@@ -995,7 +1007,8 @@ src/
 │   ├── yarn.rs        racine d'un projet Yarn (yarn.lock)
 │   └── opener.rs      xdg-open, lancement d'une application choisie
 ├── git/               état Git : command.rs, porcelain.rs, repository.rs, marks.rs, badges.rs, file.rs, lines.rs, service.rs ;
-│                      excludes.rs (.gitignore global, seule écriture)
+│                      branches.rs (liste, git switch, git branch -D, à la demande) ;
+│                      excludes.rs (.gitignore global, à la demande)
 ├── symfony/           serveur et proxy Symfony : cli.rs (commandes, lecture de
 │                      l'état), mod.rs (fil d'arrière-plan, relecture régulière),
 │                      pid_file.rs (fichier PID obsolète du proxy)
