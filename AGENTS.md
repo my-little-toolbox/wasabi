@@ -414,7 +414,10 @@ sur un programme : lancé à part, sans shell ni terminal (`opener::run_program`
 le terminal intégré n'a qu'un shell, il ne doit pas être monopolisé :
 des onglets seraient à ajouter avant), seulement s'il est exécutable
 **et** binaire ELF ou script `#!` (`opener::is_program` : une clé FAT rend
-tout exécutable), jamais depuis la corbeille.
+tout exécutable), jamais depuis la corbeille ; nouvelle fenêtre (Ctrl+N,
+*Fichier › Nouvelle fenêtre*, clic droit dans une zone vide) : une autre
+instance de Wasabi (`current_exe`) ouverte sur le dossier affiché
+(`Action::NewWindow`, `opener::open_new_window`).
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec

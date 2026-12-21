@@ -10,6 +10,7 @@ use eframe::egui::{Key, Modifiers};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shortcut {
     Open,
+    NewWindow,
     OpenInEditor,
     Preview,
     NewFolder,
@@ -45,8 +46,9 @@ const CTRL_SHIFT: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 impl Shortcut {
     /// Ordre de priorité : avec modificateurs d'abord, sans quoi la touche
     /// seule l'emporterait (Suppr avant Maj+Suppr).
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::NewFolder,
+        Self::NewWindow,
         Self::ToggleTerminalMaximized,
         Self::CopyPaths,
         Self::EmptyTrash,
@@ -85,6 +87,7 @@ impl Shortcut {
             Self::OpenInEditor => &[(CTRL, Key::E)],
             Self::Preview => &[(Modifiers::NONE, Key::Space)],
             Self::NewFolder => &[(CTRL_SHIFT, Key::N)],
+            Self::NewWindow => &[(CTRL, Key::N)],
             Self::Cut => &[(CTRL, Key::X), (Modifiers::NONE, Key::Cut)],
             Self::Copy => &[(CTRL, Key::C), (Modifiers::NONE, Key::Copy)],
             Self::Paste => &[(CTRL, Key::V), (Modifiers::NONE, Key::Paste)],
@@ -122,6 +125,7 @@ impl Shortcut {
             Self::OpenInEditor => "Ctrl+E",
             Self::Preview => "Espace",
             Self::NewFolder => "Ctrl+Maj+N",
+            Self::NewWindow => "Ctrl+N",
             Self::Cut => "Ctrl+X",
             Self::Copy => "Ctrl+C",
             Self::Paste => "Ctrl+V",
@@ -174,6 +178,7 @@ mod tests {
         assert!(order(Shortcut::DeletePermanently) < order(Shortcut::Delete));
         assert!(order(Shortcut::ToggleTerminalMaximized) < order(Shortcut::ToggleTerminal));
         assert!(order(Shortcut::CopyPaths) < order(Shortcut::Copy));
+        assert!(order(Shortcut::NewFolder) < order(Shortcut::NewWindow));
     }
 
     #[test]

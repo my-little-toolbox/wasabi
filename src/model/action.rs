@@ -233,6 +233,8 @@ pub enum Action {
     /// Ouvre une adresse web (lien du manuel) dans le navigateur.
     OpenUrl(String),
     ShowPreferences,
+    /// Lance une autre instance de Wasabi, ouverte sur ce dossier.
+    NewWindow(PathBuf),
     Quit,
 }
 

@@ -90,6 +90,8 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   colonne, colonnes redimensionnables en glissant le bord droit de leur
   en-tête), retenues pour chaque dossier. Le bouton « Affichage » de la barre
   d'outils les fait défiler ; sa flèche ▾ ouvre la liste pour choisir en un clic
+- Nouvelle fenêtre (Ctrl+N, *Fichier › Nouvelle fenêtre*, clic droit dans
+  une zone vide) : une autre instance de Wasabi, ouverte sur le dossier affiché
 - Précédent / Suivant / Parent, barre d'adresse (`~` et chemins relatifs
   acceptés) avec autocomplétion (voir ci-dessous)
 - Sélection multiple, copie et déplacement par copier / couper / coller
@@ -140,6 +142,7 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
 | Flèches, Début, Fin | Parcourir la liste (avec Maj : étendre la sélection) |
 | Espace | Mode « aperçu » (entrer, sortir) |
 | Ctrl+A | Tout sélectionner |
+| Ctrl+N | Nouvelle fenêtre sur le dossier affiché |
 | Ctrl+Maj+N | Nouveau dossier |
 | Ctrl+C / Ctrl+X | Copier / Couper (aussi vers les autres applications) |
 | Ctrl+V | Coller (copier ou déplacer) |
@@ -1017,7 +1020,8 @@ src/
 │   ├── cargo.rs       racine d'un projet Rust (Cargo.toml)
 │   ├── yarn.rs        racine d'un projet Yarn (yarn.lock)
 │   └── opener.rs      xdg-open, lancement d'une application choisie,
-│                      programme reconnu et lancé (is_program, run_program)
+│                      programme reconnu et lancé (is_program, run_program),
+│                      nouvelle fenêtre de Wasabi (open_new_window)
 ├── git/               état Git : command.rs, porcelain.rs, repository.rs, marks.rs, badges.rs, file.rs, lines.rs, service.rs ;
 │                      branches.rs (liste, git switch, git branch -D, à la demande) ;
 │                      excludes.rs (.gitignore global, à la demande)

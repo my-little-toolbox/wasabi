@@ -12,6 +12,7 @@
 | Ctrl+E | ouvrir la sélection (ou le dossier) avec l'éditeur de texte |
 | Ctrl+A | tout sélectionner |
 | Échap | désélectionner, ou annuler un glisser |
+| Ctrl+N | nouvelle fenêtre sur le dossier affiché |
 | Ctrl+Maj+N | nouveau dossier |
 | Ctrl+C / Ctrl+X | copier / couper (aussi vers les autres applications) |
 | Ctrl+V | coller (copier ou déplacer) |

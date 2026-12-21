@@ -35,6 +35,8 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &UiState, actions: &mut Vec<Act
             }
         }
         menu_button(ui, "Fichier", |ui| {
+            commands::new_window(ui, actions, &view.directory.path);
+            ui.separator();
             item(
                 ui,
                 actions,

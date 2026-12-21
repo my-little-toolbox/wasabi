@@ -115,6 +115,18 @@ pub fn radio(ui: &mut Ui, actions: &mut Vec<Action>, checked: bool, label: &str,
     }
 }
 
+/// Une autre fenêtre de Wasabi, ouverte sur `folder`.
+pub fn new_window(ui: &mut Ui, actions: &mut Vec<Action>, folder: &Path) {
+    item(
+        ui,
+        actions,
+        true,
+        "Nouvelle fenêtre",
+        Some(Shortcut::NewWindow),
+        Action::NewWindow(folder.to_path_buf()),
+    );
+}
+
 pub fn new_folder(ui: &mut Ui, actions: &mut Vec<Action>, parent: &Path) {
     item(
         ui,

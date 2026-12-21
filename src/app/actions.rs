@@ -238,6 +238,12 @@ impl ExplorerApp {
                 self.ui_state.show_preferences = true;
                 self.ui_state.focus_preferences = true;
             }
+            Action::NewWindow(folder) => {
+                if let Err(err) = opener::open_new_window(&folder) {
+                    self.ui_state
+                        .report(format!("Impossible d'ouvrir une nouvelle fenêtre : {err}"));
+                }
+            }
             Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
         }
     }

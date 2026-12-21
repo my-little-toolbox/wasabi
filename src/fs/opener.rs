@@ -30,6 +30,13 @@ pub fn run_program(path: &Path) -> io::Result<()> {
     spawn(&[path.into()], path.parent())
 }
 
+/// Lance une autre instance de Wasabi (le même exécutable), ouverte sur
+/// `folder` : une fenêtre de plus, indépendante de celle-ci.
+pub fn open_new_window(folder: &Path) -> io::Result<()> {
+    let program = std::env::current_exe()?;
+    spawn(&[program.into(), folder.into()], Some(folder))
+}
+
 pub fn open_with_default_app(path: &Path) -> io::Result<()> {
     spawn(&["xdg-open".into(), path.into()], None)
 }

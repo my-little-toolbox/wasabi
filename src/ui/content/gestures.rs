@@ -71,6 +71,8 @@ pub fn background(
     crate::ui::widgets::context_menu(&response, |ui| {
         let folder = &view.directory.path;
         ui.set_min_width(commands::MENU_WIDTH);
+        commands::new_window(ui, actions, folder);
+        ui.separator();
         commands::new_folder(ui, actions, folder);
         commands::clipboard(ui, view, actions, &[], folder);
         ui.separator();

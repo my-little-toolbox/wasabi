@@ -67,6 +67,13 @@ Wasabi passe par X11 (XWayland sur une session Wayland), ce qui permet le
 glisser-déposer avec les autres applications. Sans serveur X, il démarre en
 Wayland natif, sans glisser-déposer avec l'extérieur.
 
+## Plusieurs fenêtres
+
+*Fichier › Nouvelle fenêtre*, **Ctrl+N** ou *Nouvelle fenêtre* au clic droit
+dans une zone vide de la liste ouvre une autre fenêtre de Wasabi sur le
+dossier affiché. Chaque fenêtre est indépendante : fermer l'une laisse les
+autres ouvertes.
+
 ## Quitter
 
 *Fichier › Fermer* ou **Ctrl+Q**. La fenêtre refuse de se fermer tant qu'une
