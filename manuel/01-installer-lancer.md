@@ -61,6 +61,33 @@ fichiers par défaut. Pour qu'il le devienne :
 xdg-mime default wasabi.desktop inode/directory
 ```
 
+## AppImage : un seul fichier, sans installation
+
+Une AppImage est un fichier unique qui contient Wasabi et les thèmes tartan
+(Chicago 95, CDE). Elle tourne sans rien installer ni compiler sur RHEL 9,
+Debian 12, Ubuntu 22.04, Fedora et leurs versions suivantes :
+
+```bash
+chmod +x wasabi-0.49.0-linux-x86_64.AppImage
+./wasabi-0.49.0-linux-x86_64.AppImage            # ou un double-clic dessus
+./wasabi-0.49.0-linux-x86_64.AppImage /usr/share # ouvre un dossier précis
+```
+
+Sur un système sans FUSE (un conteneur, par exemple), ajouter
+`--appimage-extract-and-run`. L'AppImage ne s'ajoute pas au menu des
+applications et ne se met pas à jour toute seule. Des thèmes tartan
+installés sur la machine l'emportent sur ceux qu'elle contient.
+
+Pour la fabriquer depuis les sources, seul **Docker** est nécessaire (ni
+Rust ni paquets système) ; `../tartan` et `../cracotte` doivent être à côté
+du dépôt :
+
+```bash
+packaging/linux/appimage/package.sh
+```
+
+Le fichier est écrit dans `target/package/`.
+
 ## Session X11 ou Wayland
 
 Wasabi passe par X11 (XWayland sur une session Wayland), ce qui permet le

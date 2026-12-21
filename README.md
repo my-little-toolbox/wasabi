@@ -69,6 +69,37 @@ change pas. Pour en faire le défaut :
 
 Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
 
+## AppImage
+
+```bash
+packaging/linux/appimage/package.sh
+```
+
+Fabrique `target/package/wasabi-<version>-linux-<arch>.AppImage`, un seul
+fichier qui tourne sans installation sur RHEL 9, Debian 12, Ubuntu 22.04,
+Fedora et leurs versions suivantes. Seul Docker est nécessaire ; `../tartan`
+et `../cracotte` doivent être à côté du dépôt. Procédé repris de Kernal
+Studio :
+
+- compilation dans un conteneur **AlmaLinux 9** (glibc 2.34, la plus ancienne
+  des cibles), Rust des paquets signés de la distribution ; cache dans
+  `target/appimage` ;
+- runtime AppImage **statique** (`AppImage/type2-runtime`, version et SHA-256
+  fixés) : pas besoin de libfuse2 ; ni linuxdeploy ni appimagetool, le
+  script range le dossier et ajoute une image squashfs au runtime ;
+- bibliothèques chargées par winit (libxkbcommon-x11, libXcursor, libXi…)
+  livrées **en secours** : `AppRun` ne les ajoute à `LD_LIBRARY_PATH` que si
+  le système en manque ; pilotes OpenGL, libX11 et libxcb toujours ceux du
+  système ;
+- thèmes de tartan dans `usr/share/tartan`, ajouté en dernier à
+  `XDG_DATA_DIRS` (ceux du système l'emportent) ; lanceur seulement à la
+  racine, pour que Wasabi ne se propose pas lui-même dans « Ouvrir avec » ;
+- « Nouvelle fenêtre » relance le fichier `.AppImage` (`$APPIMAGE`), pas le
+  programme du montage temporaire, qui disparaît avec la première fenêtre.
+
+Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
+`--appimage-extract-and-run`.
+
 ## Fonctionnalités
 
 - Arborescence à gauche (chargée à la demande, cases [+]/[-]). Par défaut,
@@ -1141,7 +1172,8 @@ build.rs               intègre manuel/ (Markdown, PNG) au programme
 manuel/                manuel de l'utilisateur (GitHub et aide intégrée)
 assets/themes/         ciel de nuit des thèmes sombres (dark/icons/)
 packaging/linux/       wasabi.desktop, wasabi.metainfo.xml, install.sh,
-                       themes/chicago/ocean.css (exemple de variante tartan)
+                       themes/chicago/ocean.css (exemple de variante tartan),
+                       appimage/ (Dockerfile, package.sh, build.sh, AppRun)
 ```
 
 Les modules de `ui/` ne choisissent aucune couleur : ils passent par
@@ -1261,6 +1293,10 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   est relu au plus toutes les dix secondes.
 - Sans installation (`cargo run`), il n'y a pas de lanceur : sous Wayland
   natif, l'icône de fenêtre peut manquer. Voir « Installer ».
+- AppImage : ne s'ajoute pas au menu des applications, pas de mise à jour
+  automatique ; pas de distribution sans glibc (Alpine). `LD_LIBRARY_PATH`
+  (bibliothèques de secours, s'il en faut) et `XDG_DATA_DIRS` passent aux
+  programmes lancés depuis Wasabi, terminal compris.
 - L'identifiant `wasabi` n'est pas au format « nom de domaine inversé » attendu
   par AppStream et Flathub (`appstreamcli validate` le signale).
 - Terminal : un seul, sans onglets ; pas de collage du bouton du milieu

@@ -33,8 +33,28 @@ pub fn run_program(path: &Path) -> io::Result<()> {
 /// Lance une autre instance de Wasabi (le même exécutable), ouverte sur
 /// `folder` : une fenêtre de plus, indépendante de celle-ci.
 pub fn open_new_window(folder: &Path) -> io::Result<()> {
-    let program = std::env::current_exe()?;
+    let program = appimage_file(
+        &std::env::current_exe()?,
+        std::env::var_os("APPDIR").as_deref(),
+        std::env::var_os("APPIMAGE").as_deref(),
+    );
     spawn(&[program.into(), folder.into()], Some(folder))
+}
+
+/// Le programme à relancer : dans une AppImage, le fichier `.AppImage`
+/// (`$APPIMAGE`) plutôt que `exe`, pris dans son montage temporaire
+/// (`$APPDIR`), qui disparaît à la fermeture de la première fenêtre.
+/// Seulement si `exe` est bien dans `$APPDIR` : ces variables passent aussi
+/// aux programmes lancés depuis le terminal intégré.
+fn appimage_file(
+    exe: &Path,
+    appdir: Option<&std::ffi::OsStr>,
+    appimage: Option<&std::ffi::OsStr>,
+) -> PathBuf {
+    match (appdir, appimage) {
+        (Some(dir), Some(file)) if !dir.is_empty() && exe.starts_with(dir) => file.into(),
+        _ => exe.to_path_buf(),
+    }
 }
 
 pub fn open_with_default_app(path: &Path) -> io::Result<()> {
@@ -142,6 +162,21 @@ fn spawn(command: &[OsString], dir: Option<&Path>) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_window_reopens_the_appimage_file() {
+        let exe = Path::new("/tmp/.mount_wasabiX/usr/bin/wasabi");
+        let dir = Some(std::ffi::OsStr::new("/tmp/.mount_wasabiX"));
+        let file = Some(std::ffi::OsStr::new("/home/u/wasabi.AppImage"));
+        assert_eq!(
+            appimage_file(exe, dir, file),
+            Path::new("/home/u/wasabi.AppImage")
+        );
+        // Variables héritées par un Wasabi lancé depuis le terminal intégré.
+        let other = Path::new("/home/u/dev/wasabi/target/debug/wasabi");
+        assert_eq!(appimage_file(other, dir, file), other);
+        assert_eq!(appimage_file(exe, None, None), exe);
+    }
 
     #[test]
     fn programs_are_executable_elf_files_or_scripts() {

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Point d'entrée de l'AppImage : lance Wasabi avec les bibliothèques de secours
+# qui manquent au système. Celles du système passent d'abord : elles vont avec
+# ses pilotes graphiques et son bureau.
+here=$(dirname -- "$(readlink -f -- "$0")")
+
+case "$(uname -m)" in
+    x86_64) abi=x86-64 ;;
+    aarch64) abi=AArch64 ;;
+esac
+# Souvent hors du PATH d'un utilisateur. Sans lui, toutes les bibliothèques de
+# secours servent.
+known=$(PATH="$PATH:/sbin:/usr/sbin" ldconfig -p 2>/dev/null | grep -F "$abi")
+
+fallback=
+for dir in "$here"/usr/lib/fallback/*; do
+    for lib in "$dir"/*; do
+        case "$known" in
+            *"${lib##*/} ("*) ;;
+            *)
+                fallback="$fallback${fallback:+:}$dir"
+                break
+                ;;
+        esac
+    done
+done
+# Vu aussi des programmes lancés depuis Wasabi (terminal, éditeur, « Ouvrir
+# avec »), sans danger : seules des bibliothèques absentes du système y sont.
+if [ -n "$fallback" ]; then
+    LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$fallback"
+    export LD_LIBRARY_PATH
+fi
+
+# Thèmes tartan livrés (usr/share/tartan), en dernier : ceux de l'utilisateur
+# et du système l'emportent à identifiant égal. Pas de usr/share/applications
+# dans l'AppImage : Wasabi ne s'y trouve pas lui-même dans « Ouvrir avec ».
+XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$here/usr/share"
+export XDG_DATA_DIRS
+
+exec "$here/usr/bin/wasabi" "$@"
