@@ -409,7 +409,12 @@ lui-même ; réponses `S`/`E`/`F`, `F` refusé ; délai de 10 s) ; la source
 XDND de Wasabi suit à son tour le proxy d'une cible ; `Drag::origin`
 (`Origin::Internal`, `External`, `DirectSave`), `Action::DirectSave`,
 `app/desktop_dnd.rs` : état du glisser externe donné par le proxy (winit en
-secours), dossier relu jusqu'à 20 s après une extraction.
+secours), dossier relu jusqu'à 20 s après une extraction ; double-clic (ou Entrée)
+sur un programme : lancé à part, sans shell ni terminal (`opener::run_program` ;
+le terminal intégré n'a qu'un shell, il ne doit pas être monopolisé :
+des onglets seraient à ajouter avant), seulement s'il est exécutable
+**et** binaire ELF ou script `#!` (`opener::is_program` : une clé FAT rend
+tout exécutable), jamais depuis la corbeille.
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec

@@ -425,6 +425,13 @@ impl ExplorerApp {
                 self.ui_state
                     .report(format!("{} ne peut pas être ouvert.", entry.name));
             }
+            // Jamais depuis la corbeille : un programme y est un déchet.
+            _ if !trash_bin::contains(&target) && opener::is_program(&target, entry.mode) => {
+                if let Err(err) = opener::run_program(&target) {
+                    self.ui_state
+                        .report(format!("Impossible de lancer {} : {err}", entry.name));
+                }
+            }
             _ => {
                 if let Err(err) = opener::open_with_default_app(&target) {
                     self.ui_state.report(format!("Échec de xdg-open : {err}"));

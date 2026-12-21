@@ -103,6 +103,10 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   ci-dessous)
 - Ouverture des fichiers avec l'application par défaut (`xdg-open`), ou avec
   une autre au choix : « Ouvrir avec » du clic droit (voir ci-dessous)
+- Double-clic sur un programme (exécutable, binaire ELF ou script `#!`) :
+  lancé à part, depuis son dossier, sans shell ni terminal (sortie perdue) ;
+  jamais depuis la corbeille, et un fichier exécutable d'un autre genre (clé
+  FAT) s'ouvre normalement (`opener::is_program`, `opener::run_program`)
 - État Git dans la barre d'état et sur le fichier sélectionné ; un clic sur
   la branche pour changer de branche ou en supprimer une (voir ci-dessous)
 - Terminal intégré sous la liste des fichiers (ou en plein écran sur toute la
@@ -1012,7 +1016,8 @@ src/
 │   ├── composer.rs    racine d'un projet PHP (composer.json)
 │   ├── cargo.rs       racine d'un projet Rust (Cargo.toml)
 │   ├── yarn.rs        racine d'un projet Yarn (yarn.lock)
-│   └── opener.rs      xdg-open, lancement d'une application choisie
+│   └── opener.rs      xdg-open, lancement d'une application choisie,
+│                      programme reconnu et lancé (is_program, run_program)
 ├── git/               état Git : command.rs, porcelain.rs, repository.rs, marks.rs, badges.rs, file.rs, lines.rs, service.rs ;
 │                      branches.rs (liste, git switch, git branch -D, à la demande) ;
 │                      excludes.rs (.gitignore global, à la demande)

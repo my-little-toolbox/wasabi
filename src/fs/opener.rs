@@ -9,6 +9,27 @@ use std::process::{Command, Stdio};
 use crate::apps::associations::find_program;
 use crate::apps::{DesktopApp, exec};
 
+/// Un programme à lancer plutôt qu'à ouvrir : marqué comme exécutable
+/// (`mode`, bits Unix) **et** binaire ELF ou script commençant par `#!`.
+/// Le seul bit d'exécution ne suffit pas : sur une clé FAT ou NTFS, tous
+/// les fichiers l'ont, photos comprises. Lit les quatre premiers octets.
+pub fn is_program(path: &Path, mode: u32) -> bool {
+    use std::io::Read;
+    if mode & 0o111 == 0 {
+        return false;
+    }
+    let mut head = [0u8; 4];
+    let read = std::fs::File::open(path).and_then(|mut file| file.read(&mut head));
+    let head = &head[..read.unwrap_or(0)];
+    head.starts_with(b"\x7fELF") || head.starts_with(b"#!")
+}
+
+/// Lance le programme `path` à part, depuis son dossier, sans shell ni
+/// terminal : il ne garde rien de Wasabi (entrée et sorties vides).
+pub fn run_program(path: &Path) -> io::Result<()> {
+    spawn(&[path.into()], path.parent())
+}
+
 pub fn open_with_default_app(path: &Path) -> io::Result<()> {
     spawn(&["xdg-open".into(), path.into()], None)
 }
@@ -109,4 +130,32 @@ fn spawn(command: &[OsString], dir: Option<&Path>) -> io::Result<()> {
     // Récupère le processus pour éviter les zombies, sans bloquer l'interface.
     std::thread::spawn(move || child.wait());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn programs_are_executable_elf_files_or_scripts() {
+        let dir = std::env::temp_dir().join(format!("wasabi-program-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |name: &str, content: &[u8]| {
+            let path = dir.join(name);
+            std::fs::write(&path, content).unwrap();
+            path
+        };
+        let script = file("script", b"#!/bin/sh\necho\n");
+        let binary = file("binaire", b"\x7fELF\x02\x01");
+        let photo = file("photo.jpg", b"\xff\xd8\xff\xe0");
+        let empty = file("vide", b"");
+        assert!(is_program(&script, 0o755));
+        assert!(is_program(&binary, 0o700));
+        assert!(!is_program(&script, 0o644));
+        // Clé FAT : tout est exécutable, rien n'est lancé pour autant.
+        assert!(!is_program(&photo, 0o777));
+        assert!(!is_program(&empty, 0o777));
+        assert!(!is_program(&dir.join("absent"), 0o755));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

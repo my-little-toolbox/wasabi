@@ -7,7 +7,7 @@
 | Touche | Action |
 |---|---|
 | Flèches, Début, Fin | parcourir la liste (avec Maj : étendre la sélection) |
-| Entrée / double-clic | ouvrir |
+| Entrée / double-clic | ouvrir (un programme : le lancer) |
 | Espace | mode « aperçu » (entrer, sortir) |
 | Ctrl+E | ouvrir la sélection (ou le dossier) avec l'éditeur de texte |
 | Ctrl+A | tout sélectionner |

@@ -34,6 +34,16 @@ Chaque commande existe aussi dans la barre des menus et au clavier.
 Double-clic ou **Entrée** : un dossier s'affiche ; un fichier s'ouvre avec
 l'application par défaut du bureau (`xdg-open`).
 
+Un **programme** se lance à part, depuis son dossier, sans occuper le
+[terminal intégré](08-terminal.md) : ce qu'il écrit ne s'affiche nulle part.
+Pour voir sa sortie, lancez-le vous-même dans le terminal (`./nom`). Est un
+programme un fichier marqué comme exécutable (`chmod +x`) qui est un binaire
+ou un script commençant par `#!`. Un fichier exécutable d'un autre
+genre (une photo sur une clé USB, où tout est exécutable) s'ouvre comme les
+autres, et rien n'est jamais lancé depuis la corbeille. Pour ouvrir un
+script dans un éditeur plutôt que de le lancer : « Ouvrir avec » ou
+« Ouvrir avec l'éditeur ».
+
 ### Ouvrir avec l'éditeur
 
 Le bouton **Éditeur** de la barre d'outils, **Ctrl+E**, *Fichier › Ouvrir
