@@ -85,7 +85,8 @@ src/theme/     catalogue des thèmes (clair, sombre, tartan), Skin et Parts
                illustrés
 assets/icons/  icônes SVG originales
 assets/themes/ ciel de nuit des thèmes sombres (dark/icons/info-backdrop.svg)
-packaging/linux/ lanceur .desktop, métadonnées AppStream, install.sh
+packaging/linux/ lanceur .desktop, métadonnées AppStream, install.sh ;
+               appimage/ : AppImage construite dans Docker (AlmaLinux 9)
 manuel/        manuel de l'utilisateur (Markdown lu sur GitHub **et** intégré
                au programme comme aide, F1 ; un chapitre par fichier,
                captures PNG 8 bits dans manuel/images/)
@@ -166,7 +167,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 21/12/2026 : version 0.48.0
+## État au 21/12/2026 : version 0.49.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -446,7 +447,22 @@ suivi (`follow_moves`). Pas de `Grid` d'egui dans une boîte : en fenêtre
 à part, `tartan::modal` n'accepte qu'une passe par image (plantage).
 Mise à la corbeille sans confirmation (Suppr, menus, dépôt sur
 « Corbeille » : `ask_delete` lance la tâche) ; la boîte
-`wasabi-modal-delete` ne sert plus qu'à la suppression définitive.
+`wasabi-modal-delete` ne sert plus qu'à la suppression définitive ;
+AppImage reprise de Kernal Studio (`packaging/linux/appimage/package.sh`,
+Docker seul requis) : conteneur AlmaLinux 9 (glibc 2.34, Rust de la
+distribution), runtime type2 statique fixé par SHA-256, squashfs ajouté
+au runtime sans appimagetool ; `../tartan` et `../cracotte` montés en
+lecture seule ; bibliothèques dlopen de winit en secours (`AppRun` ne les
+met dans `LD_LIBRARY_PATH` que si le système en manque) ; thèmes tartan
+dans `usr/share/tartan`, ajouté en fin de `XDG_DATA_DIRS` ; lanceur à la
+racine seulement (pas de `usr/share/applications` : Wasabi ne se
+propose pas dans « Ouvrir avec ») ; « Nouvelle fenêtre » relance
+`$APPIMAGE` quand l'exécutable est dans `$APPDIR`
+(`opener::appimage_file`). Essayée sous Xvfb dans Debian 12, Ubuntu
+22.04 et 26.04, AlmaLinux 9, Fedora et Arch (bibliothèques de secours,
+Chicago 95 embarqué) et par montage FUSE sur l'hôte. Dans Docker,
+`--appimage-extract-and-run` est tué en écrivant sur l'overlay : essayer
+avec `--tmpfs /tmp:exec`.
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec
@@ -466,7 +482,7 @@ droits appliqués à son contenu dans « Propriétés », propriétés de plusie
 (Ctrl), fusion de dossiers en collant, corbeilles des autres disques, colonne « Emplacement
 d'origine » en vue « Détails », Ctrl+Z, zone
 d'information redimensionnable, miniatures SVG, paquets `.deb`/`.rpm`
-(`cargo-deb`), AppImage, CI produisant les paquets.
+(`cargo-deb`), CI produisant les paquets.
 Ne pas les implémenter sans demande.
 
 ## Dépôt
