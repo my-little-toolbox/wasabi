@@ -9,6 +9,7 @@ pub mod folder_views;
 pub mod history;
 pub mod integration;
 pub mod properties;
+pub mod rename;
 pub mod selection;
 pub mod settings;
 pub mod symfony;

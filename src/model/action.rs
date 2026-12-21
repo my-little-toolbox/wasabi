@@ -70,6 +70,12 @@ pub enum Action {
         parent: PathBuf,
         name: String,
     },
+    /// Ouvre la boîte « Renommer » pour ces éléments (un nom à saisir, ou
+    /// une règle pour plusieurs).
+    AskRename(Vec<PathBuf>),
+    /// Renomme chaque élément, dans son dossier, dans cet ordre (chemin
+    /// actuel, nouveau nom), en arrière-plan.
+    Rename(Vec<(PathBuf, String)>),
     /// Met des éléments dans le presse-papiers, à copier au prochain
     /// « Coller » (ici ou dans une autre application).
     Copy(Vec<PathBuf>),
@@ -84,7 +90,8 @@ pub enum Action {
         destination: PathBuf,
         on_conflict: OnConflict,
     },
-    /// Demande confirmation avant de retirer des éléments.
+    /// Retire des éléments : à la corbeille tout de suite, définitivement
+    /// après confirmation.
     AskDelete {
         paths: Vec<PathBuf>,
         permanent: bool,
@@ -279,7 +286,8 @@ impl Action {
             } => sources.iter().chain([destination]).collect(),
             Self::AskNewFolder(parent) | Self::CreateFolder { parent, .. } => vec![parent],
             Self::DirectSave(folder) => folder.iter().collect(),
-            Self::Cut(paths) => paths.iter().collect(),
+            Self::Cut(paths) | Self::AskRename(paths) => paths.iter().collect(),
+            Self::Rename(renames) => renames.iter().map(|(path, _)| path).collect(),
             Self::Paste(destination) => vec![destination],
             Self::PasteFiles {
                 clip, destination, ..
@@ -319,6 +327,9 @@ mod tests {
         assert_eq!(paste(ClipMode::Copy).changes_in(), [&b]);
         assert!(Action::Copy(vec![a.clone()]).changes_in().is_empty());
         assert_eq!(Action::AskNewFolder(a.clone()).changes_in(), [&a]);
+        assert_eq!(Action::AskRename(vec![a.clone()]).changes_in(), [&a]);
+        let rename = Action::Rename(vec![(a.clone(), "c".to_owned())]);
+        assert_eq!(rename.changes_in(), [&a]);
         // Restaurer et supprimer ont leurs propres règles.
         assert!(Action::Restore(vec![a.clone()]).changes_in().is_empty());
         let delete = Action::AskDelete {

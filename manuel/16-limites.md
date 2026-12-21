@@ -7,7 +7,7 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
 
 ## Fichiers
 
-- Pas encore de **renommage** ni d'annulation (**Ctrl+Z**). Le
+- Pas encore d'annulation (**Ctrl+Z**), même d'un renommage. Le
   glisser-déposer dans Wasabi déplace toujours (pas de copie avec Ctrl).
 - Coller ne fusionne pas deux dossiers du même nom : l'un remplace l'autre
   (qui va à la corbeille), ou les deux sont gardés.

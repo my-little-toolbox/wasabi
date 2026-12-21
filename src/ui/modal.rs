@@ -59,6 +59,10 @@ pub const NEW_FOLDER: Kind = Kind {
     selector: "wasabi-modal-new-folder",
     family: "modal-prompt",
 };
+pub const RENAME: Kind = Kind {
+    selector: "wasabi-modal-rename",
+    family: "modal-prompt",
+};
 
 fn spec<'a>(kind: Kind, title: &'a str, width: f32) -> Spec<'a> {
     Spec {

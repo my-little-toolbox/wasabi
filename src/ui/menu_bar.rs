@@ -77,6 +77,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &UiState, actions: &mut Vec<Act
             let targets = targets();
             commands::new_folder(ui, actions, &targets.folder);
             commands::delete(ui, actions, &targets.items);
+            commands::rename(ui, actions, &targets.items);
             if crate::fs::trash_bin::contains(&targets.folder) {
                 commands::restore(ui, actions, &targets.items);
             }

@@ -102,7 +102,9 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   déplacement par glisser-déposer, y compris avec les autres applications
   (voir ci-dessous) ; noms déjà pris : remplacer (l'ancien à la corbeille),
   garder les deux ou ignorer
-- Nouveau dossier, mise à la corbeille et suppression définitive
+- Nouveau dossier, renommage (F2) d'un élément ou en masse d'une sélection
+  (remplacer, ajouter, numéroter, casse, avec aperçu), mise à la corbeille et
+  suppression définitive
 - Corbeille dans l'arborescence, au même niveau que la racine (aussi : Aller à
   › Corbeille) : contenu affiché comme un dossier, restauration, vidage (voir
   ci-dessous)
@@ -147,6 +149,7 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
 | Ctrl+A | Tout sélectionner |
 | Ctrl+N | Nouvelle fenêtre sur le dossier affiché |
 | Ctrl+Maj+N | Nouveau dossier |
+| F2 | Renommer (un élément, ou en masse une sélection) |
 | Ctrl+C / Ctrl+X | Copier / Couper (aussi vers les autres applications) |
 | Ctrl+V | Coller (copier ou déplacer) |
 | Ctrl+Maj+C | Copier le chemin |
@@ -630,9 +633,23 @@ l'élément visé, sans changer de dossier.
   *Garder les deux* (Entrée ; nom « (copie) ») ou *Ignorer*. Jamais de fusion
   de dossiers ni d'écrasement : un nom pris entre-temps fait échouer
   l'élément (ou prendre le nom libre suivant).
+- **Renommer** (F2, *Fichier › Renommer…*, clic droit ; pas dans la
+  corbeille) : pour un élément, un nom à saisir, la partie avant
+  l'extension choisie d'emblée. Pour une sélection, « Renommer en masse… » :
+  une règle (*Remplacer* un texte, *Ajouter* avant et après le nom,
+  *Numéroter* dans l'ordre de la liste, changer la *Casse*), l'extension
+  gardée sauf demande, et l'aperçu des noms obtenus. Un nom pris, en double,
+  invalide ou un échange en boucle est signalé, et rien n'est renommé tant
+  qu'il en reste un. Les renommages en chaîne (`1 → 2`, `2 → 3`) se font
+  dans le bon ordre (`model/rename.rs`, `Plan`). Exécution en tâche
+  (`Operation::Rename`, `fs/rename.rs` → `operations::move_as` : jamais
+  d'écrasement, mêmes garde-fous qu'un déplacement ; changement de casse
+  seule sur une clé FAT par un nom temporaire). Les éléments renommés sont
+  sélectionnés ; le dossier affiché, s'il est renommé, est suivi.
 - Les dossiers de l'arborescence se glissent sur un autre dossier. Si le dossier
   affiché est déplacé, l'affichage le suit.
-- **Corbeille** : celle du bureau (norme freedesktop). Sur un disque sans
+- **Corbeille** : celle du bureau (norme freedesktop), sans confirmation
+  (Suppr, dépôt sur « Corbeille ») : l'élément se restaure. Sur un disque sans
   corbeille utilisable (racine non inscriptible, sans `.Trash-<uid>`), la mise
   à la corbeille est refusée plutôt que de recopier l'élément dans la corbeille
   personnelle : utiliser Maj+Suppr.
@@ -725,7 +742,7 @@ terminal (`Terminal=true`) s'ouvre dans `xdg-terminal-exec`,
 
 « Corbeille » est une racine de l'arborescence, sous « Dossier personnel » (ou
 « Poste de travail ») et au même niveau ; aussi : Aller à › Corbeille. Y
-déposer des éléments les met à la corbeille, après confirmation comme Suppr.
+déposer des éléments les met à la corbeille, sans confirmation, comme Suppr.
 Son contenu s'affiche comme un dossier ordinaire : vues,
 tri, miniatures, aperçu, ouverture des fichiers, navigation dans les dossiers
 jetés. C'est le dossier `$XDG_DATA_HOME/Trash/files` (par défaut
@@ -987,7 +1004,7 @@ src/
 ├── app/               état global
 │   ├── actions.rs     exécution des actions
 │   ├── shortcuts.rs   clavier
-│   ├── file_actions.rs créer, supprimer, restaurer
+│   ├── file_actions.rs créer, renommer, supprimer, restaurer
 │   ├── clipboard.rs   copier, couper, coller : presse-papiers, conflits
 │   ├── appearance.rs  thème à l'écran, enregistrement des préférences
 │   │                  et de l'affichage des dossiers
@@ -1019,6 +1036,7 @@ src/
 │   ├── yarn.rs        mode et visage du bouton Yarn (compiler, surveiller)
 │   ├── integration.rs intégrations d'outils (onglet « Intégrations »)
 │   ├── properties.rs  propriétés d'un élément, droits Unix (Mode), modification demandée
+│   ├── rename.rs      contrôle d'un nom, règles du renommage en masse, ordre des renommages
 │   ├── task.rs        progression d'une action
 │   └── terminal.rs    demandes de l'interface au terminal
 ├── terminal/          session.rs (shell dans un pseudo-terminal, alacritty_terminal),
@@ -1044,6 +1062,7 @@ src/
 │   ├── operations.rs  déplacement sans écrasement
 │   ├── paste.rs       coller : copie ou déplacement, noms déjà pris
 │   ├── create.rs      nouveau dossier
+│   ├── rename.rs      renommer dans le même dossier, sans écraser
 │   ├── removal.rs     corbeille et suppression définitive
 │   ├── trash_bin.rs   corbeille personnelle : emplacement, fiches .trashinfo,
 │   │                  restauration
@@ -1087,6 +1106,7 @@ src/
 │   ├── tree_panel.rs, dialogs.rs, widgets.rs (dont les menus qui défilent)
 │   ├── preferences.rs fenêtre « Préférences »
 │   ├── properties.rs  fenêtre « Propriétés » (Général, Droits)
+│   ├── rename.rs      boîte « Renommer » (un élément, ou règle et aperçu)
 │   ├── help/          fenêtre « Aide de Wasabi » : mod.rs (fenêtre, historique,
 │   │                  barre d'outils), navigation.rs (Sommaire, Index,
 │   │                  Rechercher), page.rs (dessin du Markdown)
@@ -1134,9 +1154,11 @@ Le flux va dans un seul sens : l'interface lit l'état (`ui::View`), émet des
 
 Exemple « Renommer » :
 
-1. ajouter `Action::Rename` dans `model/action.rs` ;
-2. écrire l'opération disque dans `fs/` (sans écraser) ;
-3. la traiter dans `app/file_actions.rs`, puis appeler `refresh` ;
+1. ajouter `Action::AskRename` et `Action::Rename` dans `model/action.rs`
+   (et leurs chemins dans `changes_in`) ;
+2. écrire l'opération disque dans `fs/` (sans écraser), et l'ajouter aux
+   tâches (`Operation` dans `app/tasks.rs`) si elle peut durer ;
+3. la traiter dans `app/file_actions.rs` ;
 4. ajouter la commande dans `ui/commands.rs` (menu principal et menus
    contextuels) et le raccourci dans `ui/shortcut.rs` (touches et texte),
    son action dans `app/shortcuts.rs`.
@@ -1193,7 +1215,7 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   et l'enregistrement direct des archiveurs (XDS, sans le repli `F` qui
   ferait copier les données par Wasabi) ; essayé sous Xvfb entre deux Wasabi,
   depuis Thunar et depuis Engrampa, pas encore sur un bureau réel.
-- Pas encore de renommer ni Ctrl+Z ; le glisser-déposer interne déplace
+- Pas encore de Ctrl+Z ; le glisser-déposer interne déplace
   toujours (pas de copie avec Ctrl).
 - Coller ne fusionne pas deux dossiers du même nom (remplacer ou garder les
   deux).

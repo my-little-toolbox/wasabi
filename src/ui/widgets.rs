@@ -40,12 +40,23 @@ pub fn elided_text(ui: &Ui, left_center: Pos2, width: f32, text: &str, color: Co
 /// Champ de saisie d'une ligne. Quand `select_all` est levé, il le baisse,
 /// prend le clavier et sélectionne tout le texte (première image d'une saisie).
 pub fn text_field(ui: &mut Ui, text: &mut String, width: f32, select_all: &mut bool) -> Response {
+    let mut select = std::mem::take(select_all).then(|| 0..text.chars().count());
+    text_field_selecting(ui, text, width, &mut select)
+}
+
+/// Champ de saisie d'une ligne. Si `select` est donné, il prend le clavier
+/// et ces caractères sont choisis (une seule fois : `select` est vidé).
+pub fn text_field_selecting(
+    ui: &mut Ui,
+    text: &mut String,
+    width: f32,
+    select: &mut Option<std::ops::Range<usize>>,
+) -> Response {
     let mut output = TextEdit::singleline(text).desired_width(width).show(ui);
-    if std::mem::take(select_all) {
+    if let Some(range) = select.take() {
         output.response.request_focus();
-        let end = CCursor::new(text.chars().count());
-        let all = CCursorRange::two(CCursor::new(0), end);
-        output.state.cursor.set_char_range(Some(all));
+        let chosen = CCursorRange::two(CCursor::new(range.start), CCursor::new(range.end));
+        output.state.cursor.set_char_range(Some(chosen));
         output.state.store(ui.ctx(), output.response.id);
     }
     output.response.response

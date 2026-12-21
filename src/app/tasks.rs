@@ -14,7 +14,7 @@ use eframe::egui::Context;
 use crate::fs::entry::display_name;
 use crate::fs::operations::{Monitor, Moved};
 use crate::fs::paste::{self, Pasted};
-use crate::fs::{removal, trash_bin};
+use crate::fs::{removal, rename, trash_bin};
 use crate::model::clipboard::{ClipMode, OnConflict};
 use crate::model::task::{Phase, Progress, TaskId, TaskInfo};
 
@@ -38,6 +38,11 @@ pub enum Operation {
     /// Supprime définitivement tout le contenu de la corbeille (les éléments
     /// sont listés par la tâche elle-même, hors du fil de l'interface).
     EmptyTrash,
+    /// Renomme chaque source, dans son dossier, du nom de même rang (dans
+    /// l'ordre donné : celui qui libère un nom passe d'abord).
+    Rename {
+        names: Vec<String>,
+    },
 }
 
 impl Operation {
@@ -55,6 +60,7 @@ impl Operation {
             Self::Delete => "Suppression",
             Self::EmptyTrash => "Vidage de la corbeille",
             Self::Restore { .. } => "Restauration",
+            Self::Rename { .. } => "Renommage",
         }
     }
 }
@@ -64,8 +70,9 @@ impl Operation {
 pub struct Report {
     /// Éléments déplacés : ancien et nouvel emplacement.
     pub moved: Vec<(PathBuf, PathBuf)>,
-    /// Éléments collés (copiés ou déplacés), à leur nouvel emplacement.
-    pub pasted: Vec<PathBuf>,
+    /// Éléments collés (copiés ou déplacés) ou renommés, à leur nouvel
+    /// emplacement : ils sont sélectionnés.
+    pub placed: Vec<PathBuf>,
     /// Un message par élément qui n'a pas pu être déplacé.
     pub errors: Vec<String>,
 }
@@ -106,10 +113,10 @@ impl Footprint {
         }
     }
 
-    /// Restauration : chaque élément va à son propre emplacement d'origine.
-    fn restoring(sources: &[PathBuf], origins: &[PathBuf]) -> Self {
+    /// Restauration, renommage : chaque élément va à son propre emplacement.
+    fn with_targets(sources: &[PathBuf], targets: Vec<PathBuf>) -> Self {
         let mut footprint = Self::new(sources, None);
-        footprint.targets = origins.to_vec();
+        footprint.targets = targets;
         footprint
     }
 
@@ -218,7 +225,10 @@ impl TaskManager {
             // Pas en même temps qu'un vidage : celui-ci emporterait un élément
             // dont la fiche `.trashinfo` est en cours d'écriture.
             Operation::Trash => trash.as_deref(),
-            Operation::Delete | Operation::EmptyTrash | Operation::Restore { .. } => None,
+            Operation::Delete
+            | Operation::EmptyTrash
+            | Operation::Restore { .. }
+            | Operation::Rename { .. } => None,
         };
         let title = match (&operation, destination) {
             (Operation::EmptyTrash, _) => operation.label().to_owned(),
@@ -234,7 +244,17 @@ impl TaskManager {
             id: self.next_id,
             title,
             footprint: match &operation {
-                Operation::Restore { origins } => Footprint::restoring(&sources, origins),
+                Operation::Restore { origins } => {
+                    Footprint::with_targets(&sources, origins.clone())
+                }
+                Operation::Rename { names } => {
+                    let targets = sources
+                        .iter()
+                        .zip(names)
+                        .map(|(source, name)| source.with_file_name(name))
+                        .collect();
+                    Footprint::with_targets(&sources, targets)
+                }
                 Operation::Paste {
                     on_conflict: OnConflict::Replace,
                     ..
@@ -362,12 +382,13 @@ fn run(shared: &Shared, operation: &Operation, sources: &[PathBuf], report: &mut
         Operation::Trash
         | Operation::Delete
         | Operation::EmptyTrash
-        | Operation::Restore { .. } => vec![0; sources.len()],
+        | Operation::Restore { .. }
+        | Operation::Rename { .. } => vec![0; sources.len()],
     };
     shared.state().1.bytes_total = sizes.iter().sum();
     shared.enter(Phase::Running);
 
-    for (source, size) in sources.iter().zip(sizes) {
+    for (index, (source, size)) in sources.iter().zip(sizes).enumerate() {
         if shared.is_cancelled() {
             break;
         }
@@ -387,7 +408,7 @@ fn run(shared: &Shared, operation: &Operation, sources: &[PathBuf], report: &mut
                         if *mode == ClipMode::Cut {
                             report.moved.push((source.clone(), target.clone()));
                         }
-                        report.pasted.push(target);
+                        report.placed.push(target);
                         Moved::Done
                     }
                     Pasted::AlreadyThere | Pasted::Skipped => Moved::AlreadyThere,
@@ -399,6 +420,16 @@ fn run(shared: &Shared, operation: &Operation, sources: &[PathBuf], report: &mut
                 trash_bin::restore(source, &mut reporter).map(|(outcome, target)| {
                     if outcome == Moved::Done {
                         report.moved.push((source.clone(), target));
+                    }
+                    outcome
+                })
+            }
+            Operation::Rename { names } => {
+                let name = names.get(index).map_or("", String::as_str);
+                rename::rename(source, name, &mut reporter).map(|(outcome, target)| {
+                    if outcome == Moved::Done {
+                        report.moved.push((source.clone(), target.clone()));
+                        report.placed.push(target);
                     }
                     outcome
                 })

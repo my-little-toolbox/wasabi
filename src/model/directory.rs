@@ -88,6 +88,11 @@ impl Directory {
         &self.entries[..self.visible_count]
     }
 
+    /// Tous les éléments lus, cachés compris (les visibles d'abord).
+    pub fn entries(&self) -> &[FileEntry] {
+        &self.entries
+    }
+
     pub fn hidden_count(&self) -> usize {
         self.entries.len() - self.visible_count
     }

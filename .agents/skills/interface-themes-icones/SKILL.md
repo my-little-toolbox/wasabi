@@ -76,7 +76,10 @@ description: Dessiner dans l'interface d'Wasabi (thèmes clair, sombre, Chicago 
   contenu), sans bouton réduire ni agrandir, centrée, fenêtre principale
   bloquée ; `web` (défaut) : boîte d'egui. Échap et Entrée se lisent dans
   `Shown` (`close`, `enter`), pas par `ctx.input` : la touche arrive à la
-  fenêtre de la boîte. Un message en `web` reste une `Window` d'egui
+  fenêtre de la boîte. **Pas de `Grid`** (ni rien qui appelle
+  `request_discard`) dans une boîte : en `system`, son contenu n'est dessiné
+  qu'une fois par image et une seconde passe fait planter tartan (lignes
+  `horizontal` à libellé de largeur fixe : `ui/rename.rs`). Un message en `web` reste une `Window` d'egui
   (`dialogs::message_box`, `modal::mode`). Hors boîtes de dialogue :
   « Préférences » et « Propriétés » (toujours des fenêtres à part), fenêtres des tâches,
   « Nouveau favori », mode « aperçu ».

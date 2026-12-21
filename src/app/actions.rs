@@ -118,6 +118,8 @@ impl ExplorerApp {
             }
             Action::AskNewFolder(parent) => self.ask_new_folder(parent, ctx),
             Action::CreateFolder { parent, name } => self.create_folder(parent, &name, ctx),
+            Action::AskRename(paths) => self.ask_rename(paths, ctx),
+            Action::Rename(renames) => self.rename(renames),
             Action::Copy(paths) => self.clip(ClipMode::Copy, paths),
             Action::Cut(paths) => self.clip(ClipMode::Cut, paths),
             Action::Paste(destination) => self.paste(destination, ctx),

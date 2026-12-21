@@ -30,10 +30,10 @@ impl NewFolder {
     }
 }
 
-/// Confirmation d'une suppression.
+/// Confirmation d'une suppression définitive (la mise à la corbeille n'en
+/// demande pas).
 pub struct ConfirmDelete {
     pub paths: Vec<PathBuf>,
-    pub permanent: bool,
     /// Un seul élément, qui est un dossier (lu une fois, à l'ouverture).
     pub single_folder: bool,
 }
@@ -54,6 +54,10 @@ pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     } else if let Some(request) = &mut state.new_folder {
         if new_folder(ctx, request, actions) {
             state.new_folder = None;
+        }
+    } else if let Some(dialog) = &mut state.rename {
+        if super::rename::show(ctx, dialog, actions) {
+            state.rename = None;
         }
     } else if let Some(request) = &state.confirm_delete {
         if confirm_delete(ctx, request, actions) {
@@ -164,19 +168,11 @@ fn confirm_delete(ctx: &Context, request: &ConfirmDelete, actions: &mut Vec<Acti
         [single] => format!("« {} »", display_name(single)),
         many => format!("ces {} éléments", many.len()),
     };
-    let title = if request.permanent {
-        "Supprimer définitivement"
-    } else {
-        "Mettre à la corbeille"
-    };
+    let title = "Supprimer définitivement";
     let response = modal::show(ctx, modal::DELETE, title, 340.0, |ui| {
-        if request.permanent {
-            ui.label(format!(
-                "Supprimer définitivement {what} ? Cette action est irréversible."
-            ));
-        } else {
-            ui.label(format!("Mettre {what} à la corbeille ?"));
-        }
+        ui.label(format!(
+            "Supprimer définitivement {what} ? Cette action est irréversible."
+        ));
         ui.add_space(4.0);
         // Le nom d'abord ; l'emplacement peut être long et passe à la ligne.
         if request.paths.len() > 1 {
@@ -190,21 +186,13 @@ fn confirm_delete(ctx: &Context, request: &ConfirmDelete, actions: &mut Vec<Acti
         if let Some(parent) = request.paths.first().and_then(|p| p.parent()) {
             ui.label(format!("Emplacement : {}", parent.display()));
         }
-        buttons(
-            ui,
-            if request.permanent {
-                "Supprimer"
-            } else {
-                "Oui"
-            },
-        )
+        buttons(ui, "Supprimer")
     });
     // Entrée ne suffit pas pour ce qui est irréversible.
-    let enter_accepts = !request.permanent;
-    conclude(&response, enter_accepts, || {
+    conclude(&response, false, || {
         actions.push(Action::Delete {
             paths: request.paths.clone(),
-            permanent: request.permanent,
+            permanent: true,
         });
     })
 }

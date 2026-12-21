@@ -15,6 +15,7 @@
 | Échap | désélectionner, ou annuler un glisser |
 | Ctrl+N | nouvelle fenêtre sur le dossier affiché |
 | Ctrl+Maj+N | nouveau dossier |
+| F2 | renommer (en masse pour une sélection) |
 | Ctrl+C / Ctrl+X | copier / couper (aussi vers les autres applications) |
 | Ctrl+V | coller (copier ou déplacer) |
 | Ctrl+Maj+C | copier le chemin |

@@ -1,13 +1,16 @@
-//! Créer, supprimer, restaurer.
+//! Créer, renommer, supprimer, restaurer.
 
-use std::path::PathBuf;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 
 use eframe::egui;
 
 use super::ExplorerApp;
 use super::tasks::Operation;
 use crate::fs::{create, trash_bin};
+use crate::model::rename::Item;
 use crate::ui::dialogs::{ConfirmDelete, NewFolder};
+use crate::ui::rename::RenameDialog;
 
 impl ExplorerApp {
     pub(super) fn ask_new_folder(&mut self, parent: PathBuf, ctx: &egui::Context) {
@@ -35,6 +38,55 @@ impl ExplorerApp {
                     .report(format!("Impossible de créer « {name} » : {e}"));
             }
         }
+    }
+
+    /// Ouvre la boîte « Renommer ». Nature et ordre des éléments (celui de
+    /// la numérotation) viennent du dossier affiché, en une passe ; les noms
+    /// qu'il contient servent à signaler d'avance ceux qui sont pris.
+    pub(super) fn ask_rename(&mut self, paths: Vec<PathBuf>, ctx: &egui::Context) {
+        egui::Popup::close_all(ctx);
+        let paths: Vec<PathBuf> = paths
+            .into_iter()
+            .filter(|p| p.file_name().is_some())
+            .collect();
+        if paths.is_empty() {
+            return;
+        }
+        let listed: HashMap<&Path, (usize, bool)> = self
+            .directory
+            .entries()
+            .iter()
+            .enumerate()
+            .map(|(i, e)| (e.path.as_path(), (i, e.is_dir())))
+            .collect();
+        let mut items: Vec<(usize, Item)> = paths
+            .into_iter()
+            .map(|path| {
+                let (rank, is_dir) = listed.get(path.as_path()).copied().unwrap_or_else(|| {
+                    // Le dossier affiché, choisi dans l'arborescence.
+                    let is_dir = path.symlink_metadata().is_ok_and(|m| m.is_dir());
+                    (usize::MAX, is_dir)
+                });
+                (rank, Item::new(path, is_dir))
+            })
+            .collect();
+        items.sort_by_key(|(rank, _)| *rank);
+        let here = self.directory.path.as_path();
+        let taken: HashSet<PathBuf> = if items.iter().any(|(_, i)| i.path.parent() == Some(here)) {
+            listed.keys().map(|p| p.to_path_buf()).collect()
+        } else {
+            HashSet::new()
+        };
+        let items = items.into_iter().map(|(_, item)| item).collect();
+        self.ui_state.rename = Some(RenameDialog::new(items, taken));
+    }
+
+    /// Renomme en arrière-plan ; les éléments renommés sont ensuite
+    /// sélectionnés, et le dossier affiché suivi s'il en fait partie.
+    pub(super) fn rename(&mut self, renames: Vec<(PathBuf, String)>) {
+        let (sources, names): (Vec<PathBuf>, Vec<String>) = renames.into_iter().unzip();
+        self.forget_clipped(&sources);
+        self.tasks.start(Operation::Rename { names }, sources);
     }
 
     /// Dans la corbeille, on ne peut que supprimer définitivement : y
@@ -100,15 +152,21 @@ impl ExplorerApp {
         egui::Popup::close_all(ctx);
         // Rien ne va de la corbeille à la corbeille.
         permanent |= paths.iter().any(|p| trash_bin::contains(p));
-        if !paths.is_empty() {
-            let single_folder = matches!(paths.as_slice(), [single]
-                if single.symlink_metadata().is_ok_and(|m| m.is_dir()));
-            self.ui_state.confirm_delete = Some(ConfirmDelete {
-                paths,
-                permanent,
-                single_folder,
-            });
+        if paths.is_empty() {
+            return;
         }
+        // La corbeille se restaure : seule la suppression définitive demande
+        // confirmation.
+        if !permanent {
+            self.delete(paths, false);
+            return;
+        }
+        let single_folder = matches!(paths.as_slice(), [single]
+            if single.symlink_metadata().is_ok_and(|m| m.is_dir()));
+        self.ui_state.confirm_delete = Some(ConfirmDelete {
+            paths,
+            single_folder,
+        });
     }
 
     pub(super) fn delete(&mut self, paths: Vec<PathBuf>, permanent: bool) {

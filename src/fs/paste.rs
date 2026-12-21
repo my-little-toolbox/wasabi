@@ -301,7 +301,7 @@ pub fn copy_name(name: &OsStr, n: u32, is_dir: bool) -> OsString {
 
 /// Début de l'extension (longueur du nom s'il n'y en a pas). Un fichier
 /// caché (`.bashrc`) n'a pas d'extension.
-fn extension_start(name: &[u8]) -> usize {
+pub fn extension_start(name: &[u8]) -> usize {
     let Some(dot) = name.iter().rposition(|&b| b == b'.').filter(|&i| i > 0) else {
         return name.len();
     };

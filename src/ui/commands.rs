@@ -231,6 +231,22 @@ pub fn delete(ui: &mut Ui, actions: &mut Vec<Action>, items: &[PathBuf]) {
     }
 }
 
+/// « Renommer… » : un nom à saisir, ou une règle pour plusieurs éléments.
+/// Absent dans la corbeille, où l'on ne fait que restaurer et supprimer.
+pub fn rename(ui: &mut Ui, actions: &mut Vec<Action>, items: &[PathBuf]) {
+    if items.iter().any(|p| trash_bin::contains(p)) {
+        return;
+    }
+    let label = if items.len() > 1 {
+        "Renommer en masse…"
+    } else {
+        "Renommer…"
+    };
+    let action = Action::AskRename(items.to_vec());
+    let shortcut = Some(Shortcut::Rename);
+    item(ui, actions, !items.is_empty(), label, shortcut, action);
+}
+
 /// Remettre à leur place des éléments de la corbeille.
 pub fn restore(ui: &mut Ui, actions: &mut Vec<Action>, items: &[PathBuf]) {
     let enabled = !items.is_empty() && items.iter().all(|p| trash_bin::is_item(p));
@@ -403,6 +419,7 @@ pub fn context_menu(
     copy_paths(ui, actions, paths);
     ui.separator();
     delete(ui, actions, items);
+    rename(ui, actions, items);
     if trash_bin::contains(new_in) {
         empty_trash(ui, actions);
     }

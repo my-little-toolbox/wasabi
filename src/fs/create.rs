@@ -16,11 +16,7 @@ pub fn free_folder_name(parent: &Path) -> String {
 
 /// Crée `parent/name`. N'écrase jamais rien.
 pub fn create_folder(parent: &Path, name: &str) -> io::Result<PathBuf> {
-    if name.trim().is_empty() || name == "." || name == ".." || name.contains(['/', '\0']) {
-        return Err(io::Error::other(
-            "nom invalide (il ne doit pas être vide ni contenir « / »)",
-        ));
-    }
+    crate::model::rename::check_name(name).map_err(io::Error::other)?;
     let path = parent.join(name);
     std::fs::create_dir(&path).map_err(|e| match e.kind() {
         io::ErrorKind::AlreadyExists => io::Error::other("ce nom est déjà pris"),

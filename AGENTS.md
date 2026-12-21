@@ -101,8 +101,9 @@ déplacement de code, supprimer l'ancien fichier.
 
 ## Règles à ne pas casser
 
-1. **Aucune perte de données** : rien n'est écrasé, une suppression est
-   confirmée et respecte `fs/guard.rs` (voir le skill `operations-fichiers`).
+1. **Aucune perte de données** : rien n'est écrasé, une suppression
+   définitive est confirmée (pas la mise à la corbeille, qui se restaure),
+   toute suppression respecte `fs/guard.rs` (voir le skill `operations-fichiers`).
    Toute commande sur les fichiers existe dans le menu principal, au clic droit
    et au clavier (`ui/commands.rs`, `ui/shortcut.rs`, `app/shortcuts.rs`).
    Une action qui ajoute ou retire un élément déclare ses chemins dans
@@ -165,7 +166,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 21/12/2026 : version 0.47.0
+## État au 21/12/2026 : version 0.48.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -382,7 +383,7 @@ renommage sans écrasement ; copie sur place : « nom (copie) ») ; noms déjà
 pris cherchés par un fil (`paste::conflicts`), boîte `wasabi-modal-paste`
 (`dialogs::ConfirmPaste`) : Remplacer (l'élément en place à la corbeille,
 après la copie), Garder les deux (Entrée), Ignorer (`OnConflict`) ; collés
-sélectionnés (`Report::pasted`) ; coupés collés une fois (presse-papiers vidé) ; aperçu texte avec les
+sélectionnés (`Report::placed`) ; coupés collés une fois (presse-papiers vidé) ; aperçu texte avec les
 changements Git comme GitHub/GitLab (zone d'informations et mode
 « aperçu ») : lignes ajoutées sur fond vert, retirées sur fond rouge à
 leur place, filet au bord gauche, texte changé d'une ligne surligné plus
@@ -430,7 +431,22 @@ gardés : `model/properties.rs`, `Mode`, `Change`) ; lecture et
 `Action::SetProperties` par un fil (`app/properties.rs`,
 `fs/properties.rs` : `O_PATH | O_NOFOLLOW`, identité disque + inode
 vérifiée, jamais un lien ni la corbeille ; comptes : `fs/accounts.rs`) ;
-F1 ouvre son chapitre (`HelpState::show` accepte `page.md#titre`).
+F1 ouvre son chapitre (`HelpState::show` accepte `page.md#titre`) ;
+renommer (F2, *Fichier › Renommer…*, clic droit ; jamais dans la
+corbeille) : boîte `wasabi-modal-rename` (`ui/rename.rs`), un nom saisi
+(nom sans extension choisi d'emblée : `widgets::text_field_selecting`) ou,
+pour une sélection, « Renommer en masse… » : règle Remplacer / Ajouter /
+Numéroter / Casse, extension gardée sauf case cochée, aperçu des noms
+(`model/rename.rs` : `check_name`, partagé avec `fs/create.rs`, `Rule`,
+`Plan` : nom pris, en double, invalide, boucle ; chaînes dans l'ordre) ;
+`Action::AskRename`, `Action::Rename` → tâche `Operation::Rename` →
+`fs/rename.rs` (`operations::move_as`, casse seule sur FAT par un nom
+temporaire) ; renommés sélectionnés (`Report::placed`), dossier affiché
+suivi (`follow_moves`). Pas de `Grid` d'egui dans une boîte : en fenêtre
+à part, `tartan::modal` n'accepte qu'une passe par image (plantage).
+Mise à la corbeille sans confirmation (Suppr, menus, dépôt sur
+« Corbeille » : `ask_delete` lance la tâche) ; la boîte
+`wasabi-modal-delete` ne sert plus qu'à la suppression définitive.
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec
@@ -443,7 +459,8 @@ ont eu lieu sous Xvfb (X11 sans gestionnaire de fenêtres).
 **Limites** : voir la fin du README.
 
 **Pistes proposées, non demandées** : « Autre application… » dans « Ouvrir
-avec », renommer (dans « Propriétés » aussi), taille totale d'un dossier et
+avec », renommer dans « Propriétés », expressions régulières dans le
+renommage en masse, taille totale d'un dossier et
 droits appliqués à son contenu dans « Propriétés », propriétés de plusieurs
 éléments, copie au glisser-déposer
 (Ctrl), fusion de dossiers en collant, corbeilles des autres disques, colonne « Emplacement

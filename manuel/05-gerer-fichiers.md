@@ -4,7 +4,8 @@
 
 > **Rien n'est jamais écrasé.** Si un nom existe déjà à destination, Wasabi
 > demande quoi faire en collant ; en glissant-déposant, l'élément reste en
-> place et un message l'indique. Toute suppression est confirmée.
+> place et un message l'indique. Toute suppression définitive est
+> confirmée ; la mise à la corbeille ne l'est pas, puisqu'elle se restaure.
 
 ## Sélection
 
@@ -87,6 +88,40 @@ avec son icône.
 puis **Entrée** ou **Créer**.
 
 ![Nouveau dossier](images/nouveau-dossier.png)
+
+## Renommer
+
+*Fichier › Renommer…*, clic droit ou **F2** : saisir le nouveau nom, puis
+**Entrée** ou **Renommer**. Seule la partie avant l'extension est choisie
+d'emblée : taper remplace `rapport` sans toucher à `.txt`. Un nom déjà pris,
+vide ou contenant « / » est signalé et le bouton reste grisé : rien n'est
+jamais écrasé. Un dossier de l'arborescence se renomme aussi ; s'il est
+affiché, Wasabi le suit.
+
+### Renommer en masse
+
+Avec plusieurs éléments sélectionnés, la commande devient *Renommer en
+masse…*. On choisit une règle :
+
+- **Remplacer** : chaque « Rechercher » devient « Remplacer par » (casse
+  ignorée, sauf *Respecter la casse*) ;
+- **Ajouter** : un texte avant et après le nom ;
+- **Numéroter** : un nom commun suivi d'un numéro, dans l'ordre de la
+  liste (premier numéro et nombre de chiffres au choix : `Vacances 01`,
+  `Vacances 02`…) ;
+- **Casse** : minuscules, majuscules, ou une majuscule à chaque mot.
+
+L'extension (`.jpg`, `.tar.gz`) reste telle quelle, sauf si *Modifier aussi
+l'extension* est coché ; un dossier n'en a pas. L'aperçu montre chaque nom
+obtenu. Un nom déjà pris, donné deux fois, invalide, ou un échange de noms
+en boucle (`a` ↔ `b`) s'affiche en rouge (le survoler en donne la raison) :
+rien n'est renommé tant qu'il en reste un. Les noms qui se suivent
+(`1 → 2`, `2 → 3`) sont renommés dans le bon ordre. Les éléments renommés
+restent sélectionnés.
+
+![Renommer en masse](images/renommer-en-masse.png)
+
+Dans la corbeille, on ne renomme pas : seulement restaurer ou supprimer.
 
 ## Couper, copier, coller
 
@@ -179,12 +214,12 @@ bulle indique ce qui va se passer ; **Échap** annule.
 
 ## Supprimer
 
-- **Suppr** (*Supprimer (corbeille)*) : met à la corbeille du bureau, après
-  confirmation.
-- **Maj+Suppr** (*Supprimer définitivement*) : irréversible. **Entrée** ne
-  suffit pas à confirmer : il faut cliquer.
+- **Suppr** (*Supprimer (corbeille)*) : met à la corbeille du bureau, sans
+  confirmation : l'élément se restaure depuis la corbeille.
+- **Maj+Suppr** (*Supprimer définitivement*) : irréversible, après
+  confirmation. **Entrée** ne suffit pas à confirmer : il faut cliquer.
 
-![Confirmation de mise à la corbeille](images/confirmation-suppression.png)
+![Confirmation de suppression définitive](images/confirmation-suppression.png)
 
 Protections :
 

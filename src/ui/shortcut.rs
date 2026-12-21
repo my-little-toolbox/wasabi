@@ -15,6 +15,7 @@ pub enum Shortcut {
     Preview,
     Properties,
     NewFolder,
+    Rename,
     Cut,
     Copy,
     Paste,
@@ -47,7 +48,7 @@ const CTRL_SHIFT: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 impl Shortcut {
     /// Ordre de priorité : avec modificateurs d'abord, sans quoi la touche
     /// seule l'emporterait (Suppr avant Maj+Suppr).
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 31] = [
         Self::NewFolder,
         Self::NewWindow,
         Self::ToggleTerminalMaximized,
@@ -72,6 +73,7 @@ impl Shortcut {
         Self::SelectAll,
         Self::Refresh,
         Self::Properties,
+        Self::Rename,
         Self::Open,
         Self::OpenInEditor,
         Self::Preview,
@@ -90,6 +92,7 @@ impl Shortcut {
             Self::Preview => &[(Modifiers::NONE, Key::Space)],
             Self::Properties => &[(Modifiers::ALT, Key::Enter)],
             Self::NewFolder => &[(CTRL_SHIFT, Key::N)],
+            Self::Rename => &[(Modifiers::NONE, Key::F2)],
             Self::NewWindow => &[(CTRL, Key::N)],
             Self::Cut => &[(CTRL, Key::X), (Modifiers::NONE, Key::Cut)],
             Self::Copy => &[(CTRL, Key::C), (Modifiers::NONE, Key::Copy)],
@@ -129,6 +132,7 @@ impl Shortcut {
             Self::Preview => "Espace",
             Self::Properties => "Alt+Entrée",
             Self::NewFolder => "Ctrl+Maj+N",
+            Self::Rename => "F2",
             Self::NewWindow => "Ctrl+N",
             Self::Cut => "Ctrl+X",
             Self::Copy => "Ctrl+C",

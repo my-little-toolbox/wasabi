@@ -50,6 +50,7 @@ pub fn collect(
             Shortcut::Properties => Box::new(|| commands::properties_action(targets())),
             Shortcut::NewWindow => Box::new(|| Action::NewWindow(directory.path.clone())),
             Shortcut::NewFolder => Box::new(|| Action::AskNewFolder(targets().folder.clone())),
+            Shortcut::Rename => Box::new(|| Action::AskRename(targets().items.clone())),
             Shortcut::CopyPaths => Box::new(|| Action::CopyPaths(targets().items.clone())),
             Shortcut::SelectAll => fixed(Action::SelectAll),
             Shortcut::Delete => delete(false),

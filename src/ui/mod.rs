@@ -14,6 +14,7 @@ mod menu_bar;
 mod modal;
 mod preferences;
 pub mod properties;
+pub mod rename;
 pub mod shortcut;
 mod status_bar;
 mod tasks;
@@ -108,6 +109,8 @@ pub struct UiState {
     pub star_rect: Option<eframe::egui::Rect>,
     pub error: Option<String>,
     pub new_folder: Option<dialogs::NewFolder>,
+    /// Boîte « Renommer » (un ou plusieurs éléments).
+    pub rename: Option<rename::RenameDialog>,
     pub confirm_delete: Option<dialogs::ConfirmDelete>,
     /// Coller alors que des noms sont déjà pris : que faire ?
     pub confirm_paste: Option<dialogs::ConfirmPaste>,
@@ -211,6 +214,7 @@ impl UiState {
         self.error.is_some()
             || self.show_about
             || self.new_folder.is_some()
+            || self.rename.is_some()
             || self.confirm_delete.is_some()
             || self.confirm_paste.is_some()
             || self.confirm_empty_trash.is_some()

@@ -194,9 +194,9 @@ impl ExplorerApp {
         while let Some(report) = self.tasks.poll() {
             self.follow_moves(&report.moved, ctx);
             self.refresh(ctx);
-            // Ce qui vient d'être collé ici est sélectionné.
+            // Ce qui vient d'être collé ou renommé ici est sélectionné.
             let here: Vec<PathBuf> = report
-                .pasted
+                .placed
                 .into_iter()
                 .filter(|p| p.parent() == Some(self.directory.path.as_path()))
                 .collect();
