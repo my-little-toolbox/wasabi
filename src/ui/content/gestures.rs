@@ -91,6 +91,8 @@ pub fn background(
             ui.separator();
             commands::empty_trash(ui, actions);
         }
+        ui.separator();
+        commands::properties(ui, actions, &[], folder);
     });
 }
 

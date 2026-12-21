@@ -82,6 +82,8 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &UiState, actions: &mut Vec<Act
             }
             commands::empty_trash(ui, actions);
             ui.separator();
+            commands::properties(ui, actions, &targets.items, &targets.folder);
+            ui.separator();
             item(
                 ui,
                 actions,

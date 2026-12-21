@@ -33,10 +33,15 @@ pub struct Location {
 }
 
 impl Location {
+    /// `page.md`, ou `page.md#titre` pour un titre de la page.
     fn page(page: &str) -> Self {
+        let (page, anchor) = match page.split_once('#') {
+            Some((page, anchor)) => (page, Some(anchor.to_owned())),
+            None => (page, None),
+        };
         Self {
             page: page.to_owned(),
-            anchor: None,
+            anchor,
         }
     }
 }
@@ -88,7 +93,8 @@ impl Default for HelpState {
 }
 
 impl HelpState {
-    /// Ouvre l'aide (au premier plan), à la page `page` si elle est donnée.
+    /// Ouvre l'aide (au premier plan), à la page `page` (`page.md#titre`)
+    /// si elle est donnée.
     pub fn show(&mut self, page: Option<&str>) {
         self.open = true;
         self.focus = true;
@@ -283,6 +289,17 @@ mod tests {
         assert!(help.forward.is_empty());
         // Le livre du chapitre visité s'ouvre dans le sommaire.
         assert!(help.expanded.contains("07-favoris.md"));
+    }
+
+    #[test]
+    fn opens_at_a_heading() {
+        let mut help = HelpState::default();
+        help.show(Some("05-gerer-fichiers.md#propriétés"));
+        assert_eq!(help.location.page, "05-gerer-fichiers.md");
+        assert_eq!(help.location.anchor.as_deref(), Some("propriétés"));
+        let page = crate::help::manual().page("05-gerer-fichiers.md").unwrap();
+        let heading = |b: &crate::help::markdown::Block| matches!(b, crate::help::markdown::Block::Heading { anchor, .. } if anchor == "propriétés");
+        assert!(page.blocks.iter().any(heading));
     }
 
     #[test]

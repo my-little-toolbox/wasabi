@@ -13,6 +13,7 @@ pub mod help;
 mod menu_bar;
 mod modal;
 mod preferences;
+pub mod properties;
 pub mod shortcut;
 mod status_bar;
 mod tasks;
@@ -71,6 +72,8 @@ pub struct View<'a> {
     pub git: &'a GitService,
     /// Un changement ou une suppression de branche est en cours.
     pub branch_busy: bool,
+    /// Propriétés lues pour la fenêtre « Propriétés ».
+    pub properties: Option<&'a crate::model::properties::Sheet>,
     /// Serveur et proxy Symfony (projet PHP).
     pub symfony: &'a crate::symfony::SymfonyService,
     /// `yarn build` et `yarn watch` (projet Yarn).
@@ -127,6 +130,9 @@ pub struct UiState {
     pub focus_preferences: bool,
     /// Fenêtre « Aide de Wasabi » (fenêtre du système à part).
     pub help: help::HelpState,
+    /// Fenêtre « Propriétés » d'un élément (fenêtre du système à part, qui
+    /// ne bloque pas la fenêtre principale).
+    pub properties: Option<properties::PropertiesWindow>,
     /// Onglet affiché dans « Préférences » (gardé à la fermeture).
     pub preferences_tab: usize,
     /// Commande de l'éditeur en cours de saisie dans « Préférences »,
@@ -268,6 +274,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
     drag_drop::finish(ui.ctx(), state, actions);
     tasks::windows(ui.ctx(), view, state, actions);
     preferences::window(ui.ctx(), view, state, actions);
+    properties::window(ui.ctx(), view, state, actions);
     help::window(ui.ctx(), view, state, actions);
     bookmarks::panel::show(ui.ctx(), view, state, actions);
     dialogs::show(ui.ctx(), state, actions);

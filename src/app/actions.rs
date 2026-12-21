@@ -234,6 +234,20 @@ impl ExplorerApp {
                         .report(format!("Impossible d'ouvrir {url} : {err}"));
                 }
             }
+            Action::ShowProperties(paths) => match <[PathBuf; 1]>::try_from(paths) {
+                Ok([path]) => self.show_properties(path),
+                Err(_) => self
+                    .ui_state
+                    .report("Choisissez un seul élément pour voir ses propriétés."),
+            },
+            Action::SetProperties { path, change } => {
+                if crate::fs::trash_bin::contains(&path) {
+                    self.ui_state
+                        .report("Les propriétés ne se modifient pas dans la corbeille.");
+                } else {
+                    self.set_properties(path, change);
+                }
+            }
             Action::ShowPreferences => {
                 self.ui_state.show_preferences = true;
                 self.ui_state.focus_preferences = true;

@@ -47,6 +47,7 @@ pub fn collect(
             Shortcut::Open => fixed(Action::OpenSelected),
             Shortcut::OpenInEditor => Box::new(|| commands::open_in_editor(directory)),
             Shortcut::Preview => fixed(Action::TogglePreview),
+            Shortcut::Properties => Box::new(|| commands::properties_action(targets())),
             Shortcut::NewWindow => Box::new(|| Action::NewWindow(directory.path.clone())),
             Shortcut::NewFolder => Box::new(|| Action::AskNewFolder(targets().folder.clone())),
             Shortcut::CopyPaths => Box::new(|| Action::CopyPaths(targets().items.clone())),

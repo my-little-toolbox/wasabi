@@ -92,6 +92,9 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
   d'outils les fait défiler ; sa flèche ▾ ouvre la liste pour choisir en un clic
 - Nouvelle fenêtre (Ctrl+N, *Fichier › Nouvelle fenêtre*, clic droit dans
   une zone vide) : une autre instance de Wasabi, ouverte sur le dossier affiché
+- Propriétés d'un élément (Alt+Entrée, *Fichier › Propriétés*, clic droit) :
+  type, taille, dates, et modification des droits, du groupe et (en root)
+  du propriétaire (voir ci-dessous)
 - Précédent / Suivant / Parent, barre d'adresse (`~` et chemins relatifs
   acceptés) avec autocomplétion (voir ci-dessous)
 - Sélection multiple, copie et déplacement par copier / couper / coller
@@ -158,6 +161,7 @@ Après `--uninstall`, les préférences (`~/.config`) et les miniatures restent.
 | Alt+Début | Dossier personnel |
 | Ctrl+H | Fichiers cachés |
 | Ctrl+E | Ouvrir la sélection (ou le dossier) avec l'éditeur de texte |
+| Alt+Entrée | Propriétés de l'élément choisi (ou du dossier affiché) |
 | Ctrl+T | Afficher ou masquer le terminal |
 | Ctrl+Maj+T | Terminal en plein écran (toute la zone de droite) ou sous les fichiers |
 | Ctrl+D | Ajouter le dossier affiché aux favoris (ou modifier son favori) |
@@ -638,6 +642,33 @@ l'élément visé, sans changer de dossier.
 - La racine, le dossier personnel (et ses parents) et les points de montage ne
   peuvent être ni déplacés ni supprimés.
 
+## Propriétés
+
+Alt+Entrée, *Fichier › Propriétés* et *Propriétés* au bas de chaque menu
+contextuel ouvrent la fenêtre des propriétés de l'élément choisi (du dossier
+affiché sans sélection ; grisé pour plusieurs éléments). Comme
+« Préférences », c'est une fenêtre du système à part, qui ne bloque pas la
+fenêtre principale (`ui/properties.rs`), avec deux onglets et les boutons
+OK, Annuler, Appliquer d'une feuille de propriétés de Windows 98 :
+
+- **Général** : icône, type, emplacement, taille (ou nombre d'éléments d'un
+  dossier), cible d'un lien, dates de création, de modification et
+  d'ouverture ;
+- **Droits** : propriétaire, groupe, et une case par droit (lecture,
+  écriture, exécution — *Accès* pour un dossier) pour le propriétaire, le
+  groupe et les autres ; résumé `rw-r--r-- (0644)`. Les bits setuid,
+  setgid et sticky sont montrés et gardés.
+
+Lecture et modifications passent par un fil d'arrière-plan
+(`app/properties.rs`, `fs/properties.rs`), qui relit l'élément après chaque
+modification. Les droits et le groupe ne changent que pour le propriétaire
+(vers l'un de ses groupes), le propriétaire seulement pour root ; rien pour
+un lien symbolique ni dans la corbeille. La modification ne suit jamais un
+lien : l'élément est ouvert en `O_PATH | O_NOFOLLOW`, reconnu par son disque
+et son inode (refus s'il a été remplacé entre-temps), puis `fchownat`
+(`AT_EMPTY_PATH`) et `chmod` par `/proc/self/fd`. Noms des comptes :
+`/etc/passwd` et `/etc/group` (`fs/accounts.rs`).
+
 ## Éditeur de texte
 
 Le bouton « Éditeur » de la barre d'outils (après « Terminal »), Ctrl+E,
@@ -964,6 +995,7 @@ src/
 │   │                  arrière-plan, folders.conf (FolderViewStore)
 │   ├── gitignore.rs   proposer d'ajouter .wasabicfg au .gitignore global
 │   ├── branches.rs    changer de branche, en supprimer une (fil à part)
+│   ├── properties.rs  fenêtre « Propriétés » : lecture et modifications (fil à part)
 │   ├── bookmarks.rs   favoris : lecture, modifications, enregistrement
 │   ├── loading.rs     lecture des dossiers en arrière-plan
 │   ├── tree_loading.rs lecture de l'arborescence en arrière-plan
@@ -986,6 +1018,7 @@ src/
 │   ├── symfony.rs     démons de la CLI Symfony et leur état
 │   ├── yarn.rs        mode et visage du bouton Yarn (compiler, surveiller)
 │   ├── integration.rs intégrations d'outils (onglet « Intégrations »)
+│   ├── properties.rs  propriétés d'un élément, droits Unix (Mode), modification demandée
 │   ├── task.rs        progression d'une action
 │   └── terminal.rs    demandes de l'interface au terminal
 ├── terminal/          session.rs (shell dans un pseudo-terminal, alacritty_terminal),
@@ -1015,6 +1048,9 @@ src/
 │   ├── trash_bin.rs   corbeille personnelle : emplacement, fiches .trashinfo,
 │   │                  restauration
 │   ├── guard.rs       emplacements protégés
+│   ├── properties.rs  propriétés d'un élément ; droits, propriétaire et groupe
+│   │                  changés sans suivre de lien
+│   ├── accounts.rs    utilisateurs et groupes (/etc/passwd, /etc/group)
 │   ├── makefile.rs    cibles du Makefile d'un dossier
 │   ├── composer.rs    racine d'un projet PHP (composer.json)
 │   ├── cargo.rs       racine d'un projet Rust (Cargo.toml)
@@ -1050,6 +1086,7 @@ src/
 │   ├── menu_bar.rs, toolbar.rs, address_bar.rs, status_bar.rs
 │   ├── tree_panel.rs, dialogs.rs, widgets.rs (dont les menus qui défilent)
 │   ├── preferences.rs fenêtre « Préférences »
+│   ├── properties.rs  fenêtre « Propriétés » (Général, Droits)
 │   ├── help/          fenêtre « Aide de Wasabi » : mod.rs (fenêtre, historique,
 │   │                  barre d'outils), navigation.rs (Sommaire, Index,
 │   │                  Rechercher), page.rs (dessin du Markdown)
@@ -1177,6 +1214,9 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   affiche une erreur quand on l'ouvre. Ils sont enregistrés à chaque
   modification : deux Wasabi ouverts s'écrasent (le dernier l'emporte).
 - Pas de vitesse ni de temps restant estimé.
+- Propriétés : un seul élément à la fois ; pas de taille totale d'un dossier
+  ni d'application des droits à son contenu ; comptes locaux seulement
+  (`/etc/passwd`, `/etc/group` : un compte LDAP apparaît par son numéro).
 - La position des fenêtres de progression est choisie par le bureau.
 - Les dossiers sont lus en arrière-plan : la liste (l'ancien dossier reste
   affiché, « Chargement… » dans la barre d'état au-delà de 0,3 s) comme

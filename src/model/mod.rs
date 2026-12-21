@@ -8,6 +8,7 @@ pub mod editor;
 pub mod folder_views;
 pub mod history;
 pub mod integration;
+pub mod properties;
 pub mod selection;
 pub mod settings;
 pub mod symfony;

@@ -11,6 +11,7 @@ mod file_actions;
 mod gitignore;
 mod loading;
 mod preview;
+mod properties;
 mod shortcuts;
 mod tasks;
 mod terminal;
@@ -73,6 +74,8 @@ pub struct ExplorerApp {
     symfony: SymfonyService,
     /// `yarn build` et `yarn watch` des projets Yarn.
     yarn: YarnService,
+    /// Fenêtre « Propriétés » : lecture et modifications.
+    properties: properties::PropertiesService,
     ui_state: UiState,
     tasks: TaskManager,
     /// Lecture du prochain dossier à afficher.
@@ -137,6 +140,7 @@ impl ExplorerApp {
             branches: branches::BranchCommands::new(&cc.egui_ctx),
             symfony: SymfonyService::new(&cc.egui_ctx),
             yarn: YarnService::new(&cc.egui_ctx),
+            properties: properties::PropertiesService::new(&cc.egui_ctx),
             ui_state: UiState::default(),
             tasks: TaskManager::new(&cc.egui_ctx),
             loader: Loader::new(&cc.egui_ctx),
@@ -254,6 +258,7 @@ impl ExplorerApp {
         }
         self.collect_yarn(ctx);
         self.collect_branch_commands(ctx);
+        self.collect_properties(ctx);
         // On a pu travailler ailleurs (éditeur, terminal) : relire Git.
         let refocused = ctx.input(|i| {
             i.events
@@ -352,6 +357,7 @@ impl eframe::App for ExplorerApp {
             applications: &self.applications,
             git: &self.git,
             branch_busy: self.branches.busy(),
+            properties: self.properties.sheet(),
             symfony: &self.symfony,
             yarn: &self.yarn,
             marker: marker.as_ref(),

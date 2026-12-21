@@ -78,7 +78,7 @@ description: Dessiner dans l'interface d'Wasabi (thèmes clair, sombre, Chicago 
   `Shown` (`close`, `enter`), pas par `ctx.input` : la touche arrive à la
   fenêtre de la boîte. Un message en `web` reste une `Window` d'egui
   (`dialogs::message_box`, `modal::mode`). Hors boîtes de dialogue :
-  « Préférences » (toujours une fenêtre à part), fenêtres des tâches,
+  « Préférences » et « Propriétés » (toujours des fenêtres à part), fenêtres des tâches,
   « Nouveau favori », mode « aperçu ».
 - Clair/sombre intégrés : le style de base d'egui, sans le retoucher.
 - Terminal : `wasabi-terminal` (`:selected`), `--ansi-0` … `--ansi-15`,

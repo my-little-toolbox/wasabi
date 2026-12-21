@@ -10,6 +10,7 @@
 | Entrée / double-clic | ouvrir (un programme : le lancer) |
 | Espace | mode « aperçu » (entrer, sortir) |
 | Ctrl+E | ouvrir la sélection (ou le dossier) avec l'éditeur de texte |
+| Alt+Entrée | propriétés de l'élément choisi (ou du dossier affiché) |
 | Ctrl+A | tout sélectionner |
 | Échap | désélectionner, ou annuler un glisser |
 | Ctrl+N | nouvelle fenêtre sur le dossier affiché |
@@ -70,10 +71,10 @@ Toutes les touches vont au shell, sauf :
 
 | Touche | Action |
 |---|---|
-| Ctrl+Tab, Ctrl+Pg. suiv. | préférences : onglet suivant |
-| Ctrl+Maj+Tab, Ctrl+Pg. préc. | préférences : onglet précédent |
-| Échap | fermer la boîte, les préférences ou un menu |
-| F1 | préférences : ouvrir leur chapitre dans l'aide |
+| Ctrl+Tab, Ctrl+Pg. suiv. | préférences, propriétés : onglet suivant |
+| Ctrl+Maj+Tab, Ctrl+Pg. préc. | préférences, propriétés : onglet précédent |
+| Échap | fermer la boîte, les préférences, les propriétés (sans rien changer) ou un menu |
+| F1 | préférences, propriétés : ouvrir leur chapitre dans l'aide |
 | Alt+← / Alt+→ | aide : page précédente / suivante |
 | Entrée | valider (sauf une suppression définitive, qui demande un clic) |
 

@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use super::bookmarks::ItemId;
 use super::clipboard::{FileClip, OnConflict};
 use super::integration::Integration;
+use super::properties::Change;
 use super::settings::{DetailsColumn, IconSize, SortColumn, ThemeChoice, ViewMode};
 use super::symfony::Daemon;
 use super::task::TaskId;
@@ -120,6 +121,15 @@ pub enum Action {
     /// Mode « aperçu » : élément suivant (1) ou précédent (-1) qui a un
     /// aperçu, en bouclant.
     PreviewStep(isize),
+    /// Ouvre la fenêtre « Propriétés » de cet élément. Plusieurs éléments :
+    /// refusé, la fenêtre n'en montre qu'un.
+    ShowProperties(Vec<PathBuf>),
+    /// Change les droits, le propriétaire ou le groupe de cet élément, en
+    /// arrière-plan (fenêtre « Propriétés »).
+    SetProperties {
+        path: PathBuf,
+        change: Change,
+    },
     /// Copie ces chemins en texte (le dossier affiché si la liste est vide).
     CopyPaths(Vec<PathBuf>),
 

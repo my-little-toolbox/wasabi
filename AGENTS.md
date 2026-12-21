@@ -142,8 +142,8 @@ déplacement de code, supprimer l'ancien fichier.
    (`mode: web` dans la fenêtre, `system` en fenêtre du système à part,
    ni redimensionnable ni réductible ; Chicago 95 : `system`). Une nouvelle
    boîte ajoute son sélecteur à `tartan::COMPONENTS`. Ne sont pas des
-   boîtes de dialogue : « Préférences », tâches, aide (toujours à part),
-   bulle « Nouveau favori », mode « aperçu ».
+   boîtes de dialogue : « Préférences », « Propriétés », tâches, aide
+   (toujours à part), bulle « Nouveau favori », mode « aperçu ».
 9. **Le manuel suit le code** : toute modification visible par
    l'utilisateur (fonction, menu, raccourci, réglage, thème, icône, limite)
    met à jour `manuel/` dans la même livraison, captures comprises (skill
@@ -165,7 +165,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 21/12/2026 : version 0.46.0
+## État au 21/12/2026 : version 0.47.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -417,7 +417,20 @@ des onglets seraient à ajouter avant), seulement s'il est exécutable
 tout exécutable), jamais depuis la corbeille ; nouvelle fenêtre (Ctrl+N,
 *Fichier › Nouvelle fenêtre*, clic droit dans une zone vide) : une autre
 instance de Wasabi (`current_exe`) ouverte sur le dossier affiché
-(`Action::NewWindow`, `opener::open_new_window`).
+(`Action::NewWindow`, `opener::open_new_window`) ; fenêtre « Propriétés »
+comme dans les autres explorateurs (Alt+Entrée, *Fichier › Propriétés*,
+dernière entrée de chaque menu contextuel ; élément choisi, ou dossier
+affiché sans sélection, un seul : `commands::properties`,
+`Action::ShowProperties`) : fenêtre du système à part comme
+« Préférences » (`ui/properties.rs`, `UiState::properties`, brouillon des
+valeurs jusqu'à OK / Appliquer), onglets Général (type, taille ou nombre
+d'éléments, dates) et Droits (propriétaire : root seulement ; groupe parmi
+ceux de l'utilisateur ; cases lecture/écriture/exécution, bits spéciaux
+gardés : `model/properties.rs`, `Mode`, `Change`) ; lecture et
+`Action::SetProperties` par un fil (`app/properties.rs`,
+`fs/properties.rs` : `O_PATH | O_NOFOLLOW`, identité disque + inode
+vérifiée, jamais un lien ni la corbeille ; comptes : `fs/accounts.rs`) ;
+F1 ouvre son chapitre (`HelpState::show` accepte `page.md#titre`).
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec
@@ -430,7 +443,9 @@ ont eu lieu sous Xvfb (X11 sans gestionnaire de fenêtres).
 **Limites** : voir la fin du README.
 
 **Pistes proposées, non demandées** : « Autre application… » dans « Ouvrir
-avec », renommer, copie au glisser-déposer
+avec », renommer (dans « Propriétés » aussi), taille totale d'un dossier et
+droits appliqués à son contenu dans « Propriétés », propriétés de plusieurs
+éléments, copie au glisser-déposer
 (Ctrl), fusion de dossiers en collant, corbeilles des autres disques, colonne « Emplacement
 d'origine » en vue « Détails », Ctrl+Z, zone
 d'information redimensionnable, miniatures SVG, paquets `.deb`/`.rpm`

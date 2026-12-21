@@ -9,7 +9,7 @@
 //!   celle-ci ramène la boîte au premier plan.
 //!
 //! Ne passent pas par ici les fenêtres qui ne sont pas des boîtes de
-//! dialogue : « Préférences », tâches, aide (toujours des fenêtres à part),
+//! dialogue : « Préférences », « Propriétés », tâches, aide (toujours des fenêtres à part),
 //! bulle « Nouveau favori », mode « aperçu ».
 
 use eframe::egui::{Context, Ui};

@@ -62,6 +62,33 @@ pub fn targets(directory: &Directory, state: &UiState) -> Targets {
     }
 }
 
+/// « Propriétés » : de l'élément choisi, ou du dossier sans sélection.
+pub fn properties_action(targets: &Targets) -> Action {
+    properties_of(&targets.items, &targets.folder)
+}
+
+fn properties_of(items: &[PathBuf], folder: &Path) -> Action {
+    if items.is_empty() {
+        Action::ShowProperties(vec![folder.to_path_buf()])
+    } else {
+        Action::ShowProperties(items.to_vec())
+    }
+}
+
+/// Entrée « Propriétés », pour un seul élément (`folder` s'il n'y en a pas).
+pub fn properties(ui: &mut Ui, actions: &mut Vec<Action>, items: &[PathBuf], folder: &Path) {
+    let action = properties_of(items, folder);
+    let shortcut = Some(Shortcut::Properties);
+    item(
+        ui,
+        actions,
+        items.len() <= 1,
+        "Propriétés",
+        shortcut,
+        action,
+    );
+}
+
 /// La racine ne se coupe ni ne se supprime.
 pub fn removable(folder: &Path) -> Vec<PathBuf> {
     folder
@@ -379,4 +406,6 @@ pub fn context_menu(
     if trash_bin::contains(new_in) {
         empty_trash(ui, actions);
     }
+    ui.separator();
+    properties(ui, actions, items, new_in);
 }

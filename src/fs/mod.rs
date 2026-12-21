@@ -1,5 +1,6 @@
 //! Accès au système de fichiers. Aucune dépendance à egui ici.
 
+pub mod accounts;
 pub mod bookmarks;
 pub mod cargo;
 pub mod completion;
@@ -15,6 +16,7 @@ pub mod operations;
 pub mod paste;
 pub mod path;
 pub mod preferences;
+pub mod properties;
 pub mod reader;
 pub mod removal;
 pub mod themes;

@@ -35,7 +35,7 @@ click 849 172; move 995 600; shot apercu-cracotte
 key space; shot mode-apercu-cracotte
 key Escape
 go ~/Documents
-rclick 563 172; shot clic-droit; crop clic-droit 860 440
+rclick 563 172; shot clic-droit; crop clic-droit 860 530
 move 604 257; pause 1.5; shot ouvrir-avec; crop ouvrir-avec 860 440
 key Escape; key Escape
 click 500 87; key ctrl+a; type "~/Images/"; shot autocompletion; crop autocompletion 1000 300
@@ -48,6 +48,12 @@ key Escape
 go ~/Documents
 key ctrl+shift+n; shot nouveau-dossier
 key Escape
+# Propriétés (Alt+Entrée) : fenêtre à part, en (0, 0), qui garde le clavier.
+click 563 172; key alt+Return; pause 2
+P=$(window "Propri")
+shotwin proprietes-general "Propri"
+xdotool windowfocus "$P"; key ctrl+Tab; shotwin proprietes-droits "Propri"
+xdotool windowfocus "$P"; key Escape; xdotool windowfocus "$W"; sleep 0.5
 click 754 172; key Delete; shot confirmation-suppression
 key Escape
 # Coller sur des noms déjà pris : deux homonymes dans Musique (xdotool

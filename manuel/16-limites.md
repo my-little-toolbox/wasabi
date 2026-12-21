@@ -18,6 +18,11 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
 - Pas d'actualisation automatique : **F5** après un changement fait par un
   autre programme (sauf depuis le terminal intégré).
 - Pas de vitesse ni de temps restant estimé pendant une action.
+- *Propriétés* : un seul élément à la fois, sans taille totale d'un
+  dossier (seulement son nombre d'éléments) ni application des droits à
+  son contenu. Les noms d'utilisateurs et de groupes viennent de
+  `/etc/passwd` et `/etc/group` : un compte d'annuaire (LDAP…) apparaît
+  par son numéro.
 - Le type affiché est déduit de l'extension et des permissions (« Ouvrir
   avec » utilise, lui, la base MIME du système).
 

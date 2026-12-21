@@ -13,6 +13,7 @@ pub enum Shortcut {
     NewWindow,
     OpenInEditor,
     Preview,
+    Properties,
     NewFolder,
     Cut,
     Copy,
@@ -46,7 +47,7 @@ const CTRL_SHIFT: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 impl Shortcut {
     /// Ordre de priorité : avec modificateurs d'abord, sans quoi la touche
     /// seule l'emporterait (Suppr avant Maj+Suppr).
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 30] = [
         Self::NewFolder,
         Self::NewWindow,
         Self::ToggleTerminalMaximized,
@@ -70,6 +71,7 @@ impl Shortcut {
         Self::ZoomOut,
         Self::SelectAll,
         Self::Refresh,
+        Self::Properties,
         Self::Open,
         Self::OpenInEditor,
         Self::Preview,
@@ -86,6 +88,7 @@ impl Shortcut {
             Self::Open => &[(Modifiers::NONE, Key::Enter)],
             Self::OpenInEditor => &[(CTRL, Key::E)],
             Self::Preview => &[(Modifiers::NONE, Key::Space)],
+            Self::Properties => &[(Modifiers::ALT, Key::Enter)],
             Self::NewFolder => &[(CTRL_SHIFT, Key::N)],
             Self::NewWindow => &[(CTRL, Key::N)],
             Self::Cut => &[(CTRL, Key::X), (Modifiers::NONE, Key::Cut)],
@@ -124,6 +127,7 @@ impl Shortcut {
             Self::Open => "Entrée",
             Self::OpenInEditor => "Ctrl+E",
             Self::Preview => "Espace",
+            Self::Properties => "Alt+Entrée",
             Self::NewFolder => "Ctrl+Maj+N",
             Self::NewWindow => "Ctrl+N",
             Self::Cut => "Ctrl+X",
@@ -179,6 +183,7 @@ mod tests {
         assert!(order(Shortcut::ToggleTerminalMaximized) < order(Shortcut::ToggleTerminal));
         assert!(order(Shortcut::CopyPaths) < order(Shortcut::Copy));
         assert!(order(Shortcut::NewFolder) < order(Shortcut::NewWindow));
+        assert!(order(Shortcut::Properties) < order(Shortcut::Open));
     }
 
     #[test]

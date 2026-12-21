@@ -24,8 +24,9 @@ l'élément visé, sans changer de dossier.
 ## Menu contextuel
 
 Le clic droit sur un fichier, une sélection, un dossier de l'arborescence ou
-le fond de la liste ouvre un menu avec les commandes qui s'y appliquent.
-Chaque commande existe aussi dans la barre des menus et au clavier.
+le fond de la liste ouvre un menu avec les commandes qui s'y appliquent, et
+en dernier ses [propriétés](#propriétés). Chaque commande existe aussi dans
+la barre des menus et au clavier.
 
 ![Menu contextuel](images/clic-droit.png)
 
@@ -194,6 +195,43 @@ Protections :
 - sur un disque sans corbeille utilisable, la mise à la corbeille est refusée
   (plutôt que de recopier l'élément dans la corbeille personnelle) : utiliser
   Maj+Suppr.
+
+## Propriétés
+
+*Fichier › Propriétés*, *Propriétés* au bas du menu contextuel, ou
+**Alt+Entrée** : une fenêtre à part montre les propriétés de l'élément
+choisi, ou du dossier affiché si rien n'est sélectionné (une seule à la
+fois ; avec plusieurs éléments choisis, la commande est grisée). Elle ne
+bloque pas la fenêtre principale.
+
+- **Général** : icône et nom, type, emplacement, taille (en octets aussi)
+  ou nombre d'éléments d'un dossier, cible d'un lien, dates de création, de
+  modification et de dernière ouverture.
+- **Droits** : propriétaire et groupe, puis une case par droit — lecture,
+  écriture, exécution — pour le propriétaire, le groupe et les autres. Pour
+  un dossier, la colonne s'appelle *Accès* : sans elle, on ne peut pas y
+  entrer. La ligne *Droits* les résume comme `ls -l` et en octal
+  (`rw-r--r-- (0644)`) ; les bits spéciaux (setuid, setgid, sticky) sont
+  montrés et gardés tels quels.
+
+| Général | Droits |
+|---|---|
+| ![Propriétés, onglet Général](images/proprietes-general.png) | ![Propriétés, onglet Droits](images/proprietes-droits.png) |
+
+Rien ne change avant **OK** (appliquer et fermer) ou **Appliquer** (la
+fenêtre reste ouverte et se relit) ; **Annuler** ou **Échap** ferment sans
+rien changer. **Ctrl+Tab** passe d'un onglet à l'autre.
+
+Ce qui peut changer suit les règles du système :
+
+- les droits et le **groupe**, seulement par le propriétaire de l'élément,
+  et vers l'un de ses propres groupes ;
+- le **propriétaire**, seulement si Wasabi tourne en tant que root ;
+- rien pour un lien symbolique (il n'a pas de droits propres : ouvrir les
+  propriétés de sa cible) ni dans la corbeille.
+
+La modification vise l'élément affiché : s'il a été remplacé entre-temps par
+un autre du même nom, elle est refusée.
 
 ## Actions en cours
 
