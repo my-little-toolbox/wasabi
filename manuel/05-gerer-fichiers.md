@@ -156,6 +156,11 @@ bulle indique ce qui va se passer ; **Échap** annule.
 - **Vers Wasabi** : des fichiers glissés depuis une autre application sont
   déplacés dans le dossier survolé (sur le fond de la liste : dans le dossier
   affiché).
+- **Depuis un archiveur** (Engrampa, File Roller) : les fichiers glissés hors
+  de l'archive sont extraits dans le dossier survolé ; l'étiquette indique
+  « Enregistrer dans … ». C'est l'archiveur qui extrait : si un fichier du même
+  nom existe déjà, c'est lui qui demande s'il faut le remplacer. Le dossier est
+  relu à plusieurs reprises pendant l'extraction. Impossible dans la corbeille.
 - **Depuis Wasabi** : un glisser qui sort de la fenêtre continue vers les
   autres applications. Wasabi propose une copie, ou un déplacement avec
   **Maj** ; c'est l'autre application qui agit. Si elle demande ensuite à

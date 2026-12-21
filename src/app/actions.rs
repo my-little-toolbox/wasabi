@@ -44,6 +44,10 @@ impl ExplorerApp {
         }
         // Rien n'entre dans la corbeille ni n'en sort autrement.
         if self.refuse_in_trash(action.changes_in()) {
+            if let Action::DirectSave(_) = action {
+                // L'autre application attend une réponse.
+                self.direct_save(None);
+            }
             return;
         }
         match action {
@@ -100,6 +104,7 @@ impl ExplorerApp {
                 self.directory.select_index(usize::MAX, extend);
                 self.ui_state.scroll_to_selection = true;
             }
+            Action::DirectSave(folder) => self.direct_save(folder),
             Action::Move {
                 sources,
                 destination,

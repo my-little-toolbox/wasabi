@@ -575,6 +575,11 @@ survole un moment, et les listes défilent près de leurs bords.
   de fichiers, bureau…) sont **déplacés** dans le dossier survolé (liste ou
   arborescence) ; sur le fond de la liste, dans le dossier affiché. Mêmes règles
   que ci-dessus : rien n'est écrasé.
+- **Depuis un archiveur** (Engrampa, File Roller) : les fichiers glissés hors
+  de l'archive sont **extraits** dans le dossier survolé (« Enregistrer
+  dans … »), par le protocole d'enregistrement direct (XDS) : Wasabi donne le
+  dossier, l'archiveur extrait et demande lui-même avant de remplacer un
+  fichier. Refusé dans la corbeille ; dossier relu pendant l'extraction.
 - **Depuis Wasabi** : un glisser qui sort de la fenêtre continue vers les autres
   applications. Wasabi propose une copie, ou un déplacement avec Maj ; c'est
   l'autre application qui choisit et qui agit. Si elle demande ensuite à Wasabi
@@ -980,7 +985,9 @@ src/
 │                      sync.rs (dossier courant partagé, chemins déposés,
 │                      `make` d'une cible, `cargo run`, éditeur, sans affichage)
 ├── desktop/           color_scheme.rs : thème clair ou sombre du bureau ;
-│                      dnd/ : glisser-déposer avec les autres applications (XDND) ;
+│                      dnd/ : glisser-déposer avec les autres applications (XDND :
+│                      source dans xdnd.rs ; cible dans incoming.rs, par un
+│                      proxy qui remplace winit, avec l'enregistrement direct) ;
 │                      clipboard/ : presse-papiers des fichiers (X11, XFixes)
 ├── fs/                accès disque (sans egui)
 │   ├── conf.rs        petits fichiers : lecture si présent, écriture atomique
@@ -1136,8 +1143,10 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
 - Linux uniquement.
 - Le rendu passe par X11 (XWayland sur une session Wayland) : en mise à
   l'échelle fractionnaire (125 %, 150 %…), il peut être un peu flou.
-- Glisser-déposer avec l'extérieur : seulement des fichiers (`text/uri-list`) ;
-  essayé entre deux Wasabi, pas encore avec Nautilus, Thunar ou un bureau réel.
+- Glisser-déposer avec l'extérieur : seulement des fichiers (`text/uri-list`)
+  et l'enregistrement direct des archiveurs (XDS, sans le repli `F` qui
+  ferait copier les données par Wasabi) ; essayé sous Xvfb entre deux Wasabi,
+  depuis Thunar et depuis Engrampa, pas encore sur un bureau réel.
 - Pas encore de renommer ni Ctrl+Z ; le glisser-déposer interne déplace
   toujours (pas de copie avec Ctrl).
 - Coller ne fusionne pas deux dossiers du même nom (remplacer ou garder les

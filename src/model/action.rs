@@ -60,6 +60,9 @@ pub enum Action {
         sources: Vec<PathBuf>,
         destination: PathBuf,
     },
+    /// Enregistrement direct déposé par une autre application (un
+    /// archiveur) : dossier où elle doit écrire, ou `None` pour refuser.
+    DirectSave(Option<PathBuf>),
     /// Demande le nom du dossier à créer dans `parent`.
     AskNewFolder(PathBuf),
     CreateFolder {
@@ -263,6 +266,7 @@ impl Action {
                 destination,
             } => sources.iter().chain([destination]).collect(),
             Self::AskNewFolder(parent) | Self::CreateFolder { parent, .. } => vec![parent],
+            Self::DirectSave(folder) => folder.iter().collect(),
             Self::Cut(paths) => paths.iter().collect(),
             Self::Paste(destination) => vec![destination],
             Self::PasteFiles {

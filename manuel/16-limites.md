@@ -72,6 +72,8 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
 
 - Linux seulement. Rendu par X11 (XWayland sous Wayland) : un peu flou en
   mise à l'échelle fractionnaire.
-- Glisser-déposer avec l'extérieur : fichiers seulement.
+- Glisser-déposer avec l'extérieur : fichiers seulement, et l'extraction
+  depuis un archiveur. Le contenu d'un glisser qui n'est pas un fichier
+  (texte, image d'une page web) est refusé.
 - Plusieurs Wasabi ouverts partagent les mêmes préférences et favoris : le
   dernier qui enregistre l'emporte.

@@ -1,7 +1,9 @@
 //! Glisser-déposer avec les autres applications (X11 seulement).
 //!
-//! - **Vers Wasabi** : winit reçoit les fichiers, mais sans la position du
-//!   dépôt ; [`Dnd::pointer`] la lit sur le serveur X.
+//! - **Vers Wasabi** : winit ne reçoit que des fichiers existants, et sans la
+//!   position du dépôt. Un proxy XDND les reçoit à sa place, avec
+//!   l'enregistrement direct des archiveurs (voir [`incoming`]) ;
+//!   [`Dnd::pointer`] lit la position sur le serveur X.
 //! - **Depuis Wasabi** : winit ne sait pas lancer un glisser vers le système.
 //!   [`Dnd`] joue le rôle de source XDND quand un glisser interne sort de la
 //!   fenêtre (voir [`xdnd`]).
@@ -9,6 +11,7 @@
 //! Aucune dépendance à egui : l'application passe la position et reçoit des
 //! états.
 
+mod incoming;
 mod xdnd;
 
 use std::path::PathBuf;
@@ -17,6 +20,7 @@ use std::time::{Duration, Instant};
 
 use raw_window_handle::RawWindowHandle;
 
+pub use incoming::Arrival;
 pub use xdnd::Pointer;
 use xdnd::{Under, X11};
 
@@ -169,5 +173,34 @@ impl Dnd {
             self.dropped = None;
             Outcome::Abandoned
         })
+    }
+
+    /// Ce qu'une autre application fait glisser au-dessus de Wasabi.
+    pub fn arrival(&self) -> Option<Arrival> {
+        self.x11.arrival()
+    }
+
+    /// Fichiers déposés par une autre application, une seule fois.
+    pub fn take_dropped_files(&self) -> Vec<PathBuf> {
+        self.x11.take_dropped_files()
+    }
+
+    /// Enregistrement direct : le pointeur désigne-t-il un dossier ?
+    pub fn set_accepting(&self, accepting: bool) {
+        self.x11.set_accepting(accepting);
+    }
+
+    /// Enregistrement direct déposé : dossier où la source doit écrire, ou
+    /// `None` pour refuser. Le disque est lu dans un fil à part.
+    pub fn direct_save(&self, folder: Option<PathBuf>) {
+        if self.x11.claim() {
+            let x11 = self.x11.clone();
+            std::thread::spawn(move || x11.direct_save(folder.as_deref()));
+        }
+    }
+
+    /// Dossier où une autre application vient d'enregistrer, une seule fois.
+    pub fn take_saved(&self) -> Option<PathBuf> {
+        self.x11.take_saved()
     }
 }

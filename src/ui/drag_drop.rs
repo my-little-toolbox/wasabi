@@ -13,6 +13,7 @@ use eframe::egui::{
 
 use super::UiState;
 use crate::fs::entry::display_name;
+use crate::fs::trash_bin;
 use crate::model::action::Action;
 use crate::model::terminal::TerminalCommand;
 use crate::theme::Skin;
@@ -20,16 +21,42 @@ use crate::theme::Skin;
 /// Éléments en cours de déplacement à la souris.
 pub struct Drag {
     pub sources: Vec<PathBuf>,
-    /// Venus d'une autre application : egui ne voit alors ni le bouton ni la
-    /// fin du geste, seulement les fichiers survolés puis déposés.
-    pub external: bool,
+    pub origin: Origin,
+}
+
+/// D'où vient un glisser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    Internal,
+    /// Fichiers d'une autre application : egui ne voit alors ni le bouton ni
+    /// la fin du geste ; l'application dit quand ils sont déposés.
+    External {
+        dropped: bool,
+    },
+    /// Enregistrement direct d'une autre application (un archiveur) : rien
+    /// n'existe encore, elle écrira elle-même dans le dossier choisi.
+    DirectSave {
+        dropped: bool,
+    },
 }
 
 impl Drag {
     pub fn internal(sources: Vec<PathBuf>) -> Self {
         Self {
             sources,
-            external: false,
+            origin: Origin::Internal,
+        }
+    }
+
+    /// Venu d'une autre application.
+    pub fn is_external(&self) -> bool {
+        self.origin != Origin::Internal
+    }
+
+    fn accepts(&self, destination: &Path) -> bool {
+        match self.origin {
+            Origin::DirectSave { .. } => !trash_bin::contains(destination),
+            _ => can_drop(&self.sources, destination),
         }
     }
 }
@@ -43,10 +70,7 @@ fn can_drop(sources: &[PathBuf], destination: &Path) -> bool {
 /// À appeler pour chaque dossier affiché. Retourne `true` s'il faut le mettre
 /// en surbrillance comme cible.
 pub fn offer(ui: &Ui, state: &mut UiState, rect: Rect, destination: &Path) -> bool {
-    let accepted = state
-        .drag
-        .as_ref()
-        .is_some_and(|d| can_drop(&d.sources, destination))
+    let accepted = state.drag.as_ref().is_some_and(|d| d.accepts(destination))
         && ui.rect_contains_pointer(rect);
     if accepted {
         state.drop_target = Some(destination.to_path_buf());
@@ -57,7 +81,8 @@ pub fn offer(ui: &Ui, state: &mut UiState, rect: Rect, destination: &Path) -> bo
 /// À appeler pour le terminal. Retourne `true` s'il est survolé pendant un
 /// glisser : un dépôt y écrira les chemins.
 pub fn offer_terminal(ui: &Ui, state: &mut UiState, rect: Rect) -> bool {
-    let accepted = state.drag.is_some() && ui.rect_contains_pointer(rect);
+    let accepted = state.drag.as_ref().is_some_and(|d| !d.sources.is_empty())
+        && ui.rect_contains_pointer(rect);
     state.terminal_drop |= accepted;
     accepted
 }
@@ -90,39 +115,27 @@ pub fn finish(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     let Some(drag) = &state.drag else {
         return;
     };
-    let (released, down, cancelled, pointer, dropped, hovering) = ctx.input(|i| {
-        let dropped: Vec<PathBuf> = i
-            .raw
-            .dropped_files
-            .iter()
-            .map(|f| f.path().to_path_buf())
-            .filter(|p| !p.as_os_str().is_empty())
-            .collect();
+    let (released, down, cancelled, pointer) = ctx.input(|i| {
         (
             i.pointer.primary_released(),
             i.pointer.primary_down(),
             i.key_pressed(Key::Escape),
             i.pointer.latest_pos(),
-            dropped,
-            !i.raw.hovered_files.is_empty(),
         )
     });
-    // Fin du geste, et faut-il déplacer ?
-    let (ended, deliver) = if drag.external {
-        // Échap est traité par l'application d'origine.
-        (!dropped.is_empty() || !hovering, !dropped.is_empty())
-    } else {
-        (cancelled || released || !down, released && !cancelled)
+    // Fin du geste, et faut-il déposer ? Venu d'ailleurs, Échap est traité
+    // par l'application d'origine, et l'application met fin au survol.
+    let (ended, deliver) = match drag.origin {
+        Origin::Internal => (cancelled || released || !down, released && !cancelled),
+        Origin::External { dropped } | Origin::DirectSave { dropped } => (dropped, dropped),
     };
 
     if ended {
-        if deliver {
-            // Les chemins déposés font foi (le survol peut en annoncer moins).
-            let sources = if dropped.is_empty() {
-                drag.sources.clone()
-            } else {
-                dropped
-            };
+        if deliver && matches!(drag.origin, Origin::DirectSave { .. }) {
+            // Toujours une réponse : `None` refuse, la source n'attend pas.
+            actions.push(Action::DirectSave(state.drop_target.take()));
+        } else if deliver {
+            let sources = drag.sources.clone();
             if state.terminal_drop {
                 actions.push(Action::Terminal(TerminalCommand::InsertPaths(sources)));
             } else if let Some(destination) = state.drop_target.take() {
@@ -138,10 +151,15 @@ pub fn finish(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     }
 
     let what = match drag.sources.as_slice() {
+        [] => "Déposer dans un dossier".to_owned(),
         [single] => display_name(single),
         many => format!("{} éléments", many.len()),
     };
     let (text, cursor) = match &state.drop_target {
+        Some(target) if matches!(drag.origin, Origin::DirectSave { .. }) => {
+            let name = display_name(target);
+            (format!("Enregistrer dans {name}"), CursorIcon::Copy)
+        }
         _ if state.terminal_drop => {
             let paths = if drag.sources.len() > 1 {
                 "les chemins"
@@ -192,5 +210,18 @@ mod tests {
         assert!(!can_drop(&sources, Path::new("/a/dir")));
         assert!(!can_drop(&sources, Path::new("/a/dir/sub")));
         assert!(can_drop(&sources, Path::new("/a/dir2")));
+    }
+
+    #[test]
+    fn direct_save_goes_anywhere_but_the_trash() {
+        let drag = Drag {
+            sources: Vec::new(),
+            origin: Origin::DirectSave { dropped: false },
+        };
+        assert!(drag.accepts(Path::new("/tmp")));
+        if let Some(trash) = trash_bin::files_dir() {
+            assert!(!drag.accepts(&trash));
+            assert!(!drag.accepts(&trash.join("dossier")));
+        }
     }
 }

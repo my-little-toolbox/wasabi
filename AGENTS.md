@@ -165,7 +165,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 09/12/2026 : version 0.45.0
+## État au 21/12/2026 : version 0.46.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -398,10 +398,22 @@ l'ouverture (`git/branches.rs`, `GitService::branches`), clic = `git switch
 (`Atom::custom` au bout de l'entrée) = `git branch -D` après la boîte
 `wasabi-modal-delete-branch` (avertit si des commits seraient perdus :
 `Branch::unmerged`) ; commandes dans un fil (`app/branches.rs`,
-`Git::try_run` rend le message d'erreur de Git), crochets jamais lancés.
+`Git::try_run` rend le message d'erreur de Git), crochets jamais lancés ;
+extraction par glisser-déposer depuis Engrampa / File Roller, qui ne
+proposent que l'enregistrement direct (XDS, `XdndDirectSave0`) que winit
+refusait : `XdndProxy` posé sur la fenêtre, une fenêtre invisible de notre
+connexion reçoit **tous** les dépôts à la place de winit
+(`desktop/dnd/incoming.rs` : `text/uri-list` comme avant, XDS : nom libre
+choisi dans le dossier visé, jamais d'écrasement, l'archiveur demande
+lui-même ; réponses `S`/`E`/`F`, `F` refusé ; délai de 10 s) ; la source
+XDND de Wasabi suit à son tour le proxy d'une cible ; `Drag::origin`
+(`Origin::Internal`, `External`, `DirectSave`), `Action::DirectSave`,
+`app/desktop_dnd.rs` : état du glisser externe donné par le proxy (winit en
+secours), dossier relu jusqu'à 20 s après une extraction.
 Toutes sont livrées.
 
-**Jamais testé** : glisser-déposer avec un autre programme que Wasabi,
+**Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec
+Thunar et Engrampa),
 presse-papiers des fichiers avec un vrai gestionnaire (essayé avec `xclip`), Wayland, vrai bureau GNOME/KDE, clé USB réelle, `xdg-open`
 réel, écran haute densité, icône de fenêtre dans la barre des tâches, lanceur
 installé dans un vrai menu d'applications. Les essais

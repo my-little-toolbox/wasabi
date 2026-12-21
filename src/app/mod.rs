@@ -324,7 +324,7 @@ impl eframe::App for ExplorerApp {
             &mut actions,
         );
 
-        self.begin_external_drag(ui.ctx());
+        self.follow_external_drag(ui.ctx());
         self.thumbnails.begin_frame(ui.ctx());
 
         let marker = self.git.marker(&self.directory.path);
@@ -362,6 +362,7 @@ impl eframe::App for ExplorerApp {
         };
         ui::show(ui, &view, &mut self.ui_state, &mut actions);
         self.thumbnails.end_frame();
+        self.answer_external_drag();
         self.follow_drag_out(ui.ctx());
 
         if !actions.is_empty() {

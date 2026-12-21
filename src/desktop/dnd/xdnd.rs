@@ -1,12 +1,15 @@
-//! Protocole XDND (glisser-déposer entre applications X11), côté source.
+//! Protocole XDND (glisser-déposer entre applications X11) : connexion,
+//! côté source ici, côté cible dans [`super::incoming`].
 //!
 //! Spécification : <https://www.freedesktop.org/wiki/Specifications/XDND/>.
-//! Wasabi propose `text/uri-list` et les actions copier et déplacer. Quand la
+//! Source : Wasabi propose `text/uri-list` et les actions copier et déplacer. Quand la
 //! cible déplace, c'est elle qui agit sur les fichiers ; si elle demande
 //! ensuite à la source de supprimer l'original (cible `DELETE`), on refuse :
 //! le fichier reste, l'opération devient une copie, rien n'est perdu.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use super::incoming::Incoming;
 
 use x11rb::connection::Connection;
 use x11rb::protocol::Event;
@@ -34,11 +37,17 @@ x11rb::atom_manager! {
         XdndFinished,
         XdndActionCopy,
         XdndActionMove,
+        XdndActionPrivate,
+        XdndProxy,
+        XdndDirectSave0,
         XdndActionList,
         XdndTypeList,
         TARGETS,
         DELETE,
         TEXT_URI_LIST: b"text/uri-list",
+        TEXT_PLAIN: b"text/plain",
+        // Propriété de notre proxy où arrivent les fichiers déposés.
+        WASABI_XDND: b"_WASABI_XDND",
     }
 }
 
@@ -88,9 +97,13 @@ pub struct X11 {
     window: Window,
     /// Fenêtre invisible qui porte la sélection et reçoit les réponses.
     source: Window,
+    /// Fenêtre invisible qui reçoit les dépôts à la place de winit
+    /// (`XdndProxy`).
+    pub(super) proxy: Window,
     /// Touches qui produisent Échap.
     escape: Vec<Keycode>,
     replies: Mutex<Replies>,
+    incoming: Mutex<Incoming>,
 }
 
 impl X11 {
@@ -99,21 +112,28 @@ impl X11 {
         let (conn, screen) = x11rb::connect(None).ok()?;
         let root = conn.setup().roots[screen].root;
         let atoms = Atoms::new(&conn).ok()?.reply().ok()?;
-        let source = conn.generate_id().ok()?;
-        conn.create_window(
-            COPY_DEPTH_FROM_PARENT,
-            source,
-            root,
-            -1,
-            -1,
-            1,
-            1,
-            0,
-            WindowClass::INPUT_ONLY,
-            COPY_FROM_PARENT,
-            &CreateWindowAux::new(),
+        let source = invisible_window(&conn, root)?;
+        let proxy = invisible_window(&conn, root)?;
+        // La norme demande que le proxy se désigne lui-même, et porte
+        // `XdndAware` (GTK le lit sur lui).
+        conn.change_property32(
+            PropMode::REPLACE,
+            proxy,
+            atoms.XdndAware,
+            AtomEnum::ATOM,
+            &[VERSION],
         )
         .ok()?;
+        for window in [proxy, window] {
+            conn.change_property32(
+                PropMode::REPLACE,
+                window,
+                atoms.XdndProxy,
+                AtomEnum::WINDOW,
+                &[proxy],
+            )
+            .ok()?;
+        }
         conn.change_property32(
             PropMode::REPLACE,
             source,
@@ -138,13 +158,19 @@ impl X11 {
             root,
             window,
             source,
+            proxy,
             escape,
             replies: Mutex::default(),
+            incoming: Mutex::default(),
         }))
     }
 
     pub fn replies(&self) -> MutexGuard<'_, Replies> {
         self.replies.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(super) fn incoming(&self) -> MutexGuard<'_, Incoming> {
+        self.incoming.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn pointer(&self) -> Option<Pointer> {
@@ -254,12 +280,39 @@ impl X11 {
         let _ = self.conn.flush();
     }
 
+    /// Message à une cible : à son proxy s'il en a un (une autre instance de
+    /// Wasabi, par exemple), le message nommant toujours la cible.
     fn send(&self, target: Window, kind: u32, data: [u32; 5]) {
+        let destination = self.proxy_of(target).unwrap_or(target);
         let event = ClientMessageEvent::new(32, target, kind, data);
         let _ = self
             .conn
-            .send_event(false, target, EventMask::NO_EVENT, event);
+            .send_event(false, destination, EventMask::NO_EVENT, event);
         let _ = self.conn.flush();
+    }
+
+    /// Message à une source, qui n'a pas de proxy.
+    pub(super) fn send_to(&self, source: Window, kind: u32, data: [u32; 5]) {
+        let event = ClientMessageEvent::new(32, source, kind, data);
+        let _ = self
+            .conn
+            .send_event(false, source, EventMask::NO_EVENT, event);
+        let _ = self.conn.flush();
+    }
+
+    /// Proxy XDND valide de `window` : il doit se désigner lui-même.
+    fn proxy_of(&self, window: Window) -> Option<Window> {
+        let read = |window: Window| {
+            self.conn
+                .get_property(false, window, self.atoms.XdndProxy, AtomEnum::WINDOW, 0, 1)
+                .ok()?
+                .reply()
+                .ok()?
+                .value32()?
+                .next()
+        };
+        let proxy = read(window)?;
+        (read(proxy) == Some(proxy)).then_some(proxy)
     }
 
     pub fn enter(&self, target: Window, version: u32) {
@@ -295,12 +348,30 @@ impl X11 {
         self.send(target, self.atoms.XdndDrop, data);
     }
 
-    /// Boucle des événements reçus par la fenêtre source : réponses de la
-    /// cible et demandes de données. À lancer dans un fil.
+    /// Boucle des événements reçus par la source (réponses de la cible,
+    /// demandes de données) et par le proxy (dépôts). À lancer dans un fil.
     pub fn serve(&self, wake: &dyn Fn()) {
+        let atoms = &self.atoms;
+        let to_target = [
+            atoms.XdndEnter,
+            atoms.XdndPosition,
+            atoms.XdndLeave,
+            atoms.XdndDrop,
+        ];
         while let Ok(event) = self.conn.wait_for_event() {
             match event {
                 Event::SelectionRequest(request) => self.answer(&request),
+                Event::SelectionNotify(notify) if notify.requestor == self.proxy => {
+                    if self.selection_arrived(&notify) {
+                        wake();
+                    }
+                }
+                // Le message nomme la cible (notre fenêtre), pas le proxy.
+                Event::ClientMessage(message) if to_target.contains(&message.type_) => {
+                    if self.receive(&message) {
+                        wake();
+                    }
+                }
                 Event::KeyPress(key) if self.escape.contains(&key.detail) => {
                     self.replies().escape = true;
                     wake();
@@ -372,6 +443,26 @@ impl X11 {
             .send_event(false, request.requestor, EventMask::NO_EVENT, notify);
         let _ = self.conn.flush();
     }
+}
+
+/// Fenêtre invisible de 1 × 1, hors de l'écran.
+fn invisible_window(conn: &RustConnection, root: Window) -> Option<Window> {
+    let window = conn.generate_id().ok()?;
+    conn.create_window(
+        COPY_DEPTH_FROM_PARENT,
+        window,
+        root,
+        -1,
+        -1,
+        1,
+        1,
+        0,
+        WindowClass::INPUT_ONLY,
+        COPY_FROM_PARENT,
+        &CreateWindowAux::new(),
+    )
+    .ok()?;
+    Some(window)
 }
 
 /// Codes des touches associées au symbole Échap (`XK_Escape`).
