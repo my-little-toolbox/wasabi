@@ -21,7 +21,7 @@ De haut en bas :
 |---|---|
 | **Fichier** | Nouvelle fenêtre, Ouvrir, Aperçu, Ouvrir avec l'éditeur, Nouveau dossier…, Supprimer (corbeille), Supprimer définitivement, Renommer… (Renommer en masse… pour une sélection), Restaurer et Vider la corbeille… (dans la corbeille), Propriétés, Fermer |
 | **Édition** | Couper, Copier, Coller, Copier le chemin, Tout sélectionner |
-| **Affichage** | taille des icônes et vue « Détails », Trier par, Fichiers cachés, Terminal, Terminal en plein écran, Actualiser, Préférences… |
+| **Affichage** | taille des icônes et vue « Détails », Trier par, Fichiers cachés, Terminal, Terminal en plein écran, Nouveau terminal, Actualiser, Préférences… |
 | **Aller à** | Précédent, Suivant, Dossier parent, Dossier personnel, Corbeille |
 | **Favoris** | ajouter ou modifier un favori, afficher la barre des favoris, les trois dossiers de favoris |
 | **?** | Rubriques d'aide (F1), À propos |

@@ -33,6 +33,7 @@ pub enum Shortcut {
     ToggleHidden,
     ToggleTerminal,
     ToggleTerminalMaximized,
+    NewTerminal,
     ToggleBookmarksBar,
     Bookmark,
     ZoomIn,
@@ -48,7 +49,8 @@ const CTRL_SHIFT: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 impl Shortcut {
     /// Ordre de priorité : avec modificateurs d'abord, sans quoi la touche
     /// seule l'emporterait (Suppr avant Maj+Suppr).
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 32] = [
+        Self::NewTerminal,
         Self::NewFolder,
         Self::NewWindow,
         Self::ToggleTerminalMaximized,
@@ -114,6 +116,7 @@ impl Shortcut {
             Self::ToggleHidden => &[(CTRL, Key::H)],
             Self::ToggleTerminal => &[(CTRL, Key::T)],
             Self::ToggleTerminalMaximized => &[(CTRL_SHIFT, Key::T)],
+            Self::NewTerminal => &[(CTRL_SHIFT, Key::Enter)],
             Self::ToggleBookmarksBar => &[(CTRL_SHIFT, Key::B)],
             Self::Bookmark => &[(CTRL, Key::D)],
             Self::ZoomIn => &[(CTRL, Key::Plus), (CTRL, Key::Equals)],
@@ -151,6 +154,7 @@ impl Shortcut {
             Self::ToggleHidden => "Ctrl+H",
             Self::ToggleTerminal => "Ctrl+T",
             Self::ToggleTerminalMaximized => "Ctrl+Maj+T",
+            Self::NewTerminal => "Ctrl+Maj+Entrée",
             Self::ToggleBookmarksBar => "Ctrl+Maj+B",
             Self::Bookmark => "Ctrl+D",
             Self::ZoomIn => "Ctrl++",
@@ -188,6 +192,7 @@ mod tests {
         assert!(order(Shortcut::CopyPaths) < order(Shortcut::Copy));
         assert!(order(Shortcut::NewFolder) < order(Shortcut::NewWindow));
         assert!(order(Shortcut::Properties) < order(Shortcut::Open));
+        assert!(order(Shortcut::NewTerminal) < order(Shortcut::Open));
     }
 
     #[test]

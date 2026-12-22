@@ -44,6 +44,8 @@ use crate::theme::catalog::Catalog;
 use crate::theme::{Skin, icons::Icons};
 use crate::thumbnail::Thumbnails;
 
+pub use terminal::{TerminalTab, Terminals};
+
 /// Tout ce que l'interface a le droit de lire.
 pub struct View<'a> {
     pub settings: &'a Settings,
@@ -53,8 +55,8 @@ pub struct View<'a> {
     pub icons: &'a Icons,
     pub themes: &'a Catalog,
     pub bookmarks: &'a Bookmarks,
-    /// Terminal affiché (lancé et visible).
-    pub terminal: Option<&'a crate::terminal::Session>,
+    /// Terminaux affichés (lancés et visibles).
+    pub terminal: Option<Terminals<'a>>,
     /// Le terminal affiché prend toute la zone de droite.
     pub terminal_maximized: bool,
     pub thumbnails: &'a Thumbnails,
@@ -120,6 +122,8 @@ pub struct UiState {
     /// Confirmation de la suppression d'une branche locale : dossier du
     /// dépôt, branche.
     pub confirm_delete_branch: Option<(PathBuf, Branch)>,
+    /// Fermer un terminal où tourne ce programme.
+    pub confirm_close_terminal: Option<(crate::model::terminal::TerminalId, String)>,
     /// Proposer d'ajouter `.wasabicfg` à ce `.gitignore` global.
     pub gitignore_prompt: Option<PathBuf>,
     /// Dossier cliqué dans l'arborescence : cible des commandes tant qu'il
@@ -219,6 +223,7 @@ impl UiState {
             || self.confirm_paste.is_some()
             || self.confirm_empty_trash.is_some()
             || self.confirm_delete_branch.is_some()
+            || self.confirm_close_terminal.is_some()
             || self.gitignore_prompt.is_some()
             || self.bookmark_panel.is_some()
     }

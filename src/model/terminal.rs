@@ -1,6 +1,11 @@
 //! Demandes de l'interface au terminal intégré (sans egui ni moteur de
 //! terminal : de simples données).
 
+/// Identifiant d'un terminal, stable tant qu'il tourne (sa place dans les
+/// onglets change quand on en ferme un autre).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TerminalId(pub u32);
+
 /// Taille de la grille du terminal, et d'une case en pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GridSize {

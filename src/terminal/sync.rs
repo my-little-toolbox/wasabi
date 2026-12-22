@@ -25,6 +25,11 @@
 //! - Des fichiers sont déposés sur le terminal : leurs chemins s'écrivent
 //!   sur la ligne en cours, sans Entrée (`dropped_paths`), comme un collage.
 //!
+//! - Plusieurs terminaux : seul le terminal actif suit l'explorateur et le
+//!   fait suivre. Les autres (`update` sans dossier de l'explorateur) gardent
+//!   leur dossier et finissent leurs commandes. Un terminal qui redevient
+//!   actif (`follow`) emmène l'explorateur dans son dossier.
+//!
 //! Seuls les *changements* sont suivis, ce qui évite les allers-retours :
 //! l'explorateur lit ses dossiers en arrière-plan, et pendant cette lecture il
 //! affiche encore l'ancien.
@@ -136,16 +141,34 @@ impl DirectorySync {
         self.job = Some(job);
     }
 
+    /// Le terminal redevient actif alors que l'explorateur est dans
+    /// `explorer` : à la prochaine image, l'explorateur va dans le dossier du
+    /// shell (le terminal garde le sien, et ce qu'on y faisait).
+    pub fn follow(&mut self, explorer: &Path) {
+        self.explorer = explorer.to_path_buf();
+        self.shell = None;
+        self.pending = None;
+    }
+
+    /// Une commande est lancée ou vient de l'être, ou l'utilisateur a
+    /// commencé une ligne : une commande de l'interface la dérangerait (sans
+    /// compter le programme au premier plan, que voit `Session::is_busy`).
+    pub fn is_occupied(&self) -> bool {
+        self.job.is_some() || self.entered || self.submitted.is_some() || self.line_dirty
+    }
+
     /// Un `cd` ou une commande attend : il faut revenir voir sans attendre
     /// d'événement.
     pub fn is_waiting(&self) -> bool {
         self.pending.is_some() || self.job.is_some() || self.entered || self.submitted.is_some()
     }
 
-    /// À appeler à chaque image. `shell_idle` : le shell attend une commande.
+    /// À appeler à chaque image. `explorer` : dossier de l'explorateur, pour
+    /// le terminal actif seulement (les autres ne le suivent pas).
+    /// `shell_idle` : le shell attend une commande.
     pub fn update(
         &mut self,
-        explorer: &Path,
+        explorer: Option<&Path>,
         shell: Option<&Path>,
         shell_idle: bool,
         now: Instant,
@@ -159,15 +182,23 @@ impl DirectorySync {
             self.shell = Some(shell.to_path_buf());
             let ours = self.sent.take().is_some_and(|(target, _)| target == shell);
             self.pending = None;
-            if !ours && shell != explorer {
+            if let Some(explorer) = explorer
+                && !ours
+                && shell != explorer
+            {
                 return Some(Step::Navigate(shell.to_path_buf()));
             }
         }
 
-        if explorer != self.explorer {
-            self.explorer = explorer.to_path_buf();
-            self.pending =
-                (self.shell.as_deref() != Some(explorer)).then(|| explorer.to_path_buf());
+        match explorer {
+            Some(explorer) if explorer != self.explorer => {
+                self.explorer = explorer.to_path_buf();
+                self.pending =
+                    (self.shell.as_deref() != Some(explorer)).then(|| explorer.to_path_buf());
+            }
+            Some(_) => {}
+            // Terminal inactif : aucun `cd` pour suivre l'explorateur.
+            None => self.pending = None,
         }
 
         if self
@@ -378,7 +409,13 @@ mod tests {
         fn update(&mut self, explorer: &str, shell: &str, idle: bool) -> Option<Step> {
             self.now += IDLE_DELAY;
             self.sync
-                .update(&p(explorer), Some(&p(shell)), idle, self.now)
+                .update(Some(&p(explorer)), Some(&p(shell)), idle, self.now)
+        }
+
+        /// Image d'un terminal inactif.
+        fn inactive(&mut self, shell: &str, idle: bool) -> Option<Step> {
+            self.now += IDLE_DELAY;
+            self.sync.update(None, Some(&p(shell)), idle, self.now)
         }
 
         fn typed(&mut self, explorer: &str, shell: &str) -> String {
@@ -599,6 +636,63 @@ mod tests {
         assert_eq!(make("/a", "", "/a"), None);
         assert_eq!(make("/a", "x\ry", "/a"), None);
         assert_eq!(make("/a\n", "x", "/b"), None);
+    }
+
+    #[test]
+    fn an_inactive_terminal_neither_follows_nor_leads() {
+        let mut c = Clock::new("/a");
+        c.update("/a", "/a", true);
+        // L'explorateur part ailleurs, puis le terminal devient inactif :
+        // le `cd` en attente est abandonné.
+        assert_eq!(c.update("/b", "/a", false), None);
+        assert_eq!(c.inactive("/a", true), None);
+        assert_eq!(c.inactive("/a", true), None);
+        // Un `cd` tapé dans ce terminal n'emmène pas l'explorateur.
+        assert_eq!(c.inactive("/c", true), None);
+        assert!(!c.sync.is_waiting());
+    }
+
+    #[test]
+    fn an_inactive_terminal_still_runs_its_job() {
+        let mut c = Clock::new("/a");
+        c.update("/a", "/a", true);
+        c.sync.run(Job::CargoRun { folder: p("/a") });
+        assert!(c.sync.is_occupied());
+        match c.inactive("/a", true) {
+            Some(Step::Type(bytes)) => assert_eq!(bytes, b"cargo run\r"),
+            other => panic!("attendu cargo run, obtenu {other:?}"),
+        }
+        assert!(c.sync.is_occupied());
+        assert_eq!(c.inactive("/a", false), None);
+        assert_eq!(c.inactive("/a", true), None);
+        assert_eq!(c.inactive("/a", true), Some(Step::Refresh));
+        assert!(!c.sync.is_occupied());
+    }
+
+    #[test]
+    fn a_reactivated_terminal_leads_the_explorer() {
+        let mut c = Clock::new("/a");
+        c.update("/a", "/a", true);
+        c.inactive("/c", true);
+        // L'explorateur est dans /b quand le terminal redevient actif.
+        c.sync.follow(&p("/b"));
+        assert_eq!(c.update("/b", "/c", true), Some(Step::Navigate(p("/c"))));
+        assert_eq!(c.update("/b", "/c", true), None);
+        assert_eq!(c.update("/c", "/c", true), None);
+        // Déjà au même endroit : rien.
+        c.sync.follow(&p("/c"));
+        assert_eq!(c.update("/c", "/c", true), None);
+        assert!(!c.sync.is_waiting());
+    }
+
+    #[test]
+    fn a_started_line_occupies_the_terminal() {
+        let mut c = Clock::new("/a");
+        assert!(!c.sync.is_occupied());
+        c.sync.note_input(b"git sta");
+        assert!(c.sync.is_occupied());
+        c.sync.note_input(b"\x15");
+        assert!(!c.sync.is_occupied());
     }
 
     #[test]

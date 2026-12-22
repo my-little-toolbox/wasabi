@@ -65,6 +65,7 @@ pub fn collect(
             Shortcut::ToggleHidden => fixed(Action::ToggleHidden),
             Shortcut::ToggleTerminal => fixed(Action::ToggleTerminal),
             Shortcut::ToggleTerminalMaximized => fixed(Action::ToggleTerminalMaximized),
+            Shortcut::NewTerminal => fixed(Action::NewTerminal),
             Shortcut::ToggleBookmarksBar => fixed(Action::ToggleBookmarksBar),
             Shortcut::Bookmark => fixed(Action::BookmarkCurrent),
             Shortcut::ZoomIn => fixed(Action::ZoomIcons(1)),

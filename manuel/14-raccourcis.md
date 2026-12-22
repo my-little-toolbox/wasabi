@@ -31,6 +31,7 @@
 | Ctrl + / Ctrl − / Ctrl+molette | taille des icônes |
 | Ctrl+T | afficher ou masquer le terminal |
 | Ctrl+Maj+T | terminal en plein écran sur la zone de droite, ou sous les fichiers |
+| Ctrl+Maj+Entrée | nouveau terminal |
 | Ctrl+D | ajouter le dossier affiché aux favoris (ou modifier son favori) |
 | Ctrl+Maj+B | afficher ou masquer la barre des favoris |
 | Ctrl+, | préférences |
@@ -63,6 +64,9 @@ Toutes les touches vont au shell, sauf :
 |---|---|
 | Ctrl+T | masquer le terminal |
 | Ctrl+Maj+T | plein écran ou retour sous les fichiers |
+| Ctrl+Maj+Entrée | nouveau terminal |
+| Ctrl+Maj+W | fermer ce terminal (confirmation si un programme y tourne) |
+| Ctrl+Pg. suiv. / Pg. préc. | terminal suivant / précédent |
 | Ctrl+Maj+C | copier la sélection |
 | Ctrl+V, Ctrl+Maj+V | coller |
 | Maj+Pg. préc. / Pg. suiv. | parcourir l'historique |

@@ -11,9 +11,39 @@ l'arborescence).
 - Votre shell (`$SHELL`) n'est lancé qu'au premier affichage, dans le dossier
   affiché.
 - Masquer le panneau ne l'arrête pas : il continue en arrière-plan et
-  réapparaît tel quel. `exit` ferme le panneau ; le prochain affichage lance
-  un nouveau shell.
-- Tirer la barre de titre du panneau change sa hauteur ; la croix le masque.
+  réapparaît tel quel. `exit` ferme le terminal ; quand c'est le dernier, le
+  panneau se ferme et le prochain affichage lance un nouveau shell.
+- Tirer la barre de titre du panneau change sa hauteur ; la croix tout à
+  droite le masque (avec tous ses terminaux).
+
+## Plusieurs terminaux
+
+Le **+** de la barre de titre, *Affichage › Nouveau terminal* ou
+**Ctrl+Maj+Entrée** lancent un terminal de plus, dans le dossier affiché.
+Chaque terminal a son onglet dans la barre de titre, avec le titre que lui
+donne le shell (le programme en cours, le dossier…) ou « Terminal 2 ».
+
+![Deux terminaux](images/terminaux.png)
+
+- Un clic sur un onglet affiche son terminal ; **Ctrl+Pg. suiv.** et
+  **Ctrl+Pg. préc.** passent au suivant ou au précédent.
+- La croix d'un onglet, un clic du milieu ou **Ctrl+Maj+W** ferment ce
+  terminal. Si un programme y tourne encore (un éditeur, `make`…), Wasabi
+  demande confirmation : le fermer arrête ce programme.
+- Seul le terminal affiché (l'**actif**) suit l'explorateur et le fait
+  suivre (voir [plus bas](#dossier-partagé-avec-lexplorateur)). Les autres
+  gardent leur dossier et ce qui y tourne continue. Revenir à un terminal
+  emmène l'explorateur dans le dossier de son shell.
+- Trop d'onglets pour la largeur : ils rétrécissent, puis les derniers ne
+  se voient plus ; **Ctrl+Pg. suiv.** y mène toujours.
+
+### Commandes lancées par Wasabi
+
+Une cible du [Makefile](09-outils-developpement.md#makefile), `cargo run`
+ou l'[éditeur](#éditeur-de-texte) vont dans le **terminal actif**. S'il est
+occupé (un programme y tourne, une commande vient d'y être lancée ou vous y
+avez commencé une ligne), Wasabi ouvre un **nouveau terminal** pour elle :
+une compilation en cours n'est jamais interrompue ni retardée.
 
 ## Plein écran
 
@@ -39,8 +69,8 @@ la liste des fichiers.
 
 Un éditeur en ligne de commande (`nano`, `vim`…, voir
 [Ouvrir avec l'éditeur](05-gerer-fichiers.md#ouvrir-avec-léditeur)) est tapé
-dans le shell du terminal, qui s'affiche au besoin et passe **en plein
-écran** : par exemple `nano notes.txt`, comme si vous l'aviez saisi. La
+dans le shell du terminal actif (ou d'un nouveau, s'il est occupé), qui
+s'affiche au besoin et passe **en plein écran** : par exemple `nano notes.txt`, comme si vous l'aviez saisi. La
 commande attend, comme un `cd`, que le shell soit libre et la ligne vide ;
 elle reste dans l'historique. Une fois l'éditeur quitté, **Ctrl+Maj+T**
 remet le terminal sous la liste des fichiers.
@@ -49,7 +79,8 @@ remet le terminal sous la liste des fichiers.
 
 ## Dossier partagé avec l'explorateur
 
-Le dossier courant est suivi **dans les deux sens** :
+Le dossier courant est suivi **dans les deux sens**, par le terminal
+actif :
 
 - quand l'explorateur change de dossier, Wasabi tape ` cd -- '<dossier>'`
   dans le shell, mais seulement quand celui-ci attend une commande et que la
@@ -63,8 +94,9 @@ Une commande tapée dans le terminal qui se termine relit le dossier affiché :
 ## Clavier et souris
 
 - Toutes les touches vont au shell (Tab, flèches, Échap, Ctrl+C…), sauf
-  **Ctrl+T** qui masque le terminal et **Ctrl+Maj+T** qui le passe en plein
-  écran ou l'en sort.
+  **Ctrl+T** qui masque le terminal, **Ctrl+Maj+T** qui le passe en plein
+  écran ou l'en sort, et celles des [onglets](#plusieurs-terminaux) :
+  **Ctrl+Maj+Entrée**, **Ctrl+Maj+W**, **Ctrl+Pg. suiv. / Pg. préc.**
 - **Ctrl+Maj+C** copie la sélection ; **Ctrl+V** ou **Ctrl+Maj+V** collent.
 - **Maj+Pg. préc. / Pg. suiv.** et la molette parcourent l'historique.
 - Sélection à la souris, double-clic pour un mot.

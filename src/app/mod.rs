@@ -91,7 +91,7 @@ pub struct ExplorerApp {
     /// Fichiers copiés ou coupés, et presse-papiers du système.
     clipboard: clipboard::Clipboard,
     color_scheme: ColorScheme,
-    /// Terminal intégré, lancé au premier affichage.
+    /// Terminaux intégrés, le premier lancé au premier affichage.
     terminal: Option<terminal::TerminalState>,
     /// Thèmes livrés et thèmes de l'utilisateur.
     themes: Catalog,
@@ -345,7 +345,7 @@ impl eframe::App for ExplorerApp {
                 .terminal
                 .as_ref()
                 .filter(|t| t.visible)
-                .map(|t| &t.session),
+                .map(|t| t.view()),
             terminal_maximized: self.terminal_maximized(),
             thumbnails: &self.thumbnails,
             previews: &self.previews,

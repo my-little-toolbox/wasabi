@@ -60,7 +60,8 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
 
 ## Outils
 
-- Terminal : un seul, sans onglets ; pas de collage du bouton du milieu
+- Terminal : onglets dans le panneau seulement (pas de terminaux côte à
+  côte, pas de déplacement d'un onglet) ; pas de collage du bouton du milieu
   (sélection primaire de X11).
 - Makefile : cibles lues dans le texte (pas d'`include` ni de cibles
   calculées).

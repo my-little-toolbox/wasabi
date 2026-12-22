@@ -217,9 +217,30 @@ impl Session {
     /// Le shell attend une commande : il a démarré et aucun autre programme
     /// n'est au premier plan.
     pub fn shell_is_idle(&self) -> bool {
+        self.ready && self.foreground() == Some(self.shell_pid)
+    }
+
+    /// Un programme autre que le shell est au premier plan (`make`, `nano`…).
+    /// Un shell qui démarre n'est pas occupé : il le sera bientôt pour rien.
+    pub fn is_busy(&self) -> bool {
         self.ready
-            && rustix::termios::tcgetpgrp(&self.master)
-                .is_ok_and(|group| group.as_raw_nonzero().get() as u32 == self.shell_pid)
+            && self
+                .foreground()
+                .is_some_and(|group| group != self.shell_pid)
+    }
+
+    /// Nom du programme au premier plan, s'il n'est pas le shell.
+    pub fn foreground_program(&self) -> Option<String> {
+        let group = self.foreground().filter(|&group| group != self.shell_pid)?;
+        let name = std::fs::read_to_string(format!("/proc/{group}/comm")).ok()?;
+        Some(name.trim_end().to_owned()).filter(|name| !name.is_empty())
+    }
+
+    /// Groupe de processus au premier plan du pseudo-terminal.
+    fn foreground(&self) -> Option<u32> {
+        rustix::termios::tcgetpgrp(&self.master)
+            .ok()
+            .map(|group| group.as_raw_nonzero().get() as u32)
     }
 }
 
@@ -277,9 +298,15 @@ mod tests {
         });
         assert_eq!(session.shell_directory().as_deref(), Some(dir.as_path()));
 
+        assert!(!session.is_busy());
+        assert_eq!(session.foreground_program(), None);
+
         session.write(b"sleep 1\r".to_vec());
         wait_for("occupé pendant sleep", || !session.shell_is_idle());
+        assert!(session.is_busy());
+        assert_eq!(session.foreground_program().as_deref(), Some("sleep"));
         wait_for("de nouveau au repos", || session.shell_is_idle());
+        assert!(!session.is_busy());
 
         session.write(b"cd /\r".to_vec());
         wait_for("dans /", || {

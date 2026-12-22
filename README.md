@@ -147,8 +147,8 @@ Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
   FAT) s'ouvre normalement (`opener::is_program`, `opener::run_program`)
 - État Git dans la barre d'état et sur le fichier sélectionné ; un clic sur
   la branche pour changer de branche ou en supprimer une (voir ci-dessous)
-- Terminal intégré sous la liste des fichiers (ou en plein écran sur toute la
-  zone de droite), qui suit le dossier affiché ;
+- Terminaux intégrés sous la liste des fichiers (ou en plein écran sur toute la
+  zone de droite), un onglet chacun ; le terminal actif suit le dossier affiché ;
   y déposer des fichiers écrit leurs chemins (voir ci-dessous)
 - Bouton « Éditeur » (Ctrl+E, Fichier › Ouvrir avec l'éditeur, clic droit
   sur un fichier) : l'éditeur de texte de l'utilisateur (`nano` par défaut)
@@ -198,6 +198,7 @@ Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
 | Alt+Entrée | Propriétés de l'élément choisi (ou du dossier affiché) |
 | Ctrl+T | Afficher ou masquer le terminal |
 | Ctrl+Maj+T | Terminal en plein écran (toute la zone de droite) ou sous les fichiers |
+| Ctrl+Maj+Entrée | Nouveau terminal |
 | Ctrl+D | Ajouter le dossier affiché aux favoris (ou modifier son favori) |
 | Ctrl+Maj+B | Afficher ou masquer la barre des favoris |
 | Ctrl + / Ctrl − / Ctrl+molette | Taille des icônes |
@@ -279,6 +280,26 @@ ne s'ouvre pas tant qu'il dure. État dans `TerminalState::maximized`
 `set_terminal_maximized` servira à lancer un éditeur en ligne de commande
 directement en plein écran.
 
+Plusieurs terminaux : « + » dans la barre de titre, Affichage › Nouveau
+terminal ou Ctrl+Maj+Entrée en lancent un de plus, dans le dossier affiché ;
+il devient actif. Un onglet par terminal dans la barre de titre (titre donné
+par le shell, sinon « Terminal n »), l'actif enfoncé ; clic pour l'afficher,
+Ctrl+Pg. suiv./préc. dans le terminal pour passer au suivant ou au
+précédent ; ✕ de l'onglet, clic du milieu ou Ctrl+Maj+W pour le fermer,
+après la boîte `wasabi-modal-close-terminal` si un programme est au premier
+plan (`Session::is_busy`, nom lu dans `/proc/<pgrp>/comm`). Seul le terminal
+actif suit l'explorateur et le fait suivre (`DirectorySync::update` reçoit
+`None` pour les autres, qui finissent leurs commandes sans taper de `cd`) ;
+en redevenant actif, il emmène l'explorateur dans son dossier
+(`DirectorySync::follow`). `exit` ferme son terminal ; le dernier ferme le
+panneau. État dans `TerminalState` (`app/terminal.rs` : `Tab`, `active`,
+identifiants `TerminalId` stables), lu par l'interface par `ui::Terminals`.
+
+Une commande lancée par l'interface (cible du Makefile, `cargo run`,
+éditeur : `run_job`) va dans le terminal actif, ou dans un nouveau terminal
+si l'actif est occupé : programme au premier plan, commande lancée ou ligne
+entamée (`Tab::is_busy`, `DirectorySync::is_occupied`).
+
 Le dossier courant est partagé dans les deux sens :
 
 - l'explorateur change de dossier : Wasabi tape ` cd -- '<dossier>'` dans le
@@ -296,7 +317,8 @@ programme lancé en arrière-plan (`&`) ou un autre terminal ne déclenchent rie
 
 Au clavier, dans le terminal : toutes les touches vont au shell (Tab, flèches,
 Échap, Ctrl+C qui interrompt). Ctrl+T masque le terminal, Ctrl+Maj+T le passe
-en plein écran ou l'en sort, Ctrl+Maj+C copie la
+en plein écran ou l'en sort, Ctrl+Maj+Entrée en ouvre un autre, Ctrl+Maj+W
+le ferme, Ctrl+Pg. suiv./préc. changent de terminal, Ctrl+Maj+C copie la
 sélection, Ctrl+V ou Ctrl+Maj+V collent, Maj+Page↑/↓ et la molette parcourent
 l'historique. Un clic ailleurs rend le clavier à l'explorateur. Sélection à la
 souris, double-clic pour un mot.
@@ -1299,7 +1321,8 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   programmes lancés depuis Wasabi, terminal compris.
 - L'identifiant `wasabi` n'est pas au format « nom de domaine inversé » attendu
   par AppStream et Flathub (`appstreamcli validate` le signale).
-- Terminal : un seul, sans onglets ; pas de collage du bouton du milieu
+- Terminal : onglets dans le panneau seulement (pas de terminaux côte à
+  côte, pas de déplacement d'un onglet) ; pas de collage du bouton du milieu
   (sélection primaire de X11) ; police à chasse fixe d'egui, sans gras ni
   italique (le gras éclaircit la couleur) ; emoji et écritures complexes
   approximatifs ; Ctrl+T n'atteint pas le shell (transposition de bash).

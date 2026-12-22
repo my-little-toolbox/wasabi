@@ -146,6 +146,14 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &UiState, actions: &mut Vec<Act
                 Some(Shortcut::ToggleTerminalMaximized),
                 Action::ToggleTerminalMaximized,
             );
+            item(
+                ui,
+                actions,
+                true,
+                "Nouveau terminal",
+                Some(Shortcut::NewTerminal),
+                Action::NewTerminal,
+            );
             ui.separator();
             item(
                 ui,

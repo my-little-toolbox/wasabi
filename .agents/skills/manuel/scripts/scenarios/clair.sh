@@ -84,6 +84,9 @@ click 988 50; pause 1; shot yarn; crop yarn 1000 170; click 988 50; pause 1
 go ~/Projets/outil-rust
 click 372 50; pause 3; type "ls -l"; key Return; pause 1; shot terminal
 key ctrl+shift+t; pause 1; shot terminal-plein-ecran; key ctrl+shift+t; pause 1
+# Un deuxième terminal, puis fermé (Ctrl+Maj+W) : la suite reste dans le premier.
+key ctrl+shift+Return; pause 3; type "git status -s"; key Return; pause 1; shot terminaux
+key ctrl+shift+w; pause 1
 click 956 50; pause 15; shot cargo-run
 click 500 50; click 489 114; pause 12; shot makefile-cible
 # Éditeur (nano) sur notes.md, dans le terminal en plein écran.

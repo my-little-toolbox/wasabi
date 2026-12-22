@@ -30,10 +30,10 @@ const MIN_WIDTH_FOR_INFO: f32 = 420.0;
 pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
     widgets::sunken_view(ui, ui.available_size(), |ui| {
         let full = ui.max_rect();
-        if let Some(session) = view.terminal.filter(|_| view.terminal_maximized) {
+        if let Some(terminals) = view.terminal.as_ref().filter(|_| view.terminal_maximized) {
             let mut child = ui.new_child(UiBuilder::new().id_salt("terminal").max_rect(full));
             child.shrink_clip_rect(full);
-            terminal::show(&mut child, full, session, true, state, actions);
+            terminal::show(&mut child, full, terminals, true, state, actions);
             return;
         }
         if preview_mode::show(ui, full, view, state, actions) {
@@ -50,13 +50,13 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
             info_pane::show(&mut child, view);
         }
 
-        if let Some(session) = view.terminal {
+        if let Some(terminals) = &view.terminal {
             let height = terminal::height(state, files.height());
             let panel = Rect::from_min_max(pos2(files.left(), files.bottom() - height), files.max);
             files.max.y = panel.top();
             let mut child = ui.new_child(UiBuilder::new().id_salt("terminal").max_rect(panel));
             child.shrink_clip_rect(panel);
-            terminal::show(&mut child, panel, session, false, state, actions);
+            terminal::show(&mut child, panel, terminals, false, state, actions);
         }
 
         let mut child = ui.new_child(UiBuilder::new().id_salt("files").max_rect(files));

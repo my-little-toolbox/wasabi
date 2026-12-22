@@ -10,6 +10,7 @@ use crate::fs::entry::display_name;
 use crate::git::branches::Branch;
 use crate::model::action::Action;
 use crate::model::clipboard::{FileClip, OnConflict};
+use crate::model::terminal::TerminalId;
 use tartan::ModalMode;
 
 /// Saisie du nom d'un nouveau dossier.
@@ -74,6 +75,10 @@ pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     } else if let Some((repository, branch)) = &state.confirm_delete_branch {
         if confirm_delete_branch(ctx, repository, branch, actions) {
             state.confirm_delete_branch = None;
+        }
+    } else if let Some((id, program)) = &state.confirm_close_terminal {
+        if confirm_close_terminal(ctx, *id, program, actions) {
+            state.confirm_close_terminal = None;
         }
     } else if let Some(file) = &state.gitignore_prompt {
         if gitignore(ctx, file, actions) {
@@ -223,6 +228,26 @@ fn confirm_delete_branch(
             repository: repository.to_path_buf(),
             branch: branch.name.clone(),
         });
+    })
+}
+
+/// Fermer un terminal où tourne encore `program` : il sera arrêté. Entrée
+/// ne suffit pas, un éditeur y perdrait son travail.
+fn confirm_close_terminal(
+    ctx: &Context,
+    id: TerminalId,
+    program: &str,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let title = "Fermer le terminal";
+    let response = modal::show(ctx, modal::CLOSE_TERMINAL, title, 360.0, |ui| {
+        ui.label(format!("« {program} » tourne encore dans ce terminal."));
+        ui.add_space(4.0);
+        ui.label("Le fermer arrête ce programme : ce qui n'est pas enregistré sera perdu.");
+        buttons(ui, "Fermer")
+    });
+    conclude(&response, false, || {
+        actions.push(Action::CloseTerminal(id));
     })
 }
 

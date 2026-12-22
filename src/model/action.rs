@@ -13,7 +13,7 @@ use super::properties::Change;
 use super::settings::{DetailsColumn, IconSize, SortColumn, ThemeChoice, ViewMode};
 use super::symfony::Daemon;
 use super::task::TaskId;
-use super::terminal::TerminalCommand;
+use super::terminal::{TerminalCommand, TerminalId};
 use super::yarn::YarnRequest;
 use crate::git::branches::Branch;
 
@@ -194,14 +194,29 @@ pub enum Action {
     /// Le terminal prend toute la zone de droite, ou y reprend sa place sous
     /// la liste des fichiers. Il s'affiche (et démarre) au besoin.
     ToggleTerminalMaximized,
+    /// Lance un terminal de plus, dans le dossier affiché ; il devient actif.
+    NewTerminal,
+    /// Le terminal `id` devient actif (son onglet est choisi) ; l'explorateur
+    /// va dans son dossier.
+    SelectTerminal(TerminalId),
+    /// Terminal suivant (positif) ou précédent, en boucle.
+    CycleTerminal(isize),
+    /// Fermer un terminal (`None` : l'actif), après confirmation si un
+    /// programme y tourne.
+    AskCloseTerminal(Option<TerminalId>),
+    /// Ferme le terminal `id` : son shell s'arrête, avec ce qui y tourne.
+    CloseTerminal(TerminalId),
+    /// Pour le terminal actif.
     Terminal(TerminalCommand),
-    /// Lance `make <target>` dans le terminal (affiché, lancé au besoin),
+    /// Lance `make <target>` dans le terminal actif, ou un nouveau s'il est
+    /// occupé (affiché, lancé au besoin),
     /// pour le Makefile de `folder`.
     RunMake {
         folder: PathBuf,
         target: String,
     },
-    /// Lance `cargo run` dans le terminal (affiché, lancé au besoin), pour
+    /// Lance `cargo run` dans le terminal actif, ou un nouveau s'il est
+    /// occupé (affiché, lancé au besoin), pour
     /// le projet Rust de `folder`.
     CargoRun {
         folder: PathBuf,

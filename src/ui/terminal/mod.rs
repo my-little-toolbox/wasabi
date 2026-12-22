@@ -1,7 +1,8 @@
-//! Panneau du terminal, sous la liste des fichiers ou, en plein écran, sur
-//! toute la zone de droite : barre de titre (à tirer pour changer la
-//! hauteur, double-clic pour le plein écran), grille de caractères, souris
-//! et clavier. Un programme qui demande la souris (htop, mc, tmux) la reçoit
+//! Panneau des terminaux, sous la liste des fichiers ou, en plein écran, sur
+//! toute la zone de droite : barre de titre avec un onglet par terminal et
+//! « + » pour en ouvrir un autre (à tirer pour changer la hauteur,
+//! double-clic pour le plein écran), grille de caractères du terminal
+//! actif, souris et clavier. Un programme qui demande la souris (htop, mc, tmux) la reçoit
 //! (`mouse.rs`) ; Maj maintenue garde alors la sélection du terminal.
 //!
 //! Comme le reste de l'interface, le panneau ne fait que lire la grille ;
@@ -18,7 +19,7 @@ use eframe::egui::{
 
 use super::{UiState, drag_drop};
 use crate::model::action::Action;
-use crate::model::terminal::{CellPoint, GridSize, TerminalCommand};
+use crate::model::terminal::{CellPoint, GridSize, TerminalCommand, TerminalId};
 use crate::terminal::Session;
 use crate::theme::{Skin, chrome};
 use crate::ui::shortcut::Shortcut;
@@ -29,6 +30,27 @@ const MIN_HEIGHT: f32 = 80.0;
 const HEADER: f32 = 20.0;
 const FONT_SIZE: f32 = 13.0;
 const PADDING: f32 = 4.0;
+/// Largeur d'un onglet au plus ; ils rétrécissent s'ils sont nombreux.
+const TAB_MAX_WIDTH: f32 = 180.0;
+const TAB_MIN_WIDTH: f32 = 48.0;
+
+/// Les terminaux lancés, tels que l'interface les lit.
+pub struct Terminals<'a> {
+    pub tabs: Vec<TerminalTab<'a>>,
+    /// Place du terminal actif (le seul affiché) dans `tabs`.
+    pub active: usize,
+}
+
+pub struct TerminalTab<'a> {
+    pub id: TerminalId,
+    pub session: &'a Session,
+}
+
+impl<'a> Terminals<'a> {
+    pub fn session(&self) -> &'a Session {
+        self.tabs[self.active].session
+    }
+}
 
 /// Hauteur du panneau, bornée par la place disponible.
 pub fn height(state: &UiState, available: f32) -> f32 {
@@ -44,14 +66,15 @@ pub fn height(state: &UiState, available: f32) -> f32 {
 pub fn show(
     ui: &mut Ui,
     rect: Rect,
-    session: &Session,
+    terminals: &Terminals<'_>,
     maximized: bool,
     state: &mut UiState,
     actions: &mut Vec<Action>,
 ) {
     let header = Rect::from_min_size(rect.min, vec2(rect.width(), HEADER));
     let body = Rect::from_min_max(pos2(rect.left(), header.bottom()), rect.max);
-    header_bar(ui, header, rect, session, maximized, state, actions);
+    header_bar(ui, header, rect, terminals, maximized, state, actions);
+    let session = terminals.session();
 
     let font = FontId::monospace(FONT_SIZE);
     let (cell_width, cell_height) =
@@ -173,7 +196,7 @@ fn header_bar(
     ui: &mut Ui,
     header: Rect,
     panel: Rect,
-    session: &Session,
+    terminals: &Terminals<'_>,
     maximized: bool,
     state: &mut UiState,
     actions: &mut Vec<Action>,
@@ -200,21 +223,11 @@ fn header_bar(
         actions.push(Action::ToggleTerminalMaximized);
     }
 
-    let title = match session.title() {
-        Some(title) if !title.is_empty() => format!("Terminal — {title}"),
-        _ => "Terminal".to_owned(),
-    };
     let button = vec2(HEADER, HEADER);
     let close = Rect::from_min_size(header.right_top() - vec2(HEADER, 0.0), button);
     let maximize = close.translate(vec2(-HEADER, 0.0));
-    let text = Rect::from_min_max(header.min + vec2(6.0, 0.0), maximize.left_bottom());
-    ui.painter().with_clip_rect(text).text(
-        text.left_center(),
-        Align2::LEFT_CENTER,
-        title,
-        skin.font.clone(),
-        skin.text,
-    );
+    let strip = Rect::from_min_max(header.min + vec2(2.0, 0.0), maximize.left_bottom());
+    tabs(ui, strip, terminals, actions);
 
     let hint = if maximized {
         "Remettre le terminal sous les fichiers"
@@ -238,6 +251,79 @@ fn header_bar(
         close.center(),
         Align2::CENTER_CENTER,
         "✕",
+        skin.font.clone(),
+        skin.text,
+    );
+}
+
+/// Un onglet par terminal (titre donné par le shell, ou « Terminal n »),
+/// l'actif enfoncé, puis « + ». Clic : terminal actif ; clic du milieu ou
+/// ✕ de l'onglet : le fermer. Les onglets rétrécissent jusqu'à
+/// `TAB_MIN_WIDTH` ; au-delà, les derniers ne se voient plus (Ctrl+Pg.
+/// suiv. y mène toujours).
+fn tabs(ui: &mut Ui, strip: Rect, terminals: &Terminals<'_>, actions: &mut Vec<Action>) {
+    let skin = Skin::of(ui.ctx());
+    let room = (strip.width() - HEADER).max(0.0);
+    let count = terminals.tabs.len() as f32;
+    let width = (room / count).clamp(TAB_MIN_WIDTH, TAB_MAX_WIDTH).floor();
+    let mut left = strip.left();
+    for (index, tab) in terminals.tabs.iter().enumerate() {
+        let rect = Rect::from_min_size(pos2(left, strip.top()), vec2(width, HEADER));
+        if rect.right() > strip.left() + room {
+            break;
+        }
+        left = rect.right();
+        let title = match tab.session.title() {
+            Some(title) if !title.trim().is_empty() => title.to_owned(),
+            _ => format!("Terminal {}", index + 1),
+        };
+        let active = index == terminals.active;
+        let response = ui
+            .interact(rect, Id::unique(("terminal-tab", tab.id.0)), Sense::click())
+            .hint(&title);
+        let pressed = active || response.is_pointer_button_down_on();
+        let offset = chrome::flat_button(
+            ui,
+            rect.shrink2(vec2(0.0, 1.0)),
+            response.hovered(),
+            pressed,
+        );
+
+        let close = Rect::from_min_size(rect.right_top() - vec2(HEADER, 0.0), vec2(HEADER, HEADER));
+        let text = Rect::from_min_max(rect.min + vec2(6.0, 0.0), close.left_bottom());
+        let color = if active { skin.text } else { skin.weak_text };
+        ui.painter().with_clip_rect(text).text(
+            text.left_center() + offset,
+            Align2::LEFT_CENTER,
+            title,
+            skin.font.clone(),
+            color,
+        );
+        let salt = format!("terminal-tab-close-{}", tab.id.0);
+        let closed = header_button(ui, close, &salt, "Fermer ce terminal (Ctrl+Maj+W)");
+        ui.painter().text(
+            close.center() + offset,
+            Align2::CENTER_CENTER,
+            "✕",
+            skin.font.clone(),
+            color,
+        );
+        if closed || response.middle_clicked() {
+            actions.push(Action::AskCloseTerminal(Some(tab.id)));
+        } else if response.clicked() && !active {
+            actions.push(Action::SelectTerminal(tab.id));
+        }
+    }
+
+    let new = Rect::from_min_size(pos2(left, strip.top()), vec2(HEADER, HEADER));
+    let hint = format!("Nouveau terminal ({})", Shortcut::NewTerminal.label());
+    if header_button(ui, new, "terminal-new", &hint) {
+        actions.push(Action::NewTerminal);
+    }
+    ui.painter().text(
+        new.center(),
+        Align2::CENTER_CENTER,
+        "+",
         skin.font.clone(),
         skin.text,
     );
@@ -466,6 +552,15 @@ fn keyboard(
                     actions.push(Action::ToggleTerminal);
                 } else if modifiers.matches_exact(ctrl_shift) && key == Key::T {
                     actions.push(Action::ToggleTerminalMaximized);
+                } else if modifiers.matches_exact(ctrl_shift) && key == Key::Enter {
+                    actions.push(Action::NewTerminal);
+                } else if modifiers.matches_exact(ctrl_shift) && key == Key::W {
+                    actions.push(Action::AskCloseTerminal(None));
+                } else if modifiers.matches_exact(Modifiers::CTRL)
+                    && matches!(key, Key::PageUp | Key::PageDown)
+                {
+                    let step = if key == Key::PageDown { 1 } else { -1 };
+                    actions.push(Action::CycleTerminal(step));
                 } else if modifiers.matches_exact(ctrl_shift) && key == Key::C {
                     if let Some(text) = selection_text() {
                         ui.ctx().copy_text(text);

@@ -28,7 +28,9 @@ déplie la liste des cibles, dans l'ordre du fichier :
 
 Choisir une cible affiche le terminal (lancé au besoin) et y tape
 `make <cible>` puis Entrée, dès que le shell attend une commande sur une ligne
-vide. Si le shell n'est pas dans le dossier du Makefile, la commande devient
+vide. Si le terminal actif est occupé, un
+[nouveau terminal](08-terminal.md#commandes-lancées-par-wasabi) s'ouvre pour
+elle. Si le shell n'est pas dans le dossier du Makefile, la commande devient
 `make -C '<dossier>' <cible>`. Le dossier est relu à la fin.
 
 ![Cible « test » lancée dans le terminal](images/makefile-cible.png)
@@ -43,7 +45,8 @@ spéciales (`.PHONY:`) ni celles des fichiers inclus.
 À la racine d'un projet Rust (dossier qui contient un `Cargo.toml`), un
 bouton **Lancer** (icône de lecture et petit crabe) s'ajoute tout au bout de
 la barre d'outils. Un clic affiche le terminal et y tape `cargo run`, aux
-mêmes conditions qu'une cible du Makefile (hors du dossier du projet :
+mêmes conditions qu'une cible du Makefile (un nouveau terminal si l'actif est
+occupé) (hors du dossier du projet :
 `cargo run --manifest-path '<dossier>/Cargo.toml'`). Le programme s'arrête par
 **Ctrl+C** dans le terminal.
 

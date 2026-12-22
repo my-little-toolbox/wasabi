@@ -77,8 +77,9 @@ src/git/       état Git (lecture, fils d'arrière-plan ; écritures à la
                menu des branches (branches.rs), ajout de `.wasabicfg` au
                .gitignore global)
 src/ui/bookmarks/ favoris : barre, menus, fenêtre de l'étoile (Firefox)
-src/terminal/  terminal intégré : shell en pseudo-terminal (alacritty_terminal,
-               son propre fil), dossier partagé avec l'explorateur (sync.rs)
+src/terminal/  terminaux intégrés : shell en pseudo-terminal (alacritty_terminal,
+               son propre fil), dossier partagé avec l'explorateur par le
+               terminal actif (sync.rs) ; onglets dans app/terminal.rs
 src/ui/        une zone de la fenêtre par module
 src/theme/     catalogue des thèmes (clair, sombre, tartan), Skin et Parts
                (composants du thème tartan), chrome, icônes SVG, dossiers
@@ -167,7 +168,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 21/12/2026 : version 0.49.0
+## État au 22/12/2026 : version 0.50.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -462,7 +463,16 @@ propose pas dans « Ouvrir avec ») ; « Nouvelle fenêtre » relance
 22.04 et 26.04, AlmaLinux 9, Fedora et Arch (bibliothèques de secours,
 Chicago 95 embarqué) et par montage FUSE sur l'hôte. Dans Docker,
 `--appimage-extract-and-run` est tué en écrivant sur l'overlay : essayer
-avec `--tmpfs /tmp:exec`.
+avec `--tmpfs /tmp:exec` ; plusieurs terminaux, un onglet chacun dans la
+barre de titre du panneau (« + », *Affichage › Nouveau terminal*,
+Ctrl+Maj+Entrée ; Ctrl+Pg. suiv./préc., Ctrl+Maj+W dans le terminal ;
+boîte `wasabi-modal-close-terminal` si un programme y tourne :
+`Session::is_busy`, `foreground_program`) : `TerminalState` (`Tab`,
+`TerminalId`, `active`), `ui::Terminals` ; seul l'actif suit l'explorateur
+(`DirectorySync::update` avec `None` pour les autres, `follow` au retour,
+qui emmène l'explorateur dans son dossier) ; `run_job` (Makefile, `cargo
+run`, éditeur) va dans l'actif, ou un nouveau terminal s'il est occupé
+(`Tab::is_busy` : programme au premier plan ou `DirectorySync::is_occupied`).
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec

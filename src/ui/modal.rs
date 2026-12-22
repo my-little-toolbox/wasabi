@@ -51,6 +51,10 @@ pub const DELETE_BRANCH: Kind = Kind {
     selector: "wasabi-modal-delete-branch",
     family: "modal-confirm",
 };
+pub const CLOSE_TERMINAL: Kind = Kind {
+    selector: "wasabi-modal-close-terminal",
+    family: "modal-confirm",
+};
 pub const GITIGNORE: Kind = Kind {
     selector: "wasabi-modal-gitignore",
     family: "modal-confirm",

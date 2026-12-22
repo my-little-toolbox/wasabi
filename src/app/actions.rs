@@ -213,6 +213,13 @@ impl ExplorerApp {
 
             Action::ToggleTerminal => self.toggle_terminal(ctx),
             Action::ToggleTerminalMaximized => self.toggle_terminal_maximized(ctx),
+            Action::NewTerminal => {
+                self.new_terminal(ctx);
+            }
+            Action::SelectTerminal(id) => self.select_terminal(id),
+            Action::CycleTerminal(step) => self.cycle_terminal(step),
+            Action::AskCloseTerminal(id) => self.ask_close_terminal(id),
+            Action::CloseTerminal(id) => self.close_terminal(id),
             Action::Terminal(command) => self.terminal_command(command),
             Action::RunMake { folder, target } => self.run_job(Job::Make { folder, target }, ctx),
             Action::CargoRun { folder } => self.run_job(Job::CargoRun { folder }, ctx),
