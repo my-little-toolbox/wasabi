@@ -10,7 +10,6 @@ Tous ces fichiers sont du texte, modifiables à la main **Wasabi fermé**.
 | `$XDG_CONFIG_HOME/wasabi/preferences.conf` | préférences |
 | `$XDG_CONFIG_HOME/wasabi/bookmarks.conf` | favoris |
 | `$XDG_CONFIG_HOME/wasabi/folders.conf` | affichage des dossiers en lecture seule et de la corbeille |
-| `$XDG_DATA_HOME/tartan/<famille>/*.css` (`~/.local/share/tartan`) | thèmes tartan, communs avec Cracotte (voir [Thèmes](12-themes.md#écrire-un-thème)) |
 | `.wasabicfg` dans chaque dossier | affichage de ce dossier |
 | `$XDG_CACHE_HOME/thumbnails/` (`~/.cache/thumbnails`) | miniatures, partagées avec les autres applications |
 
@@ -21,8 +20,9 @@ rétablit les réglages par défaut.
 
 ```ini
 # Préférences de Wasabi
-theme=auto
+palette=chicago-95
 show_hidden=false
+always_shown=.c64, .zshrc
 full_tree=false
 gitignore_declined=false
 hide_bookmarks_bar=false
@@ -35,8 +35,9 @@ integration.yarn=false
 
 | Clé | Valeurs |
 |---|---|
-| `theme` | `auto`, `light`, `dark` ou l'identifiant `famille/variante` d'un thème tartan (`chicago/95`, `cde/classic`) ; l'ancien `chicago95` est lu comme `chicago/95` |
+| `palette` | jeu de couleurs : son nom en minuscules, avec des tirets (`chicago-95`, `dusk-blue`, `the-60s-usa`) ; inconnu, il redevient `chicago-95`. L'ancienne clé `theme` n'est plus lue |
 | `show_hidden` | fichiers cachés affichés |
+| `always_shown` | noms des fichiers et dossiers cachés toujours affichés, séparés par des virgules (vide par défaut) |
 | `full_tree` | arborescence à partir de `/` |
 | `gitignore_declined` | ne plus proposer d'ajouter `.wasabicfg` au `.gitignore` global |
 | `hide_bookmarks_bar` | barre des favoris masquée |

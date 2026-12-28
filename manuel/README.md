@@ -2,13 +2,12 @@
 
 Wasabi est un explorateur de fichiers pour Linux qui reprend la **disposition**
 de celui de Windows 98 : arborescence à gauche, zone d'informations et
-fichiers à droite, barre d'adresse, barre d'outils et barre d'état. Son
-apparence par défaut est sobre ; l'habillage rétro est un thème au choix,
-« Chicago 95 ».
+fichiers à droite, barre d'adresse, barre d'outils et barre d'état. Il
+en a aussi l'allure, avec 43 [jeux de couleurs](12-couleurs.md) au choix.
 
 ![Fenêtre principale de Wasabi](images/fenetre-principale.png)
 
-Ce manuel décrit la version **0.50.0**. Il est aussi intégré au programme :
+Ce manuel décrit la version **0.54.0**. Il est aussi intégré au programme :
 *? › Rubriques d'aide* ou **F1** l'ouvre dans une fenêtre d'aide (voir
 [Aide](02-fenetre-principale.md#aide)).
 
@@ -30,7 +29,7 @@ Ce manuel décrit la version **0.50.0**. Il est aussi intégré au programme :
    Symfony
 10. [Git](10-git.md)
 11. [Préférences](11-preferences.md)
-12. [Thèmes](12-themes.md) — thèmes intégrés, thèmes tartan, écrire son propre thème
+12. [Couleurs](12-couleurs.md) — jeux de couleurs, allure de Windows 98
 13. [Icônes](13-icones.md)
 14. [Raccourcis clavier](14-raccourcis.md)
 15. [Fichiers de configuration](15-fichiers-configuration.md)
@@ -42,5 +41,5 @@ Ce manuel décrit la version **0.50.0**. Il est aussi intégré au programme :
   *Affichage › Préférences…*.
 - Les touches sont écrites comme sur un clavier français : **Ctrl**, **Maj**,
   **Alt**, **Suppr**, **Entrée**, **Échap**.
-- Les captures sont faites avec le thème **clair**, sauf mention contraire,
+- Les captures sont faites avec les couleurs **Chicago 95**, sauf mention contraire,
   dans un dossier personnel de démonstration (`/tmp/wasabi-manuel/alice`).

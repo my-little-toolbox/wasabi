@@ -36,8 +36,8 @@ dialogue doit être comptée dans `UiState::has_dialog`.
 
 ## Réglage persistant
 
-1. Champ dans `model/settings.rs` (`Settings` est `Clone + PartialEq`, plus
-   `Copy` depuis que le thème est un nom).
+1. Champ dans `model/settings.rs` (`Settings` est `Clone + PartialEq`, pas
+   `Copy`).
 2. `fs/preferences.rs` : table de noms, `parse`, `serialize`, test.
 3. L'enregistrement est automatique dès que `Settings` change
    (`app/appearance.rs`).

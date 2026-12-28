@@ -115,7 +115,7 @@ pub fn show(
     grid::paint(ui, body, &layout, &term, focused);
     if targeted {
         let skin = Skin::of(ui.ctx());
-        let stroke = Stroke::new(2.0, skin.accent);
+        let stroke = Stroke::new(2.0, skin.selection);
         let painter = ui.painter();
         painter.rect_stroke(body.shrink(1.0), 0.0, stroke, StrokeKind::Inside);
     }

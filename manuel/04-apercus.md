@@ -19,7 +19,7 @@ d'informations :
 Pour le texte :
 
 - le code est coloré selon l'extension, le nom (`Makefile`…) ou la ligne `#!` ;
-  les couleurs suivent le thème clair ou sombre ;
+  les teintes s'adaptent au fond, clair ou sombre ;
 - le texte courant et le Markdown passent à la ligne, le code est coupé au
   bord ;
 - le texte est reconnu à son contenu : un fichier sans extension convient, un
@@ -106,8 +106,8 @@ priorités, étiquettes, dates et liens, comme dans Cracotte.
   le replie ou le déplie (pour la lecture seulement : le fichier n'est pas
   modifié). Un clic sur un lien l'ouvre : une page web dans le navigateur,
   un fichier ou un autre document avec son application.
-- Les couleurs sont celles du thème choisi, comme dans Cracotte avec le
-  même thème (thèmes tartan, clair, sombre).
+- Les couleurs sont celles de l'[interface](12-couleurs.md), pas celles du
+  thème choisi dans Cracotte.
 - **Wasabi ne modifie jamais un document Cracotte** : pour l'éditer, l'ouvrir
   (double-clic ou **Entrée**) dans Cracotte, application par défaut des
   `.crac` une fois installée.

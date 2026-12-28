@@ -1,7 +1,11 @@
 //! Préférences d'affichage.
 
+use std::ffi::OsStr;
+
+use super::always_shown::AlwaysShown;
 use super::editor::Editor;
 use super::integration::Integrations;
+use super::palette::Palette;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ViewMode {
@@ -142,16 +146,6 @@ impl Default for ColumnWidths {
     }
 }
 
-/// Thème choisi par l'utilisateur.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum ThemeChoice {
-    /// Clair ou sombre, comme le bureau.
-    #[default]
-    Auto,
-    /// Thème intégré (`light`, `dark`) ou thème tartan (`chicago/95`).
-    Named(String),
-}
-
 /// Affichage propre à un dossier : chaque dossier se souvient du sien.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FolderView {
@@ -164,11 +158,14 @@ pub struct FolderView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Settings {
-    pub theme: ThemeChoice,
+    /// Jeu de couleurs de l'interface.
+    pub palette: &'static Palette,
     /// Affichage du dossier courant : enregistré par dossier
     /// (`fs/folder_views.rs`), pas dans les préférences.
     pub view: FolderView,
     pub show_hidden: bool,
+    /// Éléments cachés affichés même sans `show_hidden`.
+    pub always_shown: AlwaysShown,
     /// Arborescence complète (racine `/`) plutôt que le dossier personnel
     /// seul (par défaut).
     pub full_tree: bool,
@@ -185,6 +182,11 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// Un élément caché de ce nom est-il affiché ?
+    pub fn shows_hidden(&self, name: &OsStr) -> bool {
+        self.show_hidden || self.always_shown.contains(name)
+    }
+
     /// Partie enregistrée dans `preferences.conf`.
     pub fn persistent(&self) -> Self {
         Self {

@@ -2,11 +2,13 @@
 //!
 //! Les SVG sont intégrés à l'exécutable puis convertis en image à la taille
 //! exacte d'affichage, en pixels de l'écran : ils restent nets à toutes les
-//! tailles. Chaque couple (icône, taille) n'est calculé qu'une fois.
+//! tailles. Chaque couple (icône, taille) n'est calculé qu'une fois. Les ciels
+//! de la zone d'informations, aux flous longs à calculer, le sont par un fil.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender};
 
 use eframe::egui::{
     Color32, ColorImage, Context, IconData, Image, Painter, Rect, TextureHandle, TextureOptions,
@@ -15,6 +17,7 @@ use eframe::egui::{
 use resvg::{tiny_skia, usvg};
 
 use crate::fs::entry::{FileEntry, FileKind};
+use crate::util::worker;
 
 /// Au-delà, une icône est agrandie au lieu d'être redessinée.
 const MAX_PIXELS: u32 = 1024;
@@ -73,6 +76,7 @@ icons! {
     SortDescending => "sort-descending",
     App => "app",
     InfoBackdrop => "info-backdrop",
+    InfoBackdropNight => "info-backdrop-night",
     Terminal => "terminal",
     Makefile => "makefile",
     Editor => "editor",
@@ -93,6 +97,11 @@ icons! {
 }
 
 impl Icon {
+    /// Trop longue à dessiner pour le fil de l'interface (flous).
+    fn is_slow(self) -> bool {
+        matches!(self, Self::InfoBackdrop | Self::InfoBackdropNight)
+    }
+
     /// Icône d'un élément : celle de sa famille, sauf pour un document
     /// Cracotte (`.crac`), qui a la sienne.
     pub fn for_entry(entry: &FileEntry) -> Self {
@@ -118,16 +127,9 @@ impl Icon {
     }
 }
 
-/// SVG remplaçant ceux de l'application (ciel de nuit des thèmes sombres).
-pub type Overrides = HashMap<Icon, Arc<[u8]>>;
-
 /// Convertit un SVG en image carrée de `side` pixels.
 fn rasterize(icon: Icon, side: u32) -> Option<tiny_skia::Pixmap> {
-    rasterize_svg(icon.svg(), side)
-}
-
-fn rasterize_svg(svg: &[u8], side: u32) -> Option<tiny_skia::Pixmap> {
-    let tree = usvg::Tree::from_data(svg, &usvg::Options::default()).ok()?;
+    let tree = usvg::Tree::from_data(icon.svg(), &usvg::Options::default()).ok()?;
     let mut pixmap = tiny_skia::Pixmap::new(side, side)?;
     let size = tree.size();
     let transform =
@@ -158,26 +160,29 @@ pub fn window_icon() -> IconData {
     }
 }
 
+/// Icône et côté en pixels.
+type Key = (Icon, u32);
+
+/// Fil qui dessine les icônes lentes.
+struct Painting {
+    requests: Sender<Key>,
+    done: Receiver<(Key, Option<TextureHandle>)>,
+    /// La dernière demandée, tant qu'elle n'est pas arrivée.
+    pending: Option<Key>,
+}
+
 /// Cache des textures d'icônes, remplies à la demande.
 #[derive(Default)]
 pub struct Icons {
     window: std::cell::OnceCell<Arc<IconData>>,
-    textures: RefCell<HashMap<(Icon, u32), TextureHandle>>,
-    overrides: Overrides,
+    textures: RefCell<HashMap<Key, TextureHandle>>,
+    painting: RefCell<Option<Painting>>,
 }
 
 impl Icons {
     /// `window_icon`, calculée une seule fois.
     pub fn window_icon(&self) -> Arc<IconData> {
         self.window.get_or_init(|| Arc::new(window_icon())).clone()
-    }
-
-    /// Icônes du thème : remplace les précédentes et vide le cache.
-    pub fn set_overrides(&mut self, overrides: Overrides) {
-        if self.overrides != overrides {
-            self.overrides = overrides;
-            self.textures.get_mut().clear();
-        }
     }
 
     /// Dessine l'icône dans le carré `rect`. `tint` multiplie ses couleurs.
@@ -211,21 +216,56 @@ impl Icons {
         if let Some(texture) = self.textures.borrow().get(&(icon, side)) {
             return Some(texture.id());
         }
-        let pixmap = match self.overrides.get(&icon) {
-            Some(svg) => rasterize_svg(svg, side)?,
-            None => rasterize(icon, side)?,
+        let texture = if icon.is_slow() {
+            self.painted((icon, side), ctx)?
+        } else {
+            load(ctx, (icon, side))?
         };
-        let image =
-            ColorImage::from_rgba_premultiplied([side as usize, side as usize], pixmap.data());
-        let texture = ctx.load_texture(
-            format!("icon-{icon:?}-{side}"),
-            image,
-            TextureOptions::LINEAR,
-        );
         let id = texture.id();
         self.textures.borrow_mut().insert((icon, side), texture);
         Some(id)
     }
+
+    /// Icône lente : demandée au fil, rendue une fois prête (il redemande
+    /// alors un affichage).
+    fn painted(&self, key: Key, ctx: &Context) -> Option<TextureHandle> {
+        let mut painting = self.painting.borrow_mut();
+        let painting = painting.get_or_insert_with(|| {
+            let (requests, done) = worker::latest(ctx, || None, {
+                let ctx = ctx.clone();
+                move |&key: &Key| load(&ctx, key)
+            });
+            Painting {
+                requests,
+                done,
+                pending: None,
+            }
+        });
+        let mut ready = None;
+        for (done, texture) in painting.done.try_iter() {
+            if done == key {
+                ready = texture;
+            } else if let Some(texture) = texture {
+                self.textures.borrow_mut().insert(done, texture);
+            }
+        }
+        if ready.is_none() && painting.pending != Some(key) {
+            painting.pending = Some(key);
+            let _ = painting.requests.send(key);
+        }
+        ready
+    }
+}
+
+/// Dessine l'icône et l'envoie à la carte graphique.
+fn load(ctx: &Context, (icon, side): Key) -> Option<TextureHandle> {
+    let pixmap = rasterize(icon, side)?;
+    let image = ColorImage::from_rgba_premultiplied([side as usize, side as usize], pixmap.data());
+    Some(ctx.load_texture(
+        format!("icon-{icon:?}-{side}"),
+        image,
+        TextureOptions::LINEAR,
+    ))
 }
 
 #[cfg(test)]
@@ -243,6 +283,19 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn slow_icons_do_not_block() {
+        let (icons, ctx) = (Icons::default(), Context::default());
+        let sky = || icons.texture(&ctx, Icon::InfoBackdropNight, 32);
+        assert!(sky().is_none(), "dessinée par le fil de l'interface");
+        assert!(icons.texture(&ctx, Icon::Folder, 32).is_some());
+        let ready = (0..500).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            sky().is_some()
+        });
+        assert!(ready);
     }
 
     /// Planche de contrôle : `PLANCHE=/tmp/p.png cargo test planche -- --ignored`.

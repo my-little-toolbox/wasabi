@@ -1,6 +1,6 @@
 # 13. Icônes
 
-[← Sommaire](README.md) · [← Précédent](12-themes.md) · [Suivant →](14-raccourcis.md)
+[← Sommaire](README.md) · [← Précédent](12-couleurs.md) · [Suivant →](14-raccourcis.md)
 
 Toutes les icônes de Wasabi sont des dessins **originaux** en SVG, dans
 `assets/icons/` du dépôt. Elles sont intégrées au programme et converties à la
@@ -35,7 +35,7 @@ Dans l'ordre de la planche ci-dessus (cinq par ligne) :
 | `tree-expand`, `tree-collapse` | ouvrir, fermer une branche |
 | `sort-ascending`, `sort-descending` | sens du tri |
 | `app` | icône de l'application |
-| `info-backdrop` | ciel de la zone d'informations |
+| `info-backdrop`, `info-backdrop-night` | ciel de la zone d'informations, de jour et de nuit (couleurs sombres) |
 | `terminal` | Terminal |
 | `makefile` | Makefile |
 | `editor` | Éditeur |
@@ -53,8 +53,7 @@ Dans l'ordre de la planche ci-dessus (cinq par ligne) :
 Le moteur de rendu ne gère pas le texte : convertir les textes en tracés.
 Les dossiers illustrés superposent `folder-back.svg`, les images, puis
 `folder-front-one.svg` ou `folder-front-many.svg`, dans le même repère de
-96 × 96. Les thèmes sombres ont leur propre ciel de la zone d'informations
-(`info-backdrop`, ciel de nuit) ; un thème ne remplace pas les icônes.
+96 × 96.
 
 ## Icônes des applications
 

@@ -47,13 +47,16 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
   les caractères absents de la police d'egui (japonais, arabe…) viennent des
   polices du système, il faut en avoir une qui les couvre
   (`fonts-noto-cjk`…). Emoji monochromes.
-- Thèmes : ni police ni taille de texte réglables ; relus à la demande.
+- Une seule allure ; ni la police ni la taille du texte ne se règlent, et on
+  ne peut pas ajouter ses propres couleurs. Celles du bureau (clair ou
+  sombre) ne sont pas suivies.
 
 ## Aide
 
 - Pas d'impression ni de copie d'une page ; les mots trouvés par la
   recherche ne sont pas surlignés dans la page.
-- Captures faites avec le thème clair, quel que soit le thème choisi.
+- Captures faites avec les couleurs « Chicago 95 », quelles que soient celles
+  choisies.
 - Seul le Markdown utilisé par le manuel est rendu (titres, listes,
   tableaux, code, citations, images, liens) ; un lien vers un fichier du
   dépôt hors du manuel s'affiche comme du texte.

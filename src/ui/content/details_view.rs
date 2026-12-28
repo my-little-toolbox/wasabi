@@ -1,6 +1,6 @@
 //! Vue « Détails » : colonnes triables.
 
-use eframe::egui::{Align2, Color32, CursorIcon, Pos2, Rect, Sense, Ui, pos2, vec2};
+use eframe::egui::{Align2, CursorIcon, Pos2, Rect, Sense, Ui, pos2, vec2};
 
 use super::gestures::{self, Item};
 use super::vertical_scroll;
@@ -134,7 +134,7 @@ fn header(
                  fichiers non suivis compris",
             );
         }
-        chrome::header_cell(ui, cell, &response);
+        chrome::button_bevel(ui, &response);
 
         widgets::elided_text(
             ui,
@@ -257,10 +257,7 @@ fn rows(
                     grab,
                     origin,
                 };
-                let (response, selected) = gestures::place(ui, view, state, item, actions);
-                if response.hovered() && !selected && !state.mouse_gesture() {
-                    chrome::hover(ui, rect);
-                }
+                let (_, selected) = gestures::place(ui, view, state, item, actions);
                 let changed = lines
                     .as_deref()
                     .zip(entry.path.file_name())
@@ -290,15 +287,6 @@ fn row(ui: &Ui, view: &View<'_>, entry: &FileEntry, rect: Rect, cells: &Cells<'_
     let selected = cells.selected;
     let skin = Skin::of(ui.ctx());
     let painter = ui.painter();
-    // Thèmes d'egui : toute la ligne est surlignée. « Chicago 95 » : le nom.
-    if selected && !skin.beveled {
-        chrome::selection(ui, painter, rect);
-    }
-    let text_color = if selected && !skin.beveled {
-        skin.selection_text
-    } else {
-        skin.text
-    };
     let icon_rect = Rect::from_min_size(rect.min + vec2(4.0, 1.0), vec2(16.0, 16.0));
     let tint = skin.item_tint(false, entry.hidden);
     widgets::entry_picture(ui, view, entry, icon_rect, tint);
@@ -325,9 +313,7 @@ fn row(ui: &Ui, view: &View<'_>, entry: &FileEntry, rect: Rect, cells: &Cells<'_
             None => {
                 if let Some(lines) = cells.changed {
                     let cell = Rect::from_x_y_ranges(x..=x + column_width, rect.y_range());
-                    // Sur la sélection d'egui, les couleurs seraient illisibles.
-                    let plain = (selected && !skin.beveled).then_some(text_color);
-                    line_counts(ui, cell, lines, plain);
+                    line_counts(ui, cell, lines);
                 }
                 x += column_width;
                 continue;
@@ -338,8 +324,9 @@ fn row(ui: &Ui, view: &View<'_>, entry: &FileEntry, rect: Rect, cells: &Cells<'_
             SortColumn::Name => {
                 let start = name_start;
                 let available = x + column_width - start - 6.0;
-                let mut color = text_color;
-                if selected && skin.beveled {
+                let mut color = skin.field_text;
+                // Seul le nom est surligné.
+                if selected {
                     let text_width = widgets::text_width(ui, &text).min(available);
                     let highlight = widgets::label_highlight(start, rect, text_width);
                     color = widgets::selection_colors(ui, highlight, true);
@@ -352,19 +339,25 @@ fn row(ui: &Ui, view: &View<'_>, entry: &FileEntry, rect: Rect, cells: &Cells<'_
                     Align2::RIGHT_CENTER,
                     text,
                     skin.font.clone(),
-                    text_color,
+                    skin.field_text,
                 );
             }
-            _ => widgets::elided_text(ui, pos2(x + 6.0, y), column_width - 12.0, &text, text_color),
+            _ => widgets::elided_text(
+                ui,
+                pos2(x + 6.0, y),
+                column_width - 12.0,
+                &text,
+                skin.field_text,
+            ),
         }
         x += column_width;
     }
 }
 
 /// « +12 −3 », aligné à droite ; « binaire » si rien n'a pu être compté.
-fn line_counts(ui: &Ui, cell: Rect, lines: Lines, plain: Option<Color32>) {
+fn line_counts(ui: &Ui, cell: Rect, lines: Lines) {
     let skin = Skin::of(ui.ctx());
-    let colors = skin.status_colors();
+    let colors = skin.status_colors(skin.field);
     let mut parts = Vec::new();
     if lines.removed > 0 {
         parts.push((format!("−{}", lines.removed), colors.bad));
@@ -373,7 +366,7 @@ fn line_counts(ui: &Ui, cell: Rect, lines: Lines, plain: Option<Color32>) {
         parts.push((format!("+{}", lines.added), colors.good));
     }
     if parts.is_empty() {
-        parts.push(("binaire".to_owned(), skin.weak_text));
+        parts.push(("binaire".to_owned(), skin.weak_field_text));
     }
     // De droite à gauche.
     let mut right = cell.right() - 8.0;
@@ -383,7 +376,7 @@ fn line_counts(ui: &Ui, cell: Rect, lines: Lines, plain: Option<Color32>) {
             Align2::RIGHT_CENTER,
             text,
             skin.font.clone(),
-            plain.unwrap_or(color),
+            color,
         );
         right = drawn.left() - 6.0;
         if right < cell.left() {

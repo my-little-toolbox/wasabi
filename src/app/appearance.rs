@@ -1,53 +1,20 @@
-//! Thème à l'écran et enregistrement des préférences (générales et par
+//! Jeu de couleurs à l'écran et enregistrement des préférences (générales et par
 //! dossier).
 
 use eframe::egui;
 
 use super::ExplorerApp;
 use crate::fs::preferences;
-use crate::model::settings::ThemeChoice;
 use crate::theme;
-use crate::theme::catalog::{self, Catalog};
 
 impl ExplorerApp {
-    /// Applique le thème voulu s'il diffère de celui à l'écran (choix de
-    /// l'utilisateur, ou changement du thème du bureau en mode automatique).
+    /// Applique le jeu de couleurs choisi, s'il n'est pas déjà à l'écran.
     pub(super) fn sync_appearance(&mut self, ctx: &egui::Context) {
-        let automatic = if self.color_scheme.is_dark() {
-            catalog::DARK
-        } else {
-            catalog::LIGHT
-        };
-        // Un thème disparu de la configuration : comme « Automatique ».
-        let wanted = match &self.settings.theme {
-            ThemeChoice::Named(id) => self.themes.get(id),
-            ThemeChoice::Auto => None,
-        }
-        .or_else(|| self.themes.get(automatic))
-        .expect("thème livré");
-
-        if self.applied_theme.as_deref() == Some(wanted.id.as_str()) {
-            return;
-        }
-        theme::apply(ctx, wanted);
-        self.icons.set_overrides(wanted.icons.clone());
-        if !wanted.problems.is_empty() {
-            self.ui_state.report(format!(
-                "Certaines lignes du thème « {} » ont été ignorées :\n• {}",
-                wanted.label,
-                wanted.problems.join("\n• ")
-            ));
-        }
-        self.applied_theme = Some(wanted.id.clone());
-        ctx.request_repaint();
-    }
-
-    /// Relit les thèmes tartan, et réapplique le thème courant.
-    pub(super) fn reload_themes(&mut self) {
-        self.themes = Catalog::load();
-        self.applied_theme = None;
-        if !self.themes.problems.is_empty() {
-            self.ui_state.report(self.themes.problems.join("\n"));
+        let wanted = self.settings.palette;
+        if self.applied_palette != Some(wanted) {
+            theme::apply(ctx, wanted);
+            self.applied_palette = Some(wanted);
+            ctx.request_repaint();
         }
     }
 

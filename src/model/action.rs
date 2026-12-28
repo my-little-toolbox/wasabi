@@ -9,8 +9,9 @@ use std::path::PathBuf;
 use super::bookmarks::ItemId;
 use super::clipboard::{FileClip, OnConflict};
 use super::integration::Integration;
+use super::palette::Palette;
 use super::properties::Change;
-use super::settings::{DetailsColumn, IconSize, SortColumn, ThemeChoice, ViewMode};
+use super::settings::{DetailsColumn, IconSize, SortColumn, ViewMode};
 use super::symfony::Daemon;
 use super::task::TaskId;
 use super::terminal::{TerminalCommand, TerminalId};
@@ -150,11 +151,12 @@ pub enum Action {
     /// Largeur d'une colonne de la vue « Détails », choisie à la souris.
     SetColumnWidth(DetailsColumn, u16),
     ToggleHidden,
+    /// Éléments cachés à toujours afficher, séparés par des virgules.
+    SetAlwaysShown(String),
     /// Arborescence complète, ou à partir du dossier personnel.
     ToggleFullTree,
-    SetTheme(ThemeChoice),
-    /// Relit les thèmes de `~/.config/wasabi/themes`.
-    ReloadThemes,
+    /// Jeu de couleurs de l'interface.
+    SetPalette(&'static Palette),
     /// Ajoute `.wasabicfg` à ce `.gitignore` global.
     AddToGitignore(PathBuf),
     /// `true` : ne plus proposer d'ajouter `.wasabicfg` au `.gitignore`

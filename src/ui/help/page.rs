@@ -1,5 +1,5 @@
-//! Page du manuel : blocs Markdown dessinés avec egui, aux couleurs du
-//! thème, sur le fond des listes. Les captures tiennent dans la largeur de
+//! Page du manuel : blocs Markdown dessinés avec egui, aux couleurs de
+//! l'interface, sur le fond des listes. Les captures tiennent dans la largeur de
 //! la page ; un clic les montre en taille réelle, un autre les réduit.
 
 use std::collections::HashSet;
@@ -50,7 +50,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, help: &mut HelpState, clicked: &mut Op
                     .inner_margin(Margin::same(MARGIN))
                     .show(ui, |ui| {
                         ui.set_width(width);
-                        // Un thème qui fixe la couleur du texte (Chicago 95)
+                        // La couleur imposée du texte
                         // effacerait celle des liens : les états des widgets
                         // portent déjà la couleur du texte.
                         ui.visuals_mut().override_text_color = None;
@@ -150,7 +150,7 @@ impl Renderer<'_> {
                             eframe::egui::Align2::RIGHT_TOP,
                             marker,
                             skin.font,
-                            skin.text,
+                            skin.field_text,
                         );
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 2.0;
@@ -178,7 +178,7 @@ impl Renderer<'_> {
                     .show(ui, |ui| self.blocks(ui, blocks))
                     .response;
                 let rect = response.rect;
-                let stroke = Stroke::new(3.0, Skin::of(ui.ctx()).accent);
+                let stroke = Stroke::new(3.0, Skin::of(ui.ctx()).selection);
                 ui.painter()
                     .vline(rect.left() + 2.0, rect.y_range(), stroke);
             }
@@ -274,7 +274,7 @@ impl Renderer<'_> {
                         eframe::egui::Align2::CENTER_CENTER,
                         alt,
                         Skin::of(ui.ctx()).font,
-                        Skin::of(ui.ctx()).weak_text,
+                        Skin::of(ui.ctx()).weak_field_text,
                     );
                 }
             }

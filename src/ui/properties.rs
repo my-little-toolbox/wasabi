@@ -20,7 +20,7 @@ use super::{UiState, View, widgets};
 use crate::fs::entry::display_name;
 use crate::model::action::Action;
 use crate::model::properties::{Access, Account, Change, Mode, Properties, Sheet, Who};
-use crate::theme::{Skin, chrome};
+use crate::theme::{Skin, chrome, metrics};
 use crate::util::format;
 
 /// État de la fenêtre ouverte.
@@ -115,7 +115,7 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
             ui.ctx().send_viewport_cmd(ViewportCommand::Focus);
         }
         let skin = Skin::of(ui.ctx());
-        let margin = if skin.beveled { 7 } else { 12 };
+        let margin = metrics::SHEET_MARGIN;
         let changed = match (loaded, &window.draft) {
             (Some((sheet, properties)), Some(draft)) => {
                 !sheet.busy && draft.change(properties).is_some()
@@ -148,9 +148,12 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
                     .inner_margin(Margin::same(margin)),
             )
             .show(ui, |ui| {
-                chrome::tabs(ui, "properties_tabs", &TABS, &mut window.tab, |ui, tab| {
-                    chrome::dialog_controls(ui);
-                    match (sheet.map(|s| &s.result), &mut window.draft) {
+                chrome::tabs(
+                    ui,
+                    "properties_tabs",
+                    &TABS,
+                    &mut window.tab,
+                    |ui, tab| match (sheet.map(|s| &s.result), &mut window.draft) {
                         (Some(Ok(properties)), Some(draft)) => match tab {
                             0 => general(ui, view, properties),
                             _ => rights(ui, properties, draft),
@@ -161,8 +164,8 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
                         _ => {
                             ui.label("Lecture…");
                         }
-                    }
-                });
+                    },
+                );
             });
         if ui.input(|i| i.key_pressed(Key::F1)) {
             actions.push(Action::ShowHelp(Some(
@@ -292,8 +295,9 @@ fn rights(ui: &mut Ui, properties: &Properties, draft: &mut Draft) {
                 ui.label(who.label());
                 for access in Access::ALL {
                     let mut allowed = draft.mode.allows(who, access);
-                    let response =
-                        ui.add_enabled(enabled, |ui: &mut Ui| ui.checkbox(&mut allowed, ""));
+                    let response = ui.add_enabled(enabled, |ui: &mut Ui| {
+                        chrome::check_box(ui, &mut allowed, "")
+                    });
                     if response.changed() {
                         draft.mode.set(who, access, allowed);
                     }

@@ -326,7 +326,7 @@ fn row(ui: &mut Ui, view: &View<'_>, panel: &mut Panel, folder: &Folder, depth: 
             Id::unique(("bookmark_toggle", folder.id)),
             Sense::CLICK,
         );
-        chrome::tree_toggle(ui, view.icons, toggle, expanded, &response);
+        chrome::tree_toggle(ui, view.icons, toggle, expanded);
         toggled = response.clicked();
     }
 

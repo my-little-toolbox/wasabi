@@ -22,7 +22,7 @@ use crate::help::search::Hit;
 use crate::help::{self, HOME};
 use crate::model::action::Action;
 use crate::theme::icons::Icon;
-use crate::theme::{Skin, chrome};
+use crate::theme::{Skin, chrome, metrics};
 use crate::ui::widgets::Hint;
 
 /// Page affichée et titre visé.
@@ -182,10 +182,9 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
 
 fn contents(ui: &mut Ui, view: &View<'_>, help: &mut HelpState, actions: &mut Vec<Action>) {
     let skin = Skin::of(ui.ctx());
-    let lines = !skin.beveled;
     let bar = Frame::new()
         .fill(skin.panel)
-        .inner_margin(Margin::symmetric(4, 2));
+        .inner_margin(metrics::BAR_MARGIN);
     let body = Frame::new().fill(skin.panel).inner_margin(Margin::same(4));
 
     // Alt+← et Alt+→, comme dans la fenêtre principale.
@@ -204,7 +203,7 @@ fn contents(ui: &mut Ui, view: &View<'_>, help: &mut HelpState, actions: &mut Ve
 
     Panel::top("help_toolbar")
         .frame(bar)
-        .show_separator_line(lines)
+        .show_separator_line(false)
         .show(ui, |ui| toolbar(ui, view, help));
 
     let mut clicked = None;
@@ -214,7 +213,7 @@ fn contents(ui: &mut Ui, view: &View<'_>, help: &mut HelpState, actions: &mut Ve
             .default_size(260.0)
             .size_range(160.0..=(ui.available_width() * 0.6).max(160.0))
             .frame(body)
-            .show_separator_line(lines)
+            .show_separator_line(false)
             .show(ui, |ui| navigation::show(ui, view, help, &mut clicked));
     }
     CentralPanel::default()
@@ -226,7 +225,7 @@ fn contents(ui: &mut Ui, view: &View<'_>, help: &mut HelpState, actions: &mut Ve
 }
 
 fn toolbar(ui: &mut Ui, view: &View<'_>, help: &mut HelpState) {
-    chrome::bar_separator(ui);
+    chrome::separator(ui);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 1.0;
         let label = if help.navigation_hidden {
@@ -263,7 +262,7 @@ fn toolbar(ui: &mut Ui, view: &View<'_>, help: &mut HelpState) {
             help.go(Location::page(HOME));
         }
     });
-    chrome::bar_separator(ui);
+    chrome::separator(ui);
 }
 
 #[cfg(test)]

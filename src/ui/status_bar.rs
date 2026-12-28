@@ -68,7 +68,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
     ];
     let skin_text = Skin::of(ui.ctx()).text;
     for (cell, text) in cells {
-        chrome::status_cell(ui, cell);
+        chrome::thin_frame(ui, cell);
         widgets::elided_text(
             ui,
             cell.left_center() + vec2(5.0, 0.0),

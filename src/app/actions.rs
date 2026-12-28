@@ -12,6 +12,7 @@ use crate::fs::entry::{FileEntry, FileKind};
 use crate::fs::tree::TreeNode;
 use crate::fs::{opener, path, trash_bin};
 use crate::model::action::Action;
+use crate::model::always_shown::AlwaysShown;
 use crate::model::clipboard::{ClipMode, OnConflict};
 use crate::model::editor::Editor;
 use crate::model::settings::{FolderView, Settings, ViewMode};
@@ -196,9 +197,12 @@ impl ExplorerApp {
                 self.directory.apply(&self.settings);
                 self.ui_state.scroll_tree_to_current = true;
             }
+            Action::SetAlwaysShown(names) => {
+                self.settings.always_shown = AlwaysShown::parse(&names);
+                self.directory.apply(&self.settings);
+            }
 
-            Action::SetTheme(theme) => self.settings.theme = theme,
-            Action::ReloadThemes => self.reload_themes(),
+            Action::SetPalette(palette) => self.settings.palette = palette,
             Action::AddToGitignore(file) => self.add_to_gitignore(&file),
             Action::SetGitignoreDeclined(declined) => self.settings.gitignore_declined = declined,
             Action::SetEditorCommand(command) => {

@@ -20,7 +20,6 @@ pub mod properties;
 pub mod reader;
 pub mod removal;
 pub mod rename;
-pub mod themes;
 pub mod trash_bin;
 pub mod tree;
 pub mod uri;

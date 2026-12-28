@@ -1,7 +1,6 @@
 //! Document de Cracotte affiché par le rendu de Cracotte
 //! (`cracotte::render::show`), en lecture seule : zone d'information et mode
-//! « aperçu ». Couleurs du thème tartan courant (composants `cracotte-*`),
-//! sinon celles d'egui, comme dans Cracotte.
+//! « aperçu ». Couleurs de l'interface.
 
 use std::path::{Path, PathBuf};
 
@@ -11,12 +10,11 @@ use eframe::egui::{Margin, Ui};
 
 use crate::model::action::Action;
 
-/// Couleurs du document : celles que Cracotte prendrait avec le même thème.
+/// Couleurs du document : celles d'une liste (`ui` est dans un champ).
 pub fn theme(ui: &Ui) -> DocTheme {
-    let fallback = DocTheme::from_visuals(ui.visuals());
-    match tartan::current(ui.ctx()) {
-        Some(theme) => DocTheme::from_theme(&theme, &fallback),
-        None => fallback,
+    DocTheme {
+        background: ui.visuals().extreme_bg_color,
+        ..DocTheme::from_visuals(ui.visuals())
     }
 }
 
@@ -25,7 +23,7 @@ pub fn theme(ui: &Ui) -> DocTheme {
 const COMPACT_TEXT_SIZE: f32 = 10.5;
 const COMPACT_PADDING: Margin = Margin::same(6);
 
-/// Dessine le document dans son cadre (fond et marges du thème). `compact` :
+/// Dessine le document dans son cadre (fond et marges). `compact` :
 /// texte et marges réduits, par le réglage `text_size` du rendu de
 /// Cracotte. Un clic sur un lien donne l'action qui l'ouvre.
 pub fn show(

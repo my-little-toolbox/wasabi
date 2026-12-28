@@ -15,7 +15,7 @@ use crate::fs::trash_bin;
 use crate::model::action::Action;
 use crate::model::directory::Directory;
 use crate::model::settings::{IconSize, ViewMode};
-use crate::theme::chrome::{self, MenuMark};
+use crate::theme::chrome::{self, ToggleMark};
 
 /// Tailles d'icônes et « Détails », celui du dossier courant coché.
 pub fn view_choices(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
@@ -109,7 +109,6 @@ pub fn item(
 ) {
     let button = Button::new(label).shortcut_text(shortcut.map_or("", Shortcut::label));
     let response = ui.add_enabled(enabled, button);
-    chrome::menu_item(ui, &response);
     if response.clicked() {
         actions.push(action);
         ui.close();
@@ -126,7 +125,7 @@ pub fn check(
     action: Action,
 ) -> Response {
     let shortcut = shortcut.map_or("", Shortcut::label);
-    let response = chrome::menu_toggle(ui, MenuMark::Check(checked), label, shortcut);
+    let response = chrome::menu_toggle(ui, ToggleMark::Check(checked), label, shortcut);
     if response.clicked() {
         actions.push(action);
         ui.close();
@@ -136,7 +135,7 @@ pub fn check(
 
 /// Bouton radio de menu.
 pub fn radio(ui: &mut Ui, actions: &mut Vec<Action>, checked: bool, label: &str, action: Action) {
-    if chrome::menu_toggle(ui, MenuMark::Radio(checked), label, "").clicked() {
+    if chrome::menu_toggle(ui, ToggleMark::Radio(checked), label, "").clicked() {
         actions.push(action);
         ui.close();
     }
@@ -331,7 +330,6 @@ pub fn open_with(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>, items:
                 None => Atom::paint(Vec2::splat(APP_ICON), |_, _| {}),
             };
             let response = ui.add(Button::new((icon, label)));
-            chrome::menu_item(ui, &response);
             if response.clicked() {
                 actions.push(Action::OpenWith {
                     app: app.id.clone(),

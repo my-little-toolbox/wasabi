@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 use eframe::egui::Context;
 
 use crate::fs::completion::{Candidate, Listing};
+use crate::model::always_shown::AlwaysShown;
+use crate::model::settings::Settings;
 use crate::util::worker;
 
 /// Au-delà, le dossier est relu : il a pu changer.
@@ -22,6 +24,7 @@ struct Request {
     folder: PathBuf,
     word: String,
     show_hidden: bool,
+    always_shown: AlwaysShown,
 }
 
 pub struct Completions {
@@ -53,7 +56,11 @@ impl Completions {
             cache
                 .as_ref()
                 .filter(|(dir, _, _)| *dir == request.folder)
-                .map(|(_, _, listing)| listing.matching(&request.word, request.show_hidden))
+                .map(|(_, _, listing)| {
+                    listing.matching(&request.word, |name| {
+                        request.show_hidden || request.always_shown.contains(name)
+                    })
+                })
                 .unwrap_or_default()
         });
         Self {
@@ -66,11 +73,12 @@ impl Completions {
     /// Éléments de `folder` qui commencent par `word`. En attendant la
     /// réponse, les propositions précédentes du même dossier qui conviennent
     /// encore (au plus dix : rien de coûteux).
-    pub fn get(&self, folder: PathBuf, word: &str, show_hidden: bool) -> Vec<Candidate> {
+    pub fn get(&self, folder: PathBuf, word: &str, settings: &Settings) -> Vec<Candidate> {
         let wanted = Request {
             folder,
             word: word.to_owned(),
-            show_hidden,
+            show_hidden: settings.show_hidden,
+            always_shown: settings.always_shown.clone(),
         };
         let mut state = self.state.borrow_mut();
         let State { sent, received } = &mut *state;

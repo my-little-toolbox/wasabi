@@ -8,7 +8,7 @@ description: Tenir à jour le manuel utilisateur (manuel/, Markdown et captures 
 `manuel/` est le manuel de Wasabi, lu sur GitHub : un `README.md` (sommaire)
 et un fichier par chapitre (`01-…md` à `16-…md`), captures dans
 `manuel/images/`. **Il se met à jour dans la même modification que le code** :
-une fonctionnalité, un menu, un raccourci, un réglage, une clé de thème, une
+une fonctionnalité, un menu, un raccourci, un réglage, un jeu de couleurs, une
 icône ou une limite qui change sans son chapitre est une livraison
 incomplète.
 
@@ -44,7 +44,7 @@ le programme. Conséquences :
 | Makefile, intégration (Cargo, Symfony, nouvelle) | `09-outils-developpement.md`, `11-preferences.md` |
 | Git | `10-git.md` |
 | réglage persistant | `11-preferences.md`, `15-fichiers-configuration.md` |
-| thème, composant tartan lu par Wasabi, relief | `12-themes.md` |
+| jeu de couleurs, style de l'interface | `12-couleurs.md` |
 | icône ajoutée ou renommée | `13-icones.md` (table dans l'ordre de `icons!`) |
 | raccourci | `14-raccourcis.md` (et le chapitre de la fonction) |
 | limite levée ou nouvelle | `16-limites.md` |
@@ -71,28 +71,26 @@ n'est écrit chez l'utilisateur, sauf `target/` de Cargo).
 
 ```bash
 S=.agents/skills/manuel/scripts
-$S/tout.sh                 # toutes (≈ 5 min), dans manuel/images/
-$S/tout.sh chicago95       # un seul thème : clair, sombre, chicago95, ocean, cde
+$S/tout.sh                 # toutes (≈ 1 min 30, en parallèle), dans manuel/images/
+$S/tout.sh menus wheat     # seulement un scénario, ou la fenêtre dans un jeu de couleurs
 ```
 
 - `demo.sh BASE` : crée la démo (images synthétiques, projet Rust en dépôt Git
   avec changements et Makefile, projet PHP, corbeille, favoris, préférences).
-- `capture.sh BASE scenario dossier sortie [thème]` : copie les thèmes
-  tartan (`../tartan/themes`, ou `$TARTAN`, et `packaging/linux/themes`)
-  dans les données de la démo, lance Wasabi et lit le scénario. Fonctions : `click`, `rclick`, `dclick`, `move`, `drag`, `key`,
+- `capture.sh BASE scenario dossier sortie [couleurs]` : lance Wasabi sur un
+  écran virtuel libre et lit le scénario. Fonctions : `click`, `rclick`, `dclick`, `move`, `drag`, `key`,
   `type`, `pause`, `go chemin` (barre d'adresse), `shot nom`, `crop nom l h`,
   `shotwin nom titre` et `window titre` (fenêtres à part : Préférences,
-  boîtes en thème en relief).
-- `scenarios/<thème>.sh` : une capture par `shot`. Ajouter la capture d'une
-  nouveauté au scénario du thème qui convient, puis l'intégrer au chapitre.
+  boîtes de dialogue), `ferme titre` (Échap dans une fenêtre à part).
+- `scenarios/*.sh` : `fenetre`, `menus`, `boites`, `outils`, indépendants, et
+  `couleurs` ; une capture par `shot`. Ajouter la capture d'une
+  nouveauté au scénario qui convient, puis l'intégrer au chapitre.
 - `icones.png` vient de `cargo test planche`.
 
-**Les coordonnées dépendent du thème et de la disposition** : si l'interface
+**Les coordonnées dépendent de la disposition** : si l'interface
 bouge (nouveau bouton, menu plus long), relancer, regarder les images
 (`montage` d'ImageMagick pour les voir d'un coup) et corriger les scénarios.
-En thème en relief, tout est décalé d'environ 8 points vers le bas
-(`ADDRESS_Y=97`). Une boîte en fenêtre à part garde le clavier : la viser par
-`window` avant `key Escape`.
+Une boîte en fenêtre à part garde le clavier : la fermer par `ferme`.
 
 ## Vérifier
 

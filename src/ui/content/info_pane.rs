@@ -234,7 +234,7 @@ fn placeholder(ui: &mut Ui, text: &str) {
     let size = vec2((ui.available_width() - 4.0).max(1.0), 64.0);
     let (rect, _) = ui.allocate_exact_size(size, Sense::empty());
     chrome::thin_frame(ui, rect);
-    widgets::centered_text(ui, rect, text, Skin::of(ui.ctx()).weak_text);
+    widgets::centered_text(ui, rect, text, Skin::of(ui.ctx()).weak_field_text);
     ui.add_space(8.0);
 }
 
@@ -284,14 +284,10 @@ fn wrapped(ui: &mut Ui, text: RichText) {
     ui.add(eframe::egui::Label::new(text).wrap());
 }
 
-/// Filet sous le titre : en dégradé pour « Chicago 95 ».
+/// Filet en dégradé sous le titre.
 fn rule(ui: &mut Ui) {
     const STEPS: usize = 32;
     let skin = Skin::of(ui.ctx());
-    if !skin.beveled {
-        ui.separator();
-        return;
-    }
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 3.0), Sense::empty());
     let step = rect.width() / STEPS as f32;
     for i in 0..STEPS {

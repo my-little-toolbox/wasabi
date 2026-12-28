@@ -31,10 +31,4 @@ if [ -n "$fallback" ]; then
     export LD_LIBRARY_PATH
 fi
 
-# Thèmes tartan livrés (usr/share/tartan), en dernier : ceux de l'utilisateur
-# et du système l'emportent à identifiant égal. Pas de usr/share/applications
-# dans l'AppImage : Wasabi ne s'y trouve pas lui-même dans « Ouvrir avec ».
-XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$here/usr/share"
-export XDG_DATA_DIRS
-
 exec "$here/usr/bin/wasabi" "$@"

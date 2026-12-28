@@ -1,6 +1,6 @@
 ---
 name: test-visuel
-description: Lancer Wasabi sans écran (Xvfb), simuler la souris et le clavier, capturer l'écran, simuler le thème du bureau et des copies lentes.
+description: Lancer Wasabi sans écran (Xvfb), simuler la souris et le clavier, capturer l'écran, choisir les couleurs, simuler des copies lentes.
 ---
 
 # Test visuel sans écran
@@ -20,7 +20,7 @@ $S/run.sh scenario.sh /dossier/de/test /tmp/sortie
 La configuration et le cache sont isolés dans le dossier de sortie, **jamais**
 dans ceux de l'utilisateur.
 
-**Les coordonnées changent selon le thème et la version** : capturer d'abord,
+**Les coordonnées changent selon la version** : capturer d'abord,
 regarder l'image, puis cliquer.
 
 ## Deux instances (glisser-déposer entre applications)
@@ -52,19 +52,11 @@ dispose de `glisse x1 y1 x2 y2` (bouton gardé enfoncé), `lache`, `shot`, `$L`,
   haut de l'arbre. Le nom d'un nœud se double-clique (zone plus large que [+]).
 - `xdotool type --delay 30` au moins : plus vite, des touches se perdent.
 
-## Thème du bureau
+## Couleurs
 
-- Sans portail : `GTK_THEME=Adwaita:dark`.
-- Bascule en direct : compiler `scripts/faux-portail` (copier le dossier hors du
-  projet), puis, **dans** `dbus-run-session`, lancer
-  `faux-portail fichier` ; écrire `1` (sombre) ou `2` (clair) dans ce fichier.
-  Lancer l'application dans la même session.
-- Forcer un thème : écrire `theme=dark|light|chicago/95|cde/classic` dans
-  `$OUT/config/wasabi/preferences.conf` (le dossier `config` est à créer
-  avant `run.sh`). Les thèmes tartan se lisent dans `$XDG_DATA_HOME/tartan`
-  : y copier `../tartan/themes/*` (et `packaging/linux/themes/chicago/` pour
-  la variante `chicago/ocean`), avec `XDG_DATA_HOME` dans `$OUT` et
-  `XDG_DATA_DIRS=/nonexistent`, jamais dans le `~/.local` de l'utilisateur.
+Écrire `palette=dusk-blue` (un `id` de `src/model/palette.rs`) dans
+`$OUT/config/wasabi/preferences.conf` ; le dossier `config` est à créer avant
+`run.sh`. Vérifier au moins `chicago-95`, `dusk-blue` et `underwater`.
 
 ## Progression et annulation
 

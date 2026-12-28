@@ -59,6 +59,15 @@ barre d'état en donne le nombre (« 5 objets (plus 1 caché) »). **Ctrl+H**,
 *Affichage › Fichiers cachés* ou les [préférences](11-preferences.md) les
 affichent. Ce choix est retenu.
 
+Pour en voir certains **tout le temps**, par exemple `.c64` ou `.zshrc`, les
+indiquer dans *Affichage › Préférences… › Affichage*, « Toujours afficher ces
+fichiers et dossiers cachés », séparés par des virgules : `.c64, .zshrc`. Ils
+apparaissent alors dans tous les dossiers, dans l'arborescence et dans les
+propositions de la barre d'adresse, même quand les autres sont masqués, et ne
+sont plus comptés parmi les cachés de la barre d'état. Le nom doit être exact,
+point et majuscules compris ; un nom qui contient une virgule ne peut pas
+être indiqué.
+
 ## Miniatures
 
 Les images (PNG, JPEG, GIF, BMP, WebP, ICO, TIFF) s'affichent en miniature

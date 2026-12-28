@@ -1,19 +1,23 @@
 //! Petits éléments réutilisés par plusieurs zones.
 
+use std::ops::RangeInclusive;
+
 use eframe::egui::{
-    Align2, Button, Color32, Context, IntoAtoms, Label, Popup, PopupCloseBehavior, Pos2, Rect,
-    Response, Sense, Shape, Stroke, TextEdit, TextFormat, TextWrapMode, Tooltip, Ui, UiKind,
-    UiStackInfo, Vec2, WidgetText,
+    Align2, Button, Color32, Context, DragValue, Frame, IntoAtoms, Label, Popup,
+    PopupCloseBehavior, Pos2, Rect, Response, Sense, Shape, Stroke, TextEdit, TextFormat,
+    TextWrapMode, Tooltip, Ui, UiKind, UiStackInfo, Vec2, WidgetText,
     containers::menu::{MenuConfig, SubMenuButton},
+    emath::Numeric,
     pos2,
     text::{CCursor, CCursorRange, LayoutJob, TextWrapping},
+    text_edit::TextEditOutput,
     vec2,
 };
 
 use super::View;
 use crate::fs::entry::FileEntry;
 use crate::theme::icons::Icon;
-use crate::theme::{Skin, chrome, folder};
+use crate::theme::{Skin, chrome, folder, metrics};
 use crate::thumbnail::{Thumbnail, ThumbnailSize};
 
 /// Cadre de liste de taille `size`.
@@ -24,6 +28,7 @@ pub fn sunken_view(ui: &mut Ui, size: Vec2, add_contents: impl FnOnce(&mut Ui)) 
     let inner = rect.shrink(2.0);
     let mut child = ui.new_child(eframe::egui::UiBuilder::new().max_rect(inner));
     child.shrink_clip_rect(inner);
+    chrome::field_text(&mut child);
     add_contents(&mut child);
 }
 
@@ -35,6 +40,53 @@ pub fn elided_text(ui: &Ui, left_center: Pos2, width: f32, text: &str, color: Co
     let galley = ui.painter().layout_job(job);
     let pos = left_center - vec2(0.0, galley.size().y / 2.0);
     ui.painter().galley(pos, galley, color);
+}
+
+/// Éditeur d'une ligne dans la couleur des champs, sans relief : pour la
+/// barre d'adresse, qui dessine son cadre elle-même. Ailleurs, [`line_edit`].
+pub fn bare_line_edit<'t>(ui: &Ui, text: &'t mut String) -> TextEdit<'t> {
+    TextEdit::singleline(text).text_color(Skin::of(ui.ctx()).field_text)
+}
+
+/// Champ de saisie d'une ligne, en creux comme ceux de Windows 98 ;
+/// `configure` règle l'éditeur (largeur, texte d'exemple…). Tout champ de
+/// saisie passe par ici (test `every_field_is_sunken`).
+pub fn line_edit<'t>(
+    ui: &mut Ui,
+    text: &'t mut String,
+    configure: impl FnOnce(TextEdit<'t>) -> TextEdit<'t>,
+) -> TextEditOutput {
+    ui.scope(|ui| {
+        chrome::field_text(ui);
+        let frame = Frame::new()
+            .fill(Skin::of(ui.ctx()).field)
+            .inner_margin(metrics::FIELD_PADDING);
+        let output = configure(bare_line_edit(ui, text).frame(frame)).show(ui);
+        chrome::field_bevel(ui, output.response.rect);
+        output
+    })
+    .inner
+}
+
+/// Champ numérique en creux : se saisit, ou se règle en glissant dessus.
+pub fn number_field<N: Numeric>(ui: &mut Ui, value: &mut N, range: RangeInclusive<N>) -> Response {
+    ui.scope(|ui| {
+        chrome::field_text(ui);
+        let field = Skin::of(ui.ctx()).field;
+        let w = &mut ui.visuals_mut().widgets;
+        // Au repos, egui le dessine comme un bouton.
+        for widget in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+            widget.weak_bg_fill = field;
+            widget.bg_stroke = Stroke::NONE;
+        }
+        let spacing = ui.spacing_mut();
+        spacing.button_padding = metrics::FIELD_PADDING.left_top();
+        spacing.interact_size = vec2(metrics::NUMBER_WIDTH, metrics::ADDRESS_HEIGHT);
+        let response = ui.add(DragValue::new(value).range(range));
+        chrome::field_bevel(ui, response.rect);
+        response
+    })
+    .inner
 }
 
 /// Champ de saisie d'une ligne. Quand `select_all` est levé, il le baisse,
@@ -52,7 +104,7 @@ pub fn text_field_selecting(
     width: f32,
     select: &mut Option<std::ops::Range<usize>>,
 ) -> Response {
-    let mut output = TextEdit::singleline(text).desired_width(width).show(ui);
+    let mut output = line_edit(ui, text, |edit| edit.desired_width(width));
     if let Some(range) = select.take() {
         output.response.request_focus();
         let chosen = CCursorRange::two(CCursor::new(range.start), CCursor::new(range.end));
@@ -62,7 +114,7 @@ pub fn text_field_selecting(
     output.response.response
 }
 
-/// Largeur d'un texte sur une ligne, dans la police du thème.
+/// Largeur d'un texte sur une ligne, dans la police de l'interface.
 pub fn text_width(ui: &Ui, text: &str) -> f32 {
     let skin = Skin::of(ui.ctx());
     ui.painter()
@@ -80,14 +132,14 @@ pub fn label_highlight(text_left: f32, row: Rect, text_width: f32) -> Rect {
     )
 }
 
-/// Couleur du texte et fond d'un élément sélectionnable.
+/// Couleur du texte et fond d'un élément sélectionnable d'une liste.
 pub fn selection_colors(ui: &Ui, rect: Rect, selected: bool) -> Color32 {
     let skin = Skin::of(ui.ctx());
     if selected {
         chrome::selection(ui, ui.painter(), rect);
         skin.selection_text
     } else {
-        skin.text
+        skin.field_text
     }
 }
 
@@ -154,20 +206,20 @@ pub fn dialog_button_enabled<'a>(
     enabled: bool,
     label: impl IntoAtoms<'a>,
 ) -> Response {
-    let button = Button::new(label).min_size(vec2(chrome::BUTTON_MIN_WIDTH, 0.0));
+    let button = Button::new(label).min_size(vec2(metrics::DIALOG_BUTTON_MIN_WIDTH, 0.0));
     chrome::button(ui, enabled, button)
 }
 
 /// Réglage commun des menus : ils ne se ferment que sur un clic à
 /// l'extérieur. Chaque entrée les ferme elle-même (`ui.close()`) ; un clic sur
 /// leur barre de défilement ne doit pas les fermer.
-/// Ils prennent aussi le style du thème (`chrome::menu_style`), que leurs
+/// Ils prennent aussi le style de `chrome::menu_style`, que leurs
 /// sous-menus héritent.
 pub fn menu_config(ctx: &Context) -> MenuConfig {
     MenuConfig::new()
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .style(chrome::menu_style(ctx))
-        .submenu_gap(chrome::submenu_gap(ctx))
+        .submenu_gap(metrics::SUBMENU_GAP)
 }
 
 /// Menu ouvert hors de la barre des menus, réglé comme ceux de la barre.
@@ -183,14 +235,7 @@ fn menu_popup(popup: Popup<'_>, ctx: &Context, add: impl FnOnce(&mut Ui)) {
 /// Menu de la barre des menus (ou sous-menu « Trier par ») : la barre est
 /// créée avec [`menu_config`].
 pub fn menu_button(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
-    let in_menu = eframe::egui::containers::menu::is_in_menu(ui);
-    let shown = ui.menu_button(label, |ui| menu_body(ui, add));
-    let open = shown.inner.is_some();
-    if in_menu {
-        chrome::submenu_button(ui, &shown.response, open);
-    } else {
-        chrome::menu_bar_item(ui, &shown.response, open);
-    }
+    ui.menu_button(label, |ui| menu_body(ui, add));
 }
 
 /// Menu du clic droit sur `response`.
@@ -205,8 +250,7 @@ pub fn popup_menu(response: &Response, add: impl FnOnce(&mut Ui)) {
 
 /// Sous-menu ouvert par `button` (qui porte déjà sa flèche).
 pub fn submenu(ui: &mut Ui, button: Button<'_>, add: impl FnOnce(&mut Ui)) {
-    let (response, inner) = SubMenuButton::from_button(button).ui(ui, |ui| menu_body(ui, add));
-    chrome::submenu_button(ui, &response, inner.is_some());
+    SubMenuButton::from_button(button).ui(ui, |ui| menu_body(ui, add));
 }
 
 /// Contenu d'un menu (ou sous-menu) : s'il ne tient pas dans la fenêtre, il
@@ -226,7 +270,7 @@ pub fn menu_body<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let inner = chrome::scroll_area(ui, "menu_body", [false, true], |area, ui| {
         area.max_height(max_height.max(MENU_MIN_HEIGHT))
             .show(ui, |ui| {
-                // Une barre en relief prend de la place : le menu s'élargit
+                // La barre prend de la place : le menu s'élargit
                 // plutôt que de couper ses libellés.
                 ui.style_mut().wrap_mode = Some(TextWrapMode::Extend);
                 add(ui)
@@ -247,9 +291,8 @@ pub fn menu_open(ui: &Ui, response: &Response) -> bool {
 }
 
 /// Triangle plein et horizontal, de demi-largeur `half_width` : sa base est
-/// Infobulle aux couleurs du thème (`chrome::tooltip_frame`) : celle de
-/// Windows 98 en relief. Toute infobulle passe par ici, jamais par
-/// `on_hover_text` d'egui (test `every_tooltip_follows_the_theme`).
+/// Infobulle façon Windows 98 (`chrome::tooltip_frame`). Toute infobulle passe par ici, jamais par
+/// `on_hover_text` d'egui (test `every_tooltip_has_our_frame`).
 pub trait Hint: Sized {
     /// Texte affiché au survol.
     fn hint(self, text: impl Into<WidgetText>) -> Self;
@@ -259,17 +302,13 @@ impl Hint for Response {
     fn hint(self, text: impl Into<WidgetText>) -> Self {
         let text = text.into();
         let mut tooltip = Tooltip::for_enabled(&self);
-        let themed = chrome::tooltip_frame(&self.ctx);
-        if let Some((frame, _)) = themed {
-            tooltip.popup = tooltip.popup.frame(frame);
-        }
+        let (frame, color) = chrome::tooltip_frame(&self.ctx);
+        tooltip.popup = tooltip.popup.frame(frame);
         tooltip.show(|ui| {
             // Le cadre s'ajuste au texte : egui le rétrécirait sinon
             // (https://github.com/emilk/egui/issues/5167).
             ui.set_max_width(ui.spacing().tooltip_width);
-            if let Some((_, color)) = themed {
-                ui.visuals_mut().override_text_color = Some(color);
-            }
+            ui.visuals_mut().override_text_color = Some(color);
             ui.add(Label::new(text));
         });
         self
@@ -277,7 +316,7 @@ impl Hint for Response {
 }
 
 /// Texte sur une ligne, tronqué s'il ne tient pas ; le texte entier vient
-/// alors en infobulle (celle du thème, pas celle d'egui).
+/// alors en infobulle.
 pub fn truncated_label(ui: &mut Ui, text: impl Into<String>) -> Response {
     let text = text.into();
     let elided = text_width(ui, &text) > ui.available_width();
@@ -318,9 +357,9 @@ mod tests {
     }
 
     /// Une infobulle ouverte sans `Hint::hint` ou `truncated_label` garderait
-    /// le cadre gris d'egui en thème en relief.
+    /// le cadre gris d'egui.
     #[test]
-    fn every_tooltip_follows_the_theme() {
+    fn every_tooltip_has_our_frame() {
         let found = calls_outside_widgets(&[
             ".on_hover_text(",
             ".on_hover_ui(",
@@ -329,7 +368,30 @@ mod tests {
             "Tooltip::",
             ".truncate()",
         ]);
-        assert!(found.is_empty(), "infobulles hors du thème : {found:?}");
+        assert!(found.is_empty(), "infobulles d'egui : {found:?}");
+    }
+
+    /// Un champ d'egui affiché sans `line_edit` ou `number_field` serait un
+    /// rectangle plat. La barre d'adresse a son propre cadre.
+    #[test]
+    fn every_field_is_sunken() {
+        let mut found = calls_outside_widgets(&["TextEdit::", "DragValue::", "bare_line_edit("]);
+        found.retain(|f| !f.ends_with("ui/address_bar.rs : bare_line_edit("));
+        assert!(found.is_empty(), "champs sans relief : {found:?}");
+    }
+
+    /// Les cases et boutons radio d'egui sont plats : ceux de `chrome` sont
+    /// creusés.
+    #[test]
+    fn every_toggle_is_sunken() {
+        let found = calls_outside_widgets(&[
+            "ui.checkbox(",
+            "ui.radio(",
+            "ui.radio_value(",
+            "Checkbox::",
+            "RadioButton::",
+        ]);
+        assert!(found.is_empty(), "cases plates : {found:?}");
     }
 
     /// Fichiers de `src/` (sauf celui-ci) qui contiennent l'un des `calls`.

@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
-# Régénère toutes les captures du manuel dans manuel/images/ (≈ 5 minutes).
-# Usage : .agents/skills/manuel/scripts/tout.sh [thème…]   (défaut : tous)
+# Régénère toutes les captures du manuel dans manuel/images/ (≈ 1 min 30).
+# Usage : .agents/skills/manuel/scripts/tout.sh [scénario ou jeu de couleurs…]   (défaut : tous)
 set -eu
 HERE=$(realpath "$(dirname "$0")"); ROOT=$(realpath "$HERE/../../../..")
 BASE=/tmp/wasabi-manuel; IMAGES=$ROOT/manuel/images
 cd "$ROOT"; cargo build --quiet
 mkdir -p "$IMAGES"
-for theme in "${@:-clair sombre chicago95 ocean cde}"; do
-  for t in $theme; do
-    case $t in
-      clair) id=light ;; sombre) id=dark ;;
-      chicago95) id=chicago/95 ;; ocean) id=chicago/ocean ;; cde) id=cde/classic ;;
-      *) id=$t ;;
-    esac
-    "$HERE/demo.sh" "$BASE" >/dev/null
-    "$HERE/capture.sh" "$BASE" "$HERE/scenarios/$t.sh" "$BASE/alice" "$IMAGES" "$id"
-  done
+# Les scénarios sont indépendants : chacun sa démo et son écran, en parallèle.
+jobs=()
+for s in ${@:-fenetre menus boites outils millennium wheat dusk-blue underwater}; do
+  # Un scénario, ou un jeu de couleurs : une capture de la fenêtre avec.
+  scenario=$HERE/scenarios/$s.sh id=chicago-95
+  [ -f "$scenario" ] || { scenario=$HERE/scenarios/couleurs.sh; id=$s; }
+  (
+    "$HERE/demo.sh" "$BASE/$s" >/dev/null
+    "$HERE/capture.sh" "$BASE/$s" "$scenario" "$BASE/$s/alice" "$IMAGES" "$id"
+  ) & jobs+=($!)
 done
+for job in "${jobs[@]}"; do wait "$job"; done
 PLANCHE="$IMAGES/icones.png" cargo test --quiet planche -- --ignored >/dev/null
 echo "→ icones.png"
 # PNG 8 bits (256 couleurs, sans tramage) : trois fois plus légers pour

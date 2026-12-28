@@ -69,8 +69,9 @@ dossier affiché.
 En tapant, une liste propose jusqu'à dix éléments du dossier tapé dont le nom
 commence par le dernier segment (sans tenir compte de la casse) : les
 dossiers d'abord, suivis d'un `/`, puis les fichiers. Les éléments cachés n'y
-figurent que s'ils sont affichés (Ctrl+H) ou si le segment commence par un
-point.
+figurent que s'ils sont affichés (Ctrl+H, ou
+[toujours affichés](03-affichage.md#fichiers-cachés)) ou si le segment
+commence par un point.
 
 ![Autocomplétion de la barre d'adresse](images/autocompletion.png)
 
@@ -89,7 +90,7 @@ L'**étoile** au bout de la barre ajoute le dossier aux
 
 ## Arborescence
 
-Elle montre les dossiers ; les cases ▸ / ▾ (+ / − en thème en relief) ouvrent
+Elle montre les dossiers ; les cases + / − ouvrent
 et ferment une branche, lue à la demande. Un clic sur un dossier l'affiche à
 droite.
 
@@ -111,8 +112,8 @@ Entre l'arborescence et la liste, elle décrit l'élément sélectionné : nom,
 type, date de modification, taille, permissions, et l'état Git dans un dépôt.
 En haut, un aperçu : miniature d'une image (avec ses dimensions), début d'un
 fichier texte ou d'un [document Cracotte](04-apercus.md#documents-cracotte)
-mis en page, ou grande icône à défaut, sur un ciel nuageux (de nuit en
-thème sombre). Sans sélection, elle donne le nombre de dossiers et de
+mis en page, ou grande icône à défaut, sur un ciel nuageux (de nuit avec
+des [couleurs sombres](12-couleurs.md)). Sans sélection, elle donne le nombre de dossiers et de
 fichiers du dossier affiché.
 
 | Image | Fichier texte |

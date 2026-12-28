@@ -30,7 +30,6 @@ pub fn contents(
             Item::Bookmark(bookmark) => {
                 let button = menu_button(ui, view, icon_for(&bookmark.path), &bookmark.name);
                 let response = ui.add(button);
-                crate::theme::chrome::menu_item(ui, &response);
                 if response.hint(bookmark.path.display().to_string()).clicked() {
                     actions.push(Action::Navigate(bookmark.path.clone()));
                     ui.close();

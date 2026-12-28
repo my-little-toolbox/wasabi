@@ -26,7 +26,7 @@ mod widgets;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use eframe::egui::{CentralPanel, Frame, Margin, Panel, Ui};
+use eframe::egui::{CentralPanel, Frame, Panel, Ui};
 
 use crate::apps::Applications;
 use crate::completion::Completions;
@@ -40,8 +40,7 @@ use crate::model::history::History;
 use crate::model::settings::Settings;
 use crate::model::task::TaskInfo;
 use crate::preview::{Documents, Pictures, TextPreviews};
-use crate::theme::catalog::Catalog;
-use crate::theme::{Skin, icons::Icons};
+use crate::theme::{Skin, icons::Icons, metrics};
 use crate::thumbnail::Thumbnails;
 
 pub use terminal::{TerminalTab, Terminals};
@@ -53,7 +52,6 @@ pub struct View<'a> {
     pub history: &'a History,
     pub tree: &'a TreeNode,
     pub icons: &'a Icons,
-    pub themes: &'a Catalog,
     pub bookmarks: &'a Bookmarks,
     /// Terminaux affichés (lancés et visibles).
     pub terminal: Option<Terminals<'a>>,
@@ -145,6 +143,8 @@ pub struct UiState {
     /// Commande de l'éditeur en cours de saisie dans « Préférences »,
     /// enregistrée quand le champ perd le clavier.
     pub editor_draft: Option<String>,
+    /// Éléments cachés à toujours afficher, en cours de saisie (idem).
+    pub always_shown_draft: Option<String>,
     pub scroll_to_selection: bool,
     pub scroll_tree_to_current: bool,
     /// La liste de droite doit revenir en haut.
@@ -230,43 +230,37 @@ impl UiState {
 }
 
 pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
-    // « Chicago 95 » : fond gris sans traits entre les barres. Sinon, les
-    // panneaux d'egui avec leurs séparations.
+    // Fond uni, sans traits entre les barres.
     let skin = Skin::of(ui.ctx());
-    let lines = !skin.beveled;
     let bar = Frame::new()
         .fill(skin.panel)
-        .inner_margin(Margin::symmetric(4, 2));
-    // Barre de menus : fond du thème (`menu-bar`), bleu canard en CDE.
-    let menu_bar = bar.fill(skin.parts.menu_bar.background.unwrap_or(skin.panel));
-    let body = Frame::new().fill(skin.panel).inner_margin(Margin::same(2));
+        .inner_margin(metrics::BAR_MARGIN);
+    let body = Frame::new()
+        .fill(skin.panel)
+        .inner_margin(metrics::BODY_MARGIN);
 
     // L'ordre compte : les panneaux extérieurs sont déclarés en premier.
-    let bar_rect = Panel::top("menu_bar")
-        .frame(menu_bar)
-        .show_separator_line(lines)
-        .show(ui, |ui| menu_bar::show(ui, view, state, actions))
-        .response
-        .rect;
-    // Relief de la barre (`menu-bar { bevel }`), en saillie sous Motif.
-    tartan::component_bevel(ui.painter(), bar_rect, &skin.parts.menu_bar);
+    Panel::top("menu_bar")
+        .frame(bar)
+        .show_separator_line(false)
+        .show(ui, |ui| menu_bar::show(ui, view, state, actions));
     Panel::top("toolbar")
         .frame(bar)
-        .show_separator_line(lines)
+        .show_separator_line(false)
         .show(ui, |ui| toolbar::show(ui, view, actions));
     Panel::top("address_bar")
         .frame(bar)
-        .show_separator_line(lines)
+        .show_separator_line(false)
         .show(ui, |ui| address_bar::show(ui, view, state, actions));
     if !view.settings.hide_bookmarks_bar && !bookmarks::bar::is_empty(view) {
         Panel::top("bookmarks_bar")
             .frame(bar)
-            .show_separator_line(lines)
+            .show_separator_line(false)
             .show(ui, |ui| bookmarks::bar::show(ui, view, actions));
     }
     Panel::bottom("status_bar")
         .frame(bar)
-        .show_separator_line(lines)
+        .show_separator_line(false)
         .show(ui, |ui| status_bar::show(ui, view, state, actions));
     state.drop_target = None;
     state.terminal_drop = false;

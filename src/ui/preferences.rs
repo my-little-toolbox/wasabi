@@ -1,5 +1,5 @@
 //! Fenêtre « Préférences » : les réglages de `preferences.conf`, regroupés
-//! ici pour alléger les menus, une page par onglet (Thème, Affichage, Éditeur, Git,
+//! ici pour alléger les menus, une page par onglet (Couleurs, Affichage, Éditeur, Git,
 //! Intégrations). Fenêtre du système à part (comme celles des
 //! tâches), qui ne bloque pas la fenêtre principale. Chaque changement
 //! s'applique et s'enregistre aussitôt ; la fenêtre n'a qu'un bouton
@@ -10,8 +10,8 @@
 //! préférences.
 
 use eframe::egui::{
-    Align, CentralPanel, Context, Frame, Key, Layout, Margin, Panel, TextEdit, Ui, ViewportBuilder,
-    ViewportCommand, ViewportId, vec2,
+    Align, CentralPanel, Context, Frame, Key, Layout, Margin, Panel, Sense, Ui, Vec2,
+    ViewportBuilder, ViewportCommand, ViewportId, vec2,
 };
 
 use super::shortcut::Shortcut;
@@ -19,8 +19,8 @@ use super::{UiState, View, widgets};
 use crate::model::action::Action;
 use crate::model::editor::Editor;
 use crate::model::integration::Integration;
-use crate::model::settings::ThemeChoice;
-use crate::theme::{Skin, chrome};
+use crate::model::palette;
+use crate::theme::{Skin, chrome, chrome::ToggleMark, metrics};
 use crate::ui::widgets::Hint;
 
 /// Affiche la fenêtre si elle est ouverte ; la ferme sur « Fermer », Échap
@@ -45,9 +45,9 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
         }
         let skin = Skin::of(ui.ctx());
         let panel = skin.panel;
-        // En relief, comme une feuille de propriétés de Windows 98 : page à
-        // 7 points du bord, boutons en bas à droite, hors de la page.
-        let margin = if skin.beveled { 7 } else { 12 };
+        // Comme une feuille de propriétés de Windows 98 : boutons en bas à
+        // droite, hors de la page.
+        let margin = metrics::SHEET_MARGIN;
         let close = Panel::bottom("preferences_buttons")
             .frame(Frame::new().fill(panel).inner_margin(Margin {
                 left: margin,
@@ -57,13 +57,10 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
             }))
             .show_separator_line(false)
             .show(ui, |ui| {
-                let button = |ui: &mut Ui| widgets::dialog_button(ui, "Fermer").clicked();
-                if skin.beveled {
-                    ui.with_layout(Layout::right_to_left(Align::Min), button)
-                        .inner
-                } else {
-                    ui.vertical_centered(button).inner
-                }
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    widgets::dialog_button(ui, "Fermer").clicked()
+                })
+                .inner
             })
             .inner;
         CentralPanel::default()
@@ -77,71 +74,70 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
     });
     if close {
         state.show_preferences = false;
-        commit_editor(state, actions);
+        commit_drafts(state, actions);
     }
 }
 
 /// Libellés des onglets, dans l'ordre des pages de `page`.
-const TABS: [&str; 5] = ["Thème", "Affichage", "Éditeur", "Git", "Intégrations"];
+const TABS: [&str; 5] = ["Couleurs", "Affichage", "Éditeur", "Git", "Intégrations"];
 
 fn contents(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
     let mut chosen = state.preferences_tab;
     chrome::tabs(ui, "preferences_tabs", &TABS, &mut chosen, |ui, tab| {
         chrome::scroll_area(ui, "preferences_scroll", [false, true], |area, ui| {
-            area.auto_shrink(false).show(ui, |ui| {
-                chrome::dialog_controls(ui);
-                match tab {
-                    0 => theme(ui, view, actions),
-                    1 => display(ui, view, actions),
-                    2 => editor(ui, view, state, actions),
-                    3 => git(ui, view, actions),
-                    _ => integrations(ui, view, actions),
-                }
+            area.auto_shrink(false).show(ui, |ui| match tab {
+                0 => colors(ui, view, actions),
+                1 => display(ui, view, state, actions),
+                2 => editor(ui, view, state, actions),
+                3 => git(ui, view, actions),
+                _ => integrations(ui, view, actions),
             })
         });
     });
-    // Le champ de l'éditeur perd le clavier en changeant d'onglet.
+    // Un champ en cours de saisie perd le clavier en changeant d'onglet.
     if chosen != state.preferences_tab {
-        commit_editor(state, actions);
+        commit_drafts(state, actions);
         state.preferences_tab = chosen;
     }
 }
 
-/// Automatique, thèmes intégrés, thèmes tartan, puis rechargement.
-fn theme(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
-    let current = &view.settings.theme;
-    let mut choice = |ui: &mut Ui, theme: ThemeChoice, label: &str| {
-        if ui.radio(*current == theme, label).clicked() {
-            actions.push(Action::SetTheme(theme));
-        }
-    };
-    choice(ui, ThemeChoice::Auto, "Automatique (comme le bureau)");
-    for theme in view.themes.builtin() {
-        choice(ui, ThemeChoice::Named(theme.id.clone()), &theme.label);
-    }
-    let mut shared = view.themes.shared().peekable();
-    if shared.peek().is_some() {
-        ui.separator();
-    }
-    for theme in shared {
-        choice(ui, ThemeChoice::Named(theme.id.clone()), &theme.label);
-    }
-    ui.add_space(4.0);
-    let reload = widgets::dialog_button(ui, "Recharger les thèmes");
-    let folders: Vec<String> = tartan::catalog::data_dirs()
-        .iter()
-        .map(|dir| dir.display().to_string())
-        .collect();
-    let reload = reload.hint(format!(
-        "Thèmes tartan, communs avec Cracotte : {}",
-        folders.join(", ")
-    ));
-    if reload.clicked() {
-        actions.push(Action::ReloadThemes);
+/// Jeux de couleurs, clairs puis sombres, avec un échantillon chacun. Un
+/// clic l'applique aussitôt.
+fn colors(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
+    for (title, dark) in [("Clairs :", false), ("Sombres :", true)] {
+        ui.label(title);
+        let palettes: Vec<_> = palette::ALL
+            .iter()
+            .filter(|p| p.is_dark() == dark)
+            .collect();
+        // Se lit de haut en bas, puis colonne de droite.
+        let half = palettes.len().div_ceil(2);
+        ui.columns(2, |columns| {
+            for (ui, palettes) in columns.iter_mut().zip(palettes.chunks(half)) {
+                for &palette in palettes {
+                    ui.horizontal(|ui| {
+                        let (rect, _) = ui.allocate_exact_size(SAMPLE, Sense::empty());
+                        chrome::palette_sample(ui.painter(), rect, palette);
+                        let current = view.settings.palette == palette;
+                        if chrome::dialog_toggle(ui, ToggleMark::Radio(current), palette.label)
+                            .clicked()
+                        {
+                            actions.push(Action::SetPalette(palette));
+                        }
+                    });
+                }
+            }
+        });
+        ui.add_space(6.0);
     }
 }
 
-fn display(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
+/// Taille de l'échantillon d'un jeu de couleurs.
+const SAMPLE: Vec2 = Vec2::new(26.0, 16.0);
+
+/// Ce qui s'affiche dans la fenêtre principale. La liste des éléments cachés
+/// à toujours afficher se saisit comme la commande de l'éditeur.
+fn display(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
     let settings = view.settings;
     let hidden = format!("Fichiers cachés ({})", Shortcut::ToggleHidden.label());
     check(
@@ -173,6 +169,20 @@ fn display(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
     if super::bookmarks::bar::is_empty(view) {
         response.hint("Elle apparaîtra avec le premier favori qu'elle contient");
     }
+    ui.add_space(8.0);
+    ui.label("Toujours afficher ces fichiers et dossiers cachés :");
+    let draft = state
+        .always_shown_draft
+        .get_or_insert_with(|| settings.always_shown.to_string());
+    let response = widgets::line_edit(ui, draft, |edit| {
+        edit.hint_text(".c64, .zshrc").desired_width(f32::INFINITY)
+    })
+    .response
+    .response;
+    let response = response.hint("Noms exacts, séparés par des virgules, dans tous les dossiers");
+    if response.lost_focus() {
+        commit_drafts(state, actions);
+    }
 }
 
 /// Commande de l'éditeur de texte et façon de le lancer. La commande se
@@ -184,17 +194,18 @@ fn editor(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<A
     let draft = state
         .editor_draft
         .get_or_insert_with(|| editor.command.clone());
-    let response = ui.add(
-        TextEdit::singleline(draft)
-            .hint_text(Editor::DEFAULT_COMMAND)
-            .desired_width(f32::INFINITY),
-    );
+    let response = widgets::line_edit(ui, draft, |edit| {
+        edit.hint_text(Editor::DEFAULT_COMMAND)
+            .desired_width(f32::INFINITY)
+    })
+    .response
+    .response;
     let response = response.hint(
         "Les fichiers choisis sont ajoutés à la fin : nano, vim -p, code --wait… \
          Vide : nano",
     );
     if response.lost_focus() {
-        commit_editor(state, actions);
+        commit_drafts(state, actions);
     }
     ui.add_space(4.0);
     check(
@@ -213,10 +224,13 @@ fn editor(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<A
     ));
 }
 
-/// Enregistre la commande saisie, s'il y en a une.
-fn commit_editor(state: &mut UiState, actions: &mut Vec<Action>) {
+/// Enregistre ce qui est saisi dans les champs, s'il y a lieu.
+fn commit_drafts(state: &mut UiState, actions: &mut Vec<Action>) {
     if let Some(draft) = state.editor_draft.take() {
         actions.push(Action::SetEditorCommand(draft));
+    }
+    if let Some(draft) = state.always_shown_draft.take() {
+        actions.push(Action::SetAlwaysShown(draft));
     }
 }
 
@@ -271,7 +285,7 @@ fn check(
     action: Action,
 ) -> eframe::egui::Response {
     let mut checked = checked;
-    let response = ui.checkbox(&mut checked, label);
+    let response = chrome::check_box(ui, &mut checked, label);
     if response.clicked() {
         actions.push(action);
     }

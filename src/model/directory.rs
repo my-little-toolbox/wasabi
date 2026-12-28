@@ -69,8 +69,9 @@ impl Directory {
 
     /// Réapplique le filtre et le tri après un changement de préférences.
     pub fn apply(&mut self, settings: &Settings) {
-        let show_hidden = settings.show_hidden;
-        let visible = |e: &FileEntry| show_hidden || !e.hidden;
+        let visible = |e: &FileEntry| {
+            !e.hidden || e.path.file_name().is_some_and(|n| settings.shows_hidden(n))
+        };
         self.entries.sort_by(|a, b| {
             visible(b)
                 .cmp(&visible(a))
@@ -248,6 +249,7 @@ fn compare(a: &FileEntry, b: &FileEntry, sort: Sort) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::always_shown::AlwaysShown;
 
     #[test]
     fn folders_first_hidden_filtered_selection_bounded() {
@@ -269,9 +271,17 @@ mod tests {
         dir.move_selection(-1, true);
         assert_eq!(dir.selection_len(), 2);
 
+        // Caché, mais toujours affiché : seul lui échappe au filtre.
+        std::fs::write(base.join(".zshrc"), "").unwrap();
+        settings.always_shown = AlwaysShown::parse(".zshrc");
+        let mut dir = Directory::load(base.clone(), &settings).unwrap();
+        let names: Vec<_> = dir.visible().iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["zeta", "Alpha.txt", ".zshrc"]);
+        assert_eq!(dir.hidden_count(), 1);
+
         settings.show_hidden = true;
         dir.apply(&settings);
-        assert_eq!(dir.visible().len(), 3);
+        assert_eq!(dir.visible().len(), 4);
 
         std::fs::remove_dir_all(base).unwrap();
     }

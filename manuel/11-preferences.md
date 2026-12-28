@@ -1,6 +1,6 @@
 # 11. Préférences
 
-[← Sommaire](README.md) · [← Précédent](10-git.md) · [Suivant →](12-themes.md)
+[← Sommaire](README.md) · [← Précédent](10-git.md) · [Suivant →](12-couleurs.md)
 
 *Affichage › Préférences…* ou **Ctrl+,** ouvre la fenêtre **Préférences**,
 une fenêtre à part, de taille fixe, qui laisse la fenêtre principale
@@ -14,17 +14,17 @@ Chaque changement s'applique aussitôt et est enregistré
 **Ctrl+Tab** ou **Ctrl+Pg. suiv.** passe à l'onglet suivant, **Ctrl+Maj+Tab**
 ou **Ctrl+Pg. préc.** au précédent. **F1** ouvre ce chapitre dans l'[aide](02-fenetre-principale.md#aide).
 
-## Thème
+## Couleurs
 
 | | |
 |---|---|
-| ![Onglet Thème](images/preferences-theme.png) | Choix du thème : **Automatique** (clair ou sombre comme le bureau), **Clair**, **Sombre**, puis les thèmes tartan installés, communs avec Cracotte (**CDE Classic**, **CDE Emacs**, **Chicago 95**…). **Recharger les thèmes** relit ceux de `~/.local/share/tartan`. Voir [Thèmes](12-themes.md). |
+| ![Onglet Couleurs](images/preferences-couleurs.png) | Choix du **jeu de couleurs**, clairs puis sombres, chacun avec un échantillon : fond des fenêtres, liste et sélection. **Chicago 95** par défaut. Voir [Couleurs](12-couleurs.md). |
 
 ## Affichage
 
 | | |
 |---|---|
-| ![Onglet Affichage](images/preferences-affichage.png) | **Fichiers cachés** (aussi Ctrl+H), **Arborescence complète** (à partir de `/` au lieu du dossier personnel), **Barre des favoris** (aussi Ctrl+Maj+B). |
+| ![Onglet Affichage](images/preferences-affichage.png) | **Fichiers cachés** (aussi Ctrl+H), **Arborescence complète** (à partir de `/` au lieu du dossier personnel), **Barre des favoris** (aussi Ctrl+Maj+B). **Toujours afficher ces fichiers et dossiers cachés** : noms exacts séparés par des virgules (`.c64, .zshrc`), affichés même quand les fichiers cachés sont masqués ; la liste est enregistrée en quittant le champ (Entrée, Tab, autre onglet, fermeture). Voir [Fichiers cachés](03-affichage.md#fichiers-cachés). |
 
 L'affichage de chaque dossier (vue, taille, tri) n'est pas ici : il reste dans
 le menu *Affichage* et la barre d'outils (voir
@@ -47,8 +47,3 @@ le menu *Affichage* et la barre d'outils (voir
 | | |
 |---|---|
 | ![Onglet Intégrations](images/preferences-integrations.png) | Une case par outil de développement qui ajoute des boutons à la barre d'outils : **PHP / Symfony** et **Rust / Cargo**, cochées par défaut, et **JavaScript / Yarn (expérimental)**, décochée par défaut. Décochée, une intégration n'affiche plus ses boutons et ne lance plus rien. Voir [Outils de développement](09-outils-developpement.md). |
-
-En thème en relief, la fenêtre prend l'allure de Windows 98, onglets
-compris :
-
-![Préférences en Chicago 95](images/chicago95-preferences.png)

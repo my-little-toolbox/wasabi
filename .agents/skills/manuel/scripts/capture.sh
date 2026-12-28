@@ -1,33 +1,30 @@
 #!/usr/bin/env bash
-# Usage : capture.sh BASE scenario.sh dossier-à-ouvrir dossier-des-images [thème]
+# Usage : capture.sh BASE scenario.sh dossier-à-ouvrir dossier-des-images [couleurs]
 # Lance Wasabi sous Xvfb avec le dossier personnel de démonstration de
 # demo.sh (HOME, configuration, cache et corbeille dans BASE), puis lit le
 # scénario. Fonctions : click x y, rclick x y, dclick x y, move x y,
 # drag x1 y1 x2 y2, key touches…, type texte, pause s, go chemin (barre
 # d'adresse ; « ~ » accepté), shot nom (écran entier), shotwin nom titre
-# (une fenêtre à part : Préférences, boîte en thème en relief), crop,
-# window titre (identifiant), $W (fenêtre principale), $OUT.
+# (une fenêtre à part : Préférences, boîte de dialogue), crop,
+# window titre (identifiant), $W (fenêtre principale), $OUT, $PALETTE (jeu
+# de couleurs : son identifiant dans src/model/palette.rs).
 set -u
 BASE=$(realpath "$1"); SCENARIO=$(realpath "$2"); DIR=$3; mkdir -p "$4"; OUT=$(realpath "$4")
-THEME=${5:-light}
+PALETTE=${5:-chicago-95}
 ROOT=$(realpath "$(dirname "$0")/../../../..")
-# Thèmes tartan (communs avec Cracotte) : ceux du dépôt voisin ../tartan
-# (ou $TARTAN), puis la variante d'exemple du dépôt (chicago/ocean), dans
-# les données de la démo.
-TARTAN=${TARTAN:-$ROOT/../tartan/themes}
-mkdir -p "$BASE/alice/.local/share/tartan"
-[ -d "$TARTAN" ] && cp -r "$TARTAN"/. "$BASE/alice/.local/share/tartan/"
-cp -r "$ROOT/packaging/linux/themes"/. "$BASE/alice/.local/share/tartan/"
-sed -i "s|^theme=.*|theme=$THEME|" "$BASE/config/wasabi/preferences.conf"
+sed -i "s|^palette=.*|palette=$PALETTE|" "$BASE/config/wasabi/preferences.conf"
 # rustup et cargo restent ceux de l'utilisateur (bouton « Lancer », Makefile).
 export RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup} CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}
-export DISPLAY=:${XNUM:-98} HOME=$BASE/alice XDG_CONFIG_HOME=$BASE/config \
+export HOME=$BASE/alice XDG_CONFIG_HOME=$BASE/config \
   XDG_CACHE_HOME=$BASE/cache XDG_DATA_HOME=$BASE/alice/.local/share \
   XDG_DATA_DIRS=/nonexistent SHELL=/bin/bash \
   GTK_THEME=Adwaita LANG=fr_FR.UTF-8
 unset XDG_CURRENT_DESKTOP DBUS_SESSION_BUS_ADDRESS
-Xvfb "$DISPLAY" -screen 0 1000x650x24 >/dev/null 2>&1 & X=$!
-sleep 1
+# Un écran libre, choisi par Xvfb : d'autres captures peuvent tourner.
+Xvfb -displayfd 3 -screen 0 1000x650x24 3>"$BASE/display" >/dev/null 2>&1 & X=$!
+for _ in $(seq 50); do [ -s "$BASE/display" ] && break; sleep 0.1; done
+[ -s "$BASE/display" ] || { echo "Xvfb n'a pas démarré"; kill $X; exit 1; }
+DISPLAY=:$(cat "$BASE/display"); export DISPLAY
 (cd "$HOME" && exec "$ROOT/target/debug/wasabi" "$DIR") > "$BASE/run.log" 2>&1 & A=$!
 trap 'kill $A 2>/dev/null; sleep 0.3; kill $X 2>/dev/null; wait 2>/dev/null' EXIT
 sleep 4
@@ -47,7 +44,7 @@ key()   { xdotool key --delay 120 "$@"; sleep 0.6; }
 type()  { xdotool type --delay 40 "$1"; sleep 0.6; }
 pause() { sleep "$1"; }
 shot()  { sleep 1; import -window root "$OUT/$1.png"; echo "→ $1.png"; }
-go() { click 500 "${ADDRESS_Y:-87}"; key ctrl+a; type "$1"; key Return; sleep 1; move 995 600; }
+go() { click 500 97; key ctrl+a; type "$1"; key Return; sleep 1; move 995 600; }
 # Recadre une capture : crop nom largeur hauteur [x y].
 crop() { mogrify -crop "$2x$3+${4:-0}+${5:-0}" +repage "$OUT/$1.png"; }
 # Fenêtre dont le titre commence par $1 (xdotool ne sait pas chercher l'UTF-8).
@@ -56,6 +53,13 @@ window() {
   for i in $(xdotool search --name ""); do
     [ "$i" != "$W" ] && case "$(xdotool getwindowname "$i" 2>/dev/null)" in "$1"*) echo "$i"; return ;; esac
   done
+}
+# Ferme (Échap) la fenêtre à part dont le titre commence par $1 : c'est elle
+# qui a le clavier, à rendre ensuite à la fenêtre principale.
+ferme() {
+  local id; id=$(window "$1")
+  [ -n "$id" ] && xdotool windowfocus "$id" || echo "fenêtre absente : $1"
+  key Escape; xdotool windowfocus "$W"; sleep 0.5
 }
 shotwin() {
   sleep 1; local id; id=$(window "$2")

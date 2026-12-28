@@ -121,8 +121,5 @@ cours, **sans valider** : taper `vim `, déposer un fichier, puis Entrée.
 ## Émulation et couleurs
 
 Séquences xterm, 256 couleurs et couleurs exactes, écran alternatif (less,
-vim, htop). Les couleurs viennent du [thème](12-themes.md) (clés
-`terminal_*`) : les thèmes livrés ont un terminal sombre ; Chicago 95 reprend
-la palette de l'invite MS-DOS.
-
-![Terminal en Chicago 95](images/chicago95-terminal.png)
+vim, htop). Les couleurs sont celles de l'invite MS-DOS (palette VGA, bleu
+éclairci), quel que soit le [jeu de couleurs](12-couleurs.md).

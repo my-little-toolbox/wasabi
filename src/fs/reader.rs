@@ -7,7 +7,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::entry::{FileEntry, is_hidden};
+use super::entry::FileEntry;
 
 /// Tous les éléments d'un dossier (cachés compris, non triés).
 pub fn read_entries(dir: &Path) -> io::Result<Vec<FileEntry>> {
@@ -27,19 +27,4 @@ pub fn subdirectories(dir: &Path) -> io::Result<impl Iterator<Item = PathBuf>> {
             Err(_) => false,
         })
         .map(|e| e.path()))
-}
-
-/// Indique si un dossier a des sous-dossiers : `(visibles, quelconques)`.
-pub fn probe_subdirectories(dir: &Path) -> (bool, bool) {
-    let Ok(dirs) = subdirectories(dir) else {
-        return (false, false);
-    };
-    let mut any = false;
-    for path in dirs {
-        if !is_hidden(&path) {
-            return (true, true);
-        }
-        any = true;
-    }
-    (false, any)
 }

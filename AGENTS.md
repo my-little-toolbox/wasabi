@@ -1,11 +1,11 @@
 # AGENTS.md — Wasabi
 
-Explorateur de fichiers Linux en Rust + egui (eframe 0.37), avec la **disposition**
-de celui de Windows 98. « Windows 98 » désigne la mise en page, pas l'apparence :
-le style par défaut est celui d'egui ; l'habillage rétro est le thème optionnel
-« Chicago 95 ». Les thèmes autres que clair et sombre viennent de **tartan**
-(`../tartan`, feuilles de style mini-CSS communes avec Cracotte, dépendance
-par chemin en attendant son dépôt GitHub).
+Explorateur de fichiers Linux en Rust + egui (eframe 0.37), avec la disposition
+et l'allure de celui de Windows 98. **Un seul style** à maintenir (`theme/`) ;
+l'utilisateur ne choisit que les couleurs (`model/palette.rs`). Pas de système
+de thèmes, pas de feuilles de style : essayé avec **tartan**, abandonné à sa
+demande. Wasabi ne dépend plus de tartan, mais la bibliothèque de Cracotte,
+elle, l'utilise encore : `../tartan` reste nécessaire pour compiler.
 
 Le `README.md` décrit les fonctionnalités et le comportement ; `manuel/` est
 le manuel de l'utilisateur, illustré. Ce fichier dit comment travailler sur le
@@ -37,10 +37,10 @@ cargo test
 ## Architecture
 
 ```
-src/app/       état global, exécution des actions, tâches, thème, préférences
+src/app/       état global, exécution des actions, tâches, couleurs, préférences
 src/model/     état sans affichage (aucun egui)
 src/fs/        accès disque (aucun egui)
-src/desktop/   thème clair/sombre du bureau (D-Bus) ; dnd/ (XDND) ;
+src/desktop/   échanges avec le bureau : dnd/ (XDND) ;
                clipboard/ : sélection CLIPBOARD d'X11 pour les fichiers
                (connexion et fil à part, XFixes ; sans egui)
 src/thumbnail/ miniatures (cache freedesktop, fils d'arrière-plan)
@@ -81,11 +81,11 @@ src/terminal/  terminaux intégrés : shell en pseudo-terminal (alacritty_termin
                son propre fil), dossier partagé avec l'explorateur par le
                terminal actif (sync.rs) ; onglets dans app/terminal.rs
 src/ui/        une zone de la fenêtre par module
-src/theme/     catalogue des thèmes (clair, sombre, tartan), Skin et Parts
-               (composants du thème tartan), chrome, icônes SVG, dossiers
-               illustrés
+src/theme/     le style : metrics.rs (tailles, marges), bevel.rs (reliefs),
+               skin.rs (couleurs déduites de la palette), chrome.rs (cadres,
+               boutons, menus), barres de défilement, onglets, terminal,
+               icônes SVG, dossiers illustrés
 assets/icons/  icônes SVG originales
-assets/themes/ ciel de nuit des thèmes sombres (dark/icons/info-backdrop.svg)
 packaging/linux/ lanceur .desktop, métadonnées AppStream, install.sh ;
                appimage/ : AppImage construite dans Docker (AlmaLinux 9)
 manuel/        manuel de l'utilisateur (Markdown lu sur GitHub **et** intégré
@@ -117,14 +117,13 @@ déplacement de code, supprimer l'ancien fichier.
    `app/tree_loading.rs` (`TreeNode` ne lit jamais le disque). Un dossier peut
    avoir des dizaines de milliers d'enfants : pas de recherche linéaire par
    enfant dans le fil de l'interface.
-3. **Aucune couleur en dur dans `ui/`** : passer par `theme::Skin` et
-   `theme::chrome`, et vérifier clair, sombre, les thèmes tartan
-   (`chicago/95`, `cde/classic`) et une variante en relief sur fond sombre
-   (`packaging/linux/themes/chicago/ocean.css`). Couleurs, reliefs, marges
-   et taille du texte d'un thème en relief se lisent dans son CSS
-   (`Skin::parts`, `bevel::Part`), jamais en constantes. `skin.beveled`
-   (les boutons du thème ont un relief) remplace tout test sur
-   « Chicago 95 ».
+3. **Aucune couleur ni marge en dur dans `ui/`** : les couleurs par
+   `theme::Skin`, le dessin par `theme::chrome`, les tailles et marges dans
+   `theme/metrics.rs`. Texte sur un panneau, un bouton, un menu : `text`,
+   `weak_text` ; sur une liste ou un champ : `field_text`, `weak_field_text`
+   (`chrome::field_text`, `widgets::line_edit`). Vérifier avec `chicago-95`,
+   un jeu sombre (`dusk-blue`) et `underwater` (texte blanc sur les fenêtres,
+   noir dans les listes).
 4. Icônes **originales** en SVG : ne pas reproduire celles de Microsoft.
 5. `git` ne se lance que par `git/command.rs`, qui empêche la configuration d'un
    dépôt d'exécuter des programmes. Toute nouvelle sous-commande doit respecter
@@ -139,16 +138,15 @@ déplacement de code, supprimer l'ancien fichier.
    dossier va dans `FolderView` et `fs/folder_views.rs` (fichier `.wasabicfg`
    du dossier, lu par `app/loading.rs`, écrit par `app/view_saving.rs` :
    jamais dans le fil de l'interface).
-8. Toute boîte de dialogue passe par `ui/modal.rs` (`tartan::modal`), avec
-   son sélecteur `wasabi-modal-*` et sa famille (`modal-confirm`…), jamais
-   `Modal` ou `Window` d'egui directement : le thème choisit son rendu
-   (`mode: web` dans la fenêtre, `system` en fenêtre du système à part,
-   ni redimensionnable ni réductible ; Chicago 95 : `system`). Une nouvelle
-   boîte ajoute son sélecteur à `tartan::COMPONENTS`. Ne sont pas des
-   boîtes de dialogue : « Préférences », « Propriétés », tâches, aide
-   (toujours à part), bulle « Nouveau favori », mode « aperçu ».
+8. Toute boîte de dialogue passe par `ui/modal.rs` (`modal::show`), jamais
+   `Modal` ou `Window` d'egui directement : fenêtre du système à part, à la
+   taille de son contenu, ni redimensionnable ni réductible, fenêtre
+   principale bloquée. Son contenu n'est dessiné qu'une fois par image : pas
+   de `Grid`. Ne sont pas des boîtes de dialogue : « Préférences »,
+   « Propriétés », tâches, aide (toujours à part), bulle « Nouveau favori »,
+   mode « aperçu ».
 9. **Le manuel suit le code** : toute modification visible par
-   l'utilisateur (fonction, menu, raccourci, réglage, thème, icône, limite)
+   l'utilisateur (fonction, menu, raccourci, réglage, couleurs, icône, limite)
    met à jour `manuel/` dans la même livraison, captures comprises (skill
    `manuel`). Chemins relatifs uniquement : il est lu sur GitHub et dans
    l'aide intégrée ; `cargo test` vérifie ses liens, ancres et images.
@@ -168,7 +166,7 @@ aussi visible sous `.claude/skills`).
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
 
-## État au 22/12/2026 : version 0.50.0
+## État au 28/12/2026 : version 0.54.0
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -472,7 +470,29 @@ boîte `wasabi-modal-close-terminal` si un programme y tourne :
 (`DirectorySync::update` avec `None` pour les autres, `follow` au retour,
 qui emmène l'explorateur dans son dossier) ; `run_job` (Makefile, `cargo
 run`, éditeur) va dans l'actif, ou un nouveau terminal s'il est occupé
-(`Tab::is_busy` : programme au premier plan ou `DirectorySync::is_occupied`).
+(`Tab::is_busy` : programme au premier plan ou `DirectorySync::is_occupied`) ;
+éléments cachés toujours affichés (champ de l'onglet « Affichage » des
+préférences, noms exacts séparés par des virgules : `model/always_shown.rs`,
+clé `always_shown=`, `Action::SetAlwaysShown`, `UiState::always_shown_draft`) :
+liste, arborescence et complétion passent par `Settings::shows_hidden(nom)`,
+jamais par `show_hidden` seul ; `tree::Subdirs::Hidden` garde les noms pour
+la case [+] ;
+fin des thèmes (0.52.0) : tartan, clair, sombre, automatique, CDE et la
+lecture du thème du bureau sont retirés ; Chicago 95 réintégré comme
+style unique (tout ce qui précède sur `theme.conf`, tartan, `Skin::parts`,
+`skin.beveled`, « thème en relief » ou plat est de l'histoire), avec 43 jeux de couleurs
+(`model/palette.rs` : Chicago 95 et les 42 préréglages de Redmond97 SE, sans
+l'allure XP, refusée), onglet « Couleurs » des préférences,
+`Action::SetPalette`, clé `palette=` (`theme=` ignorée) ; texte des fenêtres
+et texte des listes distincts (`Skin::text`, `Skin::field_text`), contraste
+de 4,5 au moins vérifié par un test (texte blanc pour Dangerous Creatures,
+Mystery et Underwater, illisibles à l'origine) ; terminal toujours en
+palette MS-DOS ; captures du manuel en parallèle, chacune sur un écran
+virtuel libre ; champs de saisie tous en creux (0.53.0 : `widgets::line_edit`,
+`widgets::number_field`, test `every_field_is_sunken`) ; cases et boutons radio des boîtes de
+dialogue creusés comme ceux des menus (0.54.0 : `chrome::check_box`,
+`radio_value`, `dialog_toggle`, à la place de `dialog_controls` ; test
+`every_toggle_is_sunken`).
 Toutes sont livrées.
 
 **Jamais testé** : glisser-déposer sur un vrai bureau (essayé sous Xvfb avec

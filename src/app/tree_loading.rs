@@ -144,8 +144,13 @@ mod tests {
             .map(|c| c.name.as_str())
             .collect();
         assert_eq!(names, ["a", "vide"]);
-        assert!(root.find(&base.join("a")).unwrap().is_expandable(false));
-        assert!(!root.find(&base.join("vide")).unwrap().is_expandable(true));
+        assert!(root.find(&base.join("a")).unwrap().is_expandable(|_| false));
+        assert!(
+            !root
+                .find(&base.join("vide"))
+                .unwrap()
+                .is_expandable(|_| true)
+        );
         std::fs::remove_dir_all(base).unwrap();
     }
 }

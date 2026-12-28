@@ -2,6 +2,7 @@
 //! compléter ce qui est tapé. Aucune dépendance à egui ici ; la lecture se fait
 //! hors du fil de l'interface (`crate::completion`).
 
+use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -75,14 +76,17 @@ impl Listing {
     /// Les `LIMIT` premiers éléments dont le nom commence par `word` (sans
     /// tenir compte de la casse), plus celui qui porte exactement ce nom s'il
     /// existe : il dit que la saisie désigne un élément réel. Les éléments cachés ne sont proposés que si
-    /// on les affiche, ou si `word` commence par un point.
-    pub fn matching(&self, word: &str, show_hidden: bool) -> Vec<Candidate> {
+    /// on les affiche (`shows_hidden`, d'après leur nom), ou si `word`
+    /// commence par un point.
+    pub fn matching(&self, word: &str, shows_hidden: impl Fn(&OsStr) -> bool) -> Vec<Candidate> {
         let lower = word.to_lowercase();
-        let hidden = show_hidden || word.starts_with('.');
+        let shown = |name: &str| {
+            !name.starts_with('.') || word.starts_with('.') || shows_hidden(OsStr::new(name))
+        };
         let mut found: Vec<Candidate> = self
             .entries
             .iter()
-            .filter(|(name, c)| name.starts_with(&lower) && (hidden || !c.name.starts_with('.')))
+            .filter(|(name, c)| name.starts_with(&lower) && shown(&c.name))
             .take(LIMIT)
             .map(|(_, c)| c.clone())
             .collect();
@@ -130,7 +134,7 @@ mod tests {
             candidate("Bravo", true),
         ]);
         let names: Vec<_> = listing
-            .matching("", false)
+            .matching("", |_| false)
             .into_iter()
             .map(|c| c.insert())
             .collect();
@@ -146,7 +150,7 @@ mod tests {
             candidate("Musique", true),
         ]);
         let names: Vec<_> = listing
-            .matching("doc", false)
+            .matching("doc", |_| false)
             .into_iter()
             .map(|c| c.name)
             .collect();
@@ -156,9 +160,10 @@ mod tests {
     #[test]
     fn hidden_entries_only_when_asked() {
         let listing = Listing::new(vec![candidate(".config", true), candidate("code", true)]);
-        assert_eq!(listing.matching("", false).len(), 1);
-        assert_eq!(listing.matching("", true).len(), 2);
-        assert_eq!(listing.matching(".", false)[0].name, ".config");
+        assert_eq!(listing.matching("", |_| false).len(), 1);
+        assert_eq!(listing.matching("", |_| true).len(), 2);
+        assert_eq!(listing.matching("", |n| n == ".config").len(), 2);
+        assert_eq!(listing.matching(".", |_| false)[0].name, ".config");
     }
 
     #[test]
@@ -168,8 +173,11 @@ mod tests {
                 .map(|i| candidate(&format!("f{i:02}"), false))
                 .collect(),
         );
-        assert_eq!(listing.matching("f", false).len(), LIMIT);
-        assert_eq!(listing.matching("f07", false), [candidate("f07", false)]);
+        assert_eq!(listing.matching("f", |_| false).len(), LIMIT);
+        assert_eq!(
+            listing.matching("f07", |_| false),
+            [candidate("f07", false)]
+        );
 
         // Le fichier « doc » vient après dix dossiers « doc… » : ajouté quand
         // même, en onzième.
@@ -179,7 +187,7 @@ mod tests {
                 .chain([candidate("doc", false)])
                 .collect(),
         );
-        let found = listing.matching("doc", false);
+        let found = listing.matching("doc", |_| false);
         assert_eq!(found.len(), LIMIT + 1);
         assert_eq!(found[LIMIT], candidate("doc", false));
     }
@@ -190,7 +198,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         std::fs::write(dir.join("file.txt"), "x").unwrap();
         let listing = Listing::read(&dir).unwrap();
-        let found = listing.matching("", false);
+        let found = listing.matching("", |_| false);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(
             found,

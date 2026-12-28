@@ -93,7 +93,10 @@ impl TreeUi<'_, '_> {
             return;
         }
         let current = &self.view.directory.path;
-        let show_hidden = self.view.settings.show_hidden;
+        let settings = self.view.settings;
+        let shown = |c: &TreeNode| {
+            !c.hidden || c.path.file_name().is_some_and(|n| settings.shows_hidden(n))
+        };
         // Un dossier caché reste affiché s'il mène au dossier courant (sauf
         // la corbeille, qui a son entrée à part).
         let leads_here =
@@ -102,7 +105,7 @@ impl TreeUi<'_, '_> {
             .children
             .iter()
             .flatten()
-            .filter(|c| show_hidden || !c.hidden || leads_here(c))
+            .filter(|c| shown(c) || leads_here(c))
             .collect();
 
         self.guides.push(!is_last);
@@ -142,7 +145,7 @@ impl TreeUi<'_, '_> {
                 text: place.label,
                 width: text_width,
             };
-            name.paint(ui, rect, response.hovered(), selected || targeted);
+            name.paint(ui, rect, selected || targeted);
         }
 
         if response.clicked() {
@@ -172,7 +175,7 @@ impl TreeUi<'_, '_> {
             Align2::LEFT_CENTER,
             "Lecture…",
             skin.font.clone(),
-            skin.weak_text,
+            skin.weak_field_text,
         );
     }
 
@@ -220,7 +223,7 @@ impl TreeUi<'_, '_> {
 
         let targeted = drag_drop::offer(ui, self.state, rect, &node.path);
 
-        let expandable = node.is_expandable(self.view.settings.show_hidden)
+        let expandable = node.is_expandable(|name| self.view.settings.shows_hidden(name))
             || (node.expanded && node.children.as_ref().is_some_and(|c| !c.is_empty()));
         // Centre de la colonne qui porte la case [+]/[-].
         let column = |level: usize| rect.left() + 9.0 + level as f32 * INDENT;
@@ -229,20 +232,17 @@ impl TreeUi<'_, '_> {
         if ui.is_rect_visible(rect) {
             let x = column(depth);
             let y = rect.center().y;
-            // Les pointillés sont propres à « Chicago 95 ».
-            if skin.beveled {
-                let painter = ui.painter();
-                for (level, continues) in self.guides.iter().enumerate().skip(1) {
-                    if *continues {
-                        let x = column(level);
-                        dotted(painter, pos2(x, rect.top()), pos2(x, rect.bottom()), &skin);
-                    }
+            let painter = ui.painter();
+            for (level, continues) in self.guides.iter().enumerate().skip(1) {
+                if *continues {
+                    let x = column(level);
+                    dotted(painter, pos2(x, rect.top()), pos2(x, rect.bottom()), &skin);
                 }
-                if !is_root {
-                    let bottom = if is_last { y } else { rect.bottom() };
-                    dotted(painter, pos2(x, rect.top()), pos2(x, bottom), &skin);
-                    dotted(painter, pos2(x, y), pos2(x + 11.0, y), &skin);
-                }
+            }
+            if !is_root {
+                let bottom = if is_last { y } else { rect.bottom() };
+                dotted(painter, pos2(x, rect.top()), pos2(x, bottom), &skin);
+                dotted(painter, pos2(x, y), pos2(x + 11.0, y), &skin);
             }
 
             let icon_rect = Rect::from_min_size(pos2(x + 11.0, rect.top() + 1.0), vec2(16.0, 16.0));
@@ -273,10 +273,10 @@ impl TreeUi<'_, '_> {
                 text: label,
                 width: text_width,
             };
-            name.paint(ui, rect, response.hovered(), selected || targeted);
+            name.paint(ui, rect, selected || targeted);
 
             if expandable {
-                chrome::tree_toggle(ui, self.view.icons, toggle, node.expanded, &response);
+                chrome::tree_toggle(ui, self.view.icons, toggle, node.expanded);
             }
         }
 
@@ -344,13 +344,9 @@ struct Label<'a> {
 }
 
 impl Label<'_> {
-    /// Surligné quand la ligne est sélectionnée ou visée par un dépôt ; fond
-    /// de survol sinon.
-    fn paint(&self, ui: &Ui, row: Rect, hovered: bool, highlighted: bool) {
+    /// Surligné quand la ligne est sélectionnée ou visée par un dépôt.
+    fn paint(&self, ui: &Ui, row: Rect, highlighted: bool) {
         let highlight = widgets::label_highlight(self.left, row, self.width);
-        if hovered && !highlighted {
-            chrome::hover(ui, highlight);
-        }
         let color = widgets::selection_colors(ui, highlight, highlighted);
         ui.painter().text(
             pos2(self.left, row.center().y),
@@ -369,7 +365,7 @@ fn dotted(painter: &Painter, from: Pos2, to: Pos2, skin: &Skin) {
     let mut offset = 0.0;
     while offset < length {
         let dot = Rect::from_min_size(from + direction * offset, vec2(1.0, 1.0));
-        painter.rect_filled(dot, 0.0, skin.weak_text);
+        painter.rect_filled(dot, 0.0, skin.weak_field_text);
         offset += 2.0;
     }
 }

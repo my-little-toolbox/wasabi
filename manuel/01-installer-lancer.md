@@ -14,8 +14,8 @@
   sudo apt install build-essential libxkbcommon-x11-0 libgl1 libegl1 libfontconfig1 xdg-utils
   ```
 
-- Les dépôts **tartan** (thèmes) et **Cracotte** (rendu des documents
-  `.crac`) à côté de celui de Wasabi : `../tartan` et `../cracotte`.
+- Le dépôt **Cracotte** (rendu des documents `.crac`) à côté de celui de
+  Wasabi (`../cracotte`), et **tartan**, dont Cracotte dépend (`../tartan`).
 - Facultatif : `git` (2.26 ou plus) pour l'[état Git](10-git.md), la CLI
   `symfony` pour les [boutons Symfony](09-outils-developpement.md#projets-php--serveur-et-proxy-symfony),
   `cargo` et `make` pour les autres outils de développement.
@@ -63,8 +63,7 @@ xdg-mime default wasabi.desktop inode/directory
 
 ## AppImage : un seul fichier, sans installation
 
-Une AppImage est un fichier unique qui contient Wasabi et les thèmes tartan
-(Chicago 95, CDE). Elle tourne sans rien installer ni compiler sur RHEL 9,
+Une AppImage est un fichier unique qui contient Wasabi. Elle tourne sans rien installer ni compiler sur RHEL 9,
 Debian 12, Ubuntu 22.04, Fedora et leurs versions suivantes :
 
 ```bash
@@ -75,11 +74,10 @@ chmod +x wasabi-0.49.0-linux-x86_64.AppImage
 
 Sur un système sans FUSE (un conteneur, par exemple), ajouter
 `--appimage-extract-and-run`. L'AppImage ne s'ajoute pas au menu des
-applications et ne se met pas à jour toute seule. Des thèmes tartan
-installés sur la machine l'emportent sur ceux qu'elle contient.
+applications et ne se met pas à jour toute seule.
 
 Pour la fabriquer depuis les sources, seul **Docker** est nécessaire (ni
-Rust ni paquets système) ; `../tartan` et `../cracotte` doivent être à côté
+Rust ni paquets système) ; `../cracotte` et `../tartan` doivent être à côté
 du dépôt :
 
 ```bash

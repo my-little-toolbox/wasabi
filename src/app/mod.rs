@@ -25,7 +25,6 @@ use eframe::egui;
 
 use crate::apps::Applications;
 use crate::completion::Completions;
-use crate::desktop::color_scheme::ColorScheme;
 use crate::desktop::dnd::Dnd;
 use crate::fs::path::home_dir;
 use crate::fs::preferences;
@@ -36,10 +35,10 @@ use crate::model::action::Action;
 use crate::model::directory::Directory;
 use crate::model::history::History;
 use crate::model::integration::Integration;
+use crate::model::palette::Palette;
 use crate::model::settings::Settings;
 use crate::preview::{Documents, Pictures, TextPreviews};
 use crate::symfony::SymfonyService;
-use crate::theme::catalog::Catalog;
 use crate::theme::icons::Icons;
 use crate::thumbnail::Thumbnails;
 use crate::ui::{self, UiState};
@@ -90,13 +89,10 @@ pub struct ExplorerApp {
     pointer_injected: bool,
     /// Fichiers copiés ou coupés, et presse-papiers du système.
     clipboard: clipboard::Clipboard,
-    color_scheme: ColorScheme,
     /// Terminaux intégrés, le premier lancé au premier affichage.
     terminal: Option<terminal::TerminalState>,
-    /// Thèmes livrés et thèmes de l'utilisateur.
-    themes: Catalog,
-    /// Identifiant du thème appliqué à l'écran.
-    applied_theme: Option<String>,
+    /// Jeu de couleurs appliqué à l'écran.
+    applied_palette: Option<&'static Palette>,
     /// Fichier des préférences (absent sans dossier personnel).
     preferences_file: Option<PathBuf>,
     saved_settings: Settings,
@@ -149,10 +145,8 @@ impl ExplorerApp {
             refresh_at: Vec::new(),
             pointer_injected: false,
             clipboard: clipboard::Clipboard::new(&cc.egui_ctx),
-            color_scheme: ColorScheme::watch(&cc.egui_ctx),
             terminal: None,
-            themes: Catalog::load(),
-            applied_theme: None,
+            applied_palette: None,
             preferences_file,
             saved_settings: settings.persistent(),
             folder_views: FolderViewStore::new(&cc.egui_ctx),
@@ -162,7 +156,7 @@ impl ExplorerApp {
         if let Some(problem) = app.bookmarks.problem.take() {
             app.ui_state.report(problem);
         }
-        // Avant la première image : pas d'éclair dans un autre thème.
+        // Avant la première image : pas d'éclair dans d'autres couleurs.
         app.sync_appearance(&cc.egui_ctx);
         let root = app.tree.expand();
         app.read_tree(root.into_iter().collect());
@@ -339,7 +333,6 @@ impl eframe::App for ExplorerApp {
             history: &self.history,
             tree: &self.tree,
             icons: &self.icons,
-            themes: &self.themes,
             bookmarks: &self.bookmarks.bookmarks,
             terminal: self
                 .terminal

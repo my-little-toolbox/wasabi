@@ -6,7 +6,7 @@ use super::gestures::{self, Item};
 use super::vertical_scroll;
 use crate::fs::entry::FileEntry;
 use crate::model::action::Action;
-use crate::theme::{Skin, chrome};
+use crate::theme::Skin;
 use crate::ui::git_status;
 use crate::ui::widgets::Hint;
 use crate::ui::{UiState, View, widgets};
@@ -87,14 +87,6 @@ fn cell(
         pos2(rect.center().x - icon / 2.0, rect.top() + 6.0),
         vec2(icon, icon),
     );
-    // Thèmes d'egui : toute la case réagit au survol et à la sélection.
-    if !skin.beveled {
-        if selected {
-            chrome::selection(ui, ui.painter(), hit);
-        } else if response.hovered() && !state.mouse_gesture() {
-            chrome::hover(ui, hit);
-        }
-    }
     let tint = skin.item_tint(selected, entry.hidden);
     widgets::entry_picture(ui, view, entry, icon_rect, tint);
     if entry.is_dir()
@@ -109,7 +101,7 @@ fn cell(
     let color = if selected {
         skin.selection_text
     } else {
-        skin.text
+        skin.field_text
     };
     let painter = ui.painter();
     // La première ligne garde une place pour la pastille.
@@ -126,7 +118,7 @@ fn cell(
     let galley = painter.layout_job(job);
 
     let anchor = pos2(rect.center().x, icon_rect.bottom() + 3.0);
-    if selected && skin.beveled {
+    if selected {
         let background = galley
             .rect
             .translate(anchor.to_vec2())

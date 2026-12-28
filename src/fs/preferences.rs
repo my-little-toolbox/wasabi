@@ -13,10 +13,11 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::model::always_shown::AlwaysShown;
 use crate::model::editor::Editor;
 use crate::model::integration::Integration;
-use crate::model::settings::{IconSize, Settings, SortColumn, ThemeChoice, ViewMode};
-use tartan::catalog::is_valid_id;
+use crate::model::palette::Palette;
+use crate::model::settings::{IconSize, Settings, SortColumn, ViewMode};
 
 /// Nom écrit dans le fichier pour chaque valeur, et l'inverse. Le `match`
 /// de `$name` est exhaustif : une variante ajoutée sans nom ne compile pas.
@@ -37,28 +38,6 @@ macro_rules! names {
     };
 }
 
-fn theme_name(value: &ThemeChoice) -> &str {
-    match value {
-        ThemeChoice::Auto => "auto",
-        ThemeChoice::Named(id) => id,
-    }
-}
-
-/// `auto`, `light`, `dark`, ou `famille/variante` d'un thème tartan.
-/// `chicago95`, thème livré avant tartan, devient `chicago/95`.
-fn parse_theme(text: &str) -> Option<ThemeChoice> {
-    let named = |id: &str| Some(ThemeChoice::Named(id.to_owned()));
-    match text {
-        "auto" => Some(ThemeChoice::Auto),
-        "light" | "dark" => named(text),
-        "chicago95" => named("chicago/95"),
-        _ => {
-            let (family, variant) = text.split_once('/')?;
-            (is_valid_id(family) && is_valid_id(variant))
-                .then(|| ThemeChoice::Named(text.to_owned()))
-        }
-    }
-}
 names!(view_name, parse_view, ViewMode {
     Icons => "icons",
     Details => "details",
@@ -120,8 +99,9 @@ fn parse(text: &str) -> Settings {
         };
         let value = value.trim();
         match key.trim() {
-            "theme" => set(&mut s.theme, parse_theme(value)),
+            "palette" => set(&mut s.palette, Palette::from_id(value)),
             "show_hidden" => set(&mut s.show_hidden, value.parse().ok()),
+            "always_shown" => s.always_shown = AlwaysShown::parse(value),
             "full_tree" => set(&mut s.full_tree, value.parse().ok()),
             "gitignore_declined" => set(&mut s.gitignore_declined, value.parse().ok()),
             "hide_bookmarks_bar" => set(&mut s.hide_bookmarks_bar, value.parse().ok()),
@@ -146,10 +126,11 @@ fn parse(text: &str) -> Settings {
 fn serialize(s: &Settings) -> String {
     let mut text = format!(
         "# Préférences de Wasabi\n\
-         theme={}\nshow_hidden={}\nfull_tree={}\ngitignore_declined={}\n\
+         palette={}\nshow_hidden={}\nalways_shown={}\nfull_tree={}\ngitignore_declined={}\n\
          hide_bookmarks_bar={}\neditor={}\neditor_in_terminal={}\n",
-        theme_name(&s.theme),
+        s.palette.id,
         s.show_hidden,
+        s.always_shown,
         s.full_tree,
         s.gitignore_declined,
         s.hide_bookmarks_bar,
@@ -174,8 +155,9 @@ mod tests {
         assert_eq!(load(&path), Settings::default());
 
         let settings = Settings {
-            theme: ThemeChoice::Named("chicago/95".to_owned()),
+            palette: Palette::from_id("wheat").unwrap(),
             show_hidden: true,
+            always_shown: AlwaysShown::parse(".c64, .zshrc"),
             full_tree: true,
             gitignore_declined: true,
             hide_bookmarks_bar: true,
@@ -216,12 +198,6 @@ mod tests {
 
     #[test]
     fn every_name_reads_back() {
-        for theme in [
-            ThemeChoice::Auto,
-            ThemeChoice::Named("chicago/ocean".to_owned()),
-        ] {
-            assert_eq!(parse_theme(theme_name(&theme)), Some(theme));
-        }
         for size in IconSize::ALL {
             assert_eq!(parse_size(size_name(size)), Some(size));
         }
@@ -234,24 +210,19 @@ mod tests {
         }
     }
 
-    /// Le thème livré avant tartan devient sa variante tartan ; un ancien
-    /// thème de l'utilisateur (nom simple) n'est plus un choix.
+    /// L'ancienne clé `theme` n'est plus lue : Chicago 95 la remplace.
     #[test]
-    fn former_themes_are_migrated() {
-        let theme = |t: &str| parse_theme(t);
-        let named = |id: &str| Some(ThemeChoice::Named(id.to_owned()));
-        assert_eq!(theme("chicago95"), named("chicago/95"));
-        assert_eq!(theme("dark"), named("dark"));
-        assert_eq!(theme("cde/classic"), named("cde/classic"));
-        for bad in ["ocean", "a/../b", "../x", "a/b/c", "/abs"] {
-            assert_eq!(theme(bad), None, "{bad}");
+    fn former_themes_become_the_default() {
+        for old in ["auto", "dark", "chicago/95", "cde/classic"] {
+            let settings = parse(&format!("theme={old}\n"));
+            assert_eq!(settings.palette, Palette::DEFAULT, "{old}");
         }
     }
 
     #[test]
     fn ignores_invalid_lines() {
-        let s = parse("theme=../fluo\nn'importe quoi\nfutur=1\n show_hidden = true \neditor=\n");
-        assert_eq!(s.theme, ThemeChoice::Auto);
+        let s = parse("palette=fluo\nn'importe quoi\nfutur=1\n show_hidden = true \neditor=\n");
+        assert_eq!(s.palette, Palette::DEFAULT);
         assert!(s.show_hidden);
         assert_eq!(s.editor, Editor::default());
     }

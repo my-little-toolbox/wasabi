@@ -7,6 +7,7 @@
 //! réseau lent ne fige pas la fenêtre.
 
 use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -14,12 +15,28 @@ use super::entry::{display_name, is_hidden};
 use super::reader;
 
 /// Ce qu'un dossier contient comme sous-dossiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Subdirs {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Subdirs {
     /// Au moins un sous-dossier non caché.
-    pub visible: bool,
-    /// Au moins un sous-dossier, caché ou non.
-    pub any: bool,
+    Visible,
+    /// Aucun non caché : noms des sous-dossiers cachés (vide : aucun). Les
+    /// réglages disent lesquels s'affichent, sans relire le disque.
+    Hidden(Vec<OsString>),
+}
+
+impl Subdirs {
+    /// S'arrête au premier sous-dossier non caché.
+    fn of(paths: impl IntoIterator<Item = impl AsRef<Path>>) -> Self {
+        let mut hidden = Vec::new();
+        for path in paths {
+            let path = path.as_ref();
+            if !is_hidden(path) {
+                return Self::Visible;
+            }
+            hidden.extend(path.file_name().map(OsStr::to_owned));
+        }
+        Self::Hidden(hidden)
+    }
 }
 
 #[derive(Debug)]
@@ -49,12 +66,12 @@ impl TreeNode {
         }
     }
 
-    /// Faut-il dessiner la case [+]/[-] ?
-    pub fn is_expandable(&self, show_hidden: bool) -> bool {
-        match self.subdirs {
-            None => true,
-            Some(s) if show_hidden => s.any,
-            Some(s) => s.visible,
+    /// Faut-il dessiner la case [+]/[-] ? `shows_hidden` dit si un dossier
+    /// caché de ce nom est affiché.
+    pub fn is_expandable(&self, shows_hidden: impl Fn(&OsStr) -> bool) -> bool {
+        match &self.subdirs {
+            None | Some(Subdirs::Visible) => true,
+            Some(Subdirs::Hidden(names)) => names.iter().any(|n| shows_hidden(n)),
         }
     }
 
@@ -189,10 +206,7 @@ impl TreeNode {
             // `reveal`).
             Err(_) => old,
         };
-        node.subdirs = Some(Subdirs {
-            visible: children.iter().any(|c| !c.hidden),
-            any: !children.is_empty(),
-        });
+        node.subdirs = Some(Subdirs::of(children.iter().map(|c| &c.path)));
         node.children = Some(children);
     }
 
@@ -201,10 +215,10 @@ impl TreeNode {
         let Some(children) = self.find_mut(dir).and_then(|n| n.children.as_mut()) else {
             return;
         };
-        let probes: HashMap<PathBuf, Subdirs> = probes.into_iter().collect();
+        let mut probes: HashMap<PathBuf, Subdirs> = probes.into_iter().collect();
         for child in children.iter_mut() {
-            if let Some(subdirs) = probes.get(&child.path) {
-                child.subdirs = Some(*subdirs);
+            if let Some(subdirs) = probes.remove(&child.path) {
+                child.subdirs = Some(subdirs);
             }
         }
     }
@@ -221,8 +235,7 @@ pub fn list(dir: &Path) -> io::Result<Vec<PathBuf>> {
 
 /// Sous-dossiers que contient `dir`. Lit le disque.
 pub fn probe(dir: &Path) -> Subdirs {
-    let (visible, any) = reader::probe_subdirectories(dir);
-    Subdirs { visible, any }
+    reader::subdirectories(dir).map_or(Subdirs::Hidden(Vec::new()), Subdirs::of)
 }
 
 #[cfg(test)]
@@ -261,8 +274,13 @@ mod tests {
         assert!(root.find(&base.join("a/b")).unwrap().expanded);
         assert!(!root.find(&base.join("a")).unwrap().loading);
         // Le sondage a appris que « vide » n'a pas de sous-dossier.
-        assert!(!root.find(&base.join("vide")).unwrap().is_expandable(true));
-        assert!(root.find(&base.join("a")).unwrap().is_expandable(false));
+        assert!(
+            !root
+                .find(&base.join("vide"))
+                .unwrap()
+                .is_expandable(|_| true)
+        );
+        assert!(root.find(&base.join("a")).unwrap().is_expandable(|_| false));
 
         std::fs::create_dir(base.join("a/nouveau")).unwrap();
         let mut reads = Vec::new();
@@ -310,6 +328,22 @@ mod tests {
         std::fs::remove_dir_all(base).unwrap();
     }
 
+    /// Un dossier qui ne contient que des dossiers cachés s'ouvre si l'un
+    /// d'eux est affiché.
+    #[test]
+    fn hidden_subfolders_count_when_shown() {
+        let base = std::env::temp_dir().join(format!("wasabi-hidden-{}", std::process::id()));
+        std::fs::create_dir_all(base.join("a/.c64")).unwrap();
+        let mut root = TreeNode::new(base.clone());
+        let reads = root.expand().into_iter().collect();
+        serve(&mut root, reads);
+        let a = root.find(&base.join("a")).unwrap();
+        assert!(!a.is_expandable(|_| false));
+        assert!(!a.is_expandable(|n| n == ".zshrc"));
+        assert!(a.is_expandable(|n| n == ".c64"));
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
     #[test]
     fn an_unreadable_parent_keeps_the_revealed_link() {
         let mut root = TreeNode::new(PathBuf::from("/nexiste/pas"));
@@ -318,6 +352,6 @@ mod tests {
         root.reveal(target, &mut reads);
         root.apply_listing(Path::new("/nexiste/pas"), list(&reads[0]));
         assert!(root.find(target).is_some());
-        assert!(root.is_expandable(false));
+        assert!(root.is_expandable(|_| false));
     }
 }

@@ -14,26 +14,6 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &UiState, actions: &mut Vec<Act
     let has_parent = view.directory.path.parent().is_some();
 
     MenuBar::new().config(menu_config(ui.ctx())).ui(ui, |ui| {
-        // Texte de la barre (`menu-bar { color }`), blanc sur le bleu de CDE.
-        // Barre décrite par le thème (CDE) : texte de `menu-bar`, menu
-        // ouvert ou survolé de la couleur de `menu-bar-item:open`.
-        let parts = crate::theme::Skin::of(ui.ctx()).parts;
-        if let Some(color) = parts.menu_bar.color {
-            let fill = parts
-                .menu_bar_item_open
-                .background
-                .or(parts.menu_bar.background);
-            let v = ui.visuals_mut();
-            v.override_text_color = Some(color);
-            if let Some(fill) = fill {
-                let w = &mut v.widgets;
-                for widget in [&mut w.hovered, &mut w.active, &mut w.open] {
-                    widget.bg_fill = fill;
-                    widget.weak_bg_fill = fill;
-                    widget.bg_stroke = eframe::egui::Stroke::NONE;
-                }
-            }
-        }
         menu_button(ui, "Fichier", |ui| {
             commands::new_window(ui, actions, &view.directory.path);
             ui.separator();

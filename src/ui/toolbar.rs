@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use eframe::egui::{Align, Button, Layout, Rect, Response, Sense, Ui, pos2, vec2};
+use eframe::egui::{Align, Button, Layout, Rect, Response, Sense, Ui, Vec2, vec2};
 
 use super::shortcut::Shortcut;
 use super::{View, commands, widgets};
@@ -9,41 +9,14 @@ use crate::model::integration::Integration;
 use crate::model::settings::{IconSize, ViewMode};
 use crate::model::symfony::{Daemon, DaemonState};
 use crate::model::yarn::{Face as YarnFace, Script};
-use crate::theme::chrome::MenuMark;
+use crate::theme::chrome::ToggleMark;
 use crate::theme::icons::Icon;
+use crate::theme::metrics::{TOOLBAR_ARROW, TOOLBAR_BADGE, TOOLBAR_BUTTON, TOOLBAR_ICON};
 use crate::theme::{Skin, chrome};
 use crate::ui::widgets::Hint;
 
-const BUTTON: eframe::egui::Vec2 = vec2(64.0, 44.0);
-const ICON: f32 = 24.0;
-/// Petite icône posée sur la principale (éléphant PHP, crabe Rust).
-const BADGE: f32 = 21.0;
-/// Flèche qui ouvre la liste des affichages, collée au bouton « Affichage ».
-const ARROW: eframe::egui::Vec2 = vec2(14.0, 44.0);
-
-/// Marges du thème en haut et en bas d'un bouton (`toolbar-button
-/// { padding }`, entre le relief et le contenu).
-fn padding(ui: &Ui) -> (f32, f32) {
-    Skin::of(ui.ctx())
-        .parts
-        .toolbar
-        .padding
-        .map_or((0.0, 0.0), |p| (p.top, p.bottom))
-}
-
-/// Taille d'un bouton (`BUTTON`, `ARROW`), marges du thème comprises.
-fn size(ui: &Ui, base: eframe::egui::Vec2) -> eframe::egui::Vec2 {
-    let (top, bottom) = padding(ui);
-    base + vec2(0.0, top + bottom)
-}
-
-/// Haut du contenu d'un bouton, sous la marge du thème.
-fn content_top(ui: &Ui, rect: Rect) -> eframe::egui::Pos2 {
-    rect.center_top() + vec2(0.0, padding(ui).0)
-}
-
 pub fn show(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
-    chrome::bar_separator(ui);
+    chrome::separator(ui);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 1.0;
         let mut add = |ui: &mut Ui, icon, label, enabled, action| {
@@ -112,7 +85,7 @@ pub fn show(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
             });
         }
     });
-    chrome::bar_separator(ui);
+    chrome::separator(ui);
 }
 
 /// Bouton « Éditeur » : l'éditeur de l'utilisateur sur la sélection, ou seul
@@ -141,12 +114,12 @@ fn editor_button(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
 /// Flèche du bouton « Affichage » : choisit l'affichage en un clic, là où le
 /// bouton les fait défiler.
 fn view_menu(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
-    let (rect, response) = ui.allocate_exact_size(size(ui, ARROW), Sense::CLICK);
+    let (rect, response) = ui.allocate_exact_size(TOOLBAR_ARROW, Sense::CLICK);
     let pressed = widgets::menu_open(ui, &response) || response.is_pointer_button_down_on();
-    let offset = chrome::toolbar_button(ui, rect, response.hovered(), pressed);
+    let offset = chrome::flat_button(ui, rect, response.hovered(), pressed);
 
     // Triangle pointe en bas, à la hauteur de l'icône des boutons voisins.
-    let center = content_top(ui, rect) + vec2(0.0, 15.0) + offset;
+    let center = rect.center_top() + vec2(0.0, 15.0) + offset;
     widgets::triangle(ui, center, 3.5, -2.0, 2.0, Skin::of(ui.ctx()).text);
 
     let response = response.hint("Choisir l'affichage");
@@ -157,7 +130,7 @@ fn view_menu(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
 /// la liste des cibles (pas d'action par défaut) ; en choisir une la lance
 /// dans le terminal.
 fn makefile_menu(ui: &mut Ui, view: &View<'_>, targets: &[String], actions: &mut Vec<Action>) {
-    let (rect, response) = ui.allocate_exact_size(size(ui, BUTTON), Sense::CLICK);
+    let (rect, response) = ui.allocate_exact_size(TOOLBAR_BUTTON, Sense::CLICK);
     let open = widgets::menu_open(ui, &response);
     let face = Face::new(Icon::Makefile, "Makefile");
     paint_button(ui, view, rect, &response, face, true, open);
@@ -208,10 +181,10 @@ fn yarn_button(ui: &mut Ui, view: &View<'_>, project: &Path, actions: &mut Vec<A
 
     let spacing = ui.spacing().item_spacing.x;
     ui.spacing_mut().item_spacing.x = 0.0;
-    let (rect, response) = ui.allocate_exact_size(size(ui, ARROW), Sense::CLICK);
+    let (rect, response) = ui.allocate_exact_size(TOOLBAR_ARROW, Sense::CLICK);
     let pressed = widgets::menu_open(ui, &response) || response.is_pointer_button_down_on();
-    let offset = chrome::toolbar_button(ui, rect, response.hovered(), pressed);
-    let center = content_top(ui, rect) + vec2(0.0, 15.0) + offset;
+    let offset = chrome::flat_button(ui, rect, response.hovered(), pressed);
+    let center = rect.center_top() + vec2(0.0, 15.0) + offset;
     widgets::triangle(ui, center, 3.5, -2.0, 2.0, Skin::of(ui.ctx()).text);
     let response = response.hint("Choisir : compiler ou surveiller");
     widgets::popup_menu(&response, |ui| {
@@ -222,7 +195,7 @@ fn yarn_button(ui: &mut Ui, view: &View<'_>, project: &Path, actions: &mut Vec<A
                 Some(choice) => commands::radio(ui, actions, checked, &label, request(choice)),
                 None => {
                     ui.add_enabled_ui(false, |ui| {
-                        chrome::menu_toggle(ui, MenuMark::Radio(checked), &label, "");
+                        chrome::menu_toggle(ui, ToggleMark::Radio(checked), &label, "");
                     });
                 }
             }
@@ -336,7 +309,7 @@ pub(super) fn button(
     active: bool,
 ) -> Response {
     let sense = if enabled { Sense::CLICK } else { Sense::HOVER };
-    let (rect, response) = ui.allocate_exact_size(size(ui, BUTTON), sense);
+    let (rect, response) = ui.allocate_exact_size(TOOLBAR_BUTTON, sense);
     paint_button(ui, view, rect, &response, face, enabled, active);
     response
 }
@@ -353,9 +326,11 @@ fn paint_button(
 ) {
     let pressed = enabled && (active || response.is_pointer_button_down_on());
     let skin = Skin::of(ui.ctx());
-    let offset = chrome::toolbar_button(ui, rect, enabled && response.hovered(), pressed);
-    let icon_rect =
-        Rect::from_center_size(content_top(ui, rect) + vec2(0.0, 15.0), vec2(ICON, ICON));
+    let offset = chrome::flat_button(ui, rect, enabled && response.hovered(), pressed);
+    let icon_rect = Rect::from_center_size(
+        rect.center_top() + vec2(0.0, 15.0),
+        Vec2::splat(TOOLBAR_ICON),
+    );
     let (tint, text_color) = if enabled {
         (Skin::PLAIN_TINT, skin.text)
     } else {
@@ -365,13 +340,14 @@ fn paint_button(
     view.icons
         .paint(painter, icon_rect.translate(offset), face.icon, tint);
     if let Some(badge) = face.badge {
-        let badge_rect =
-            Rect::from_min_size(icon_rect.center() + vec2(0.0, -7.0), vec2(BADGE, BADGE));
+        let badge_rect = Rect::from_min_size(
+            icon_rect.center() + vec2(0.0, -7.0),
+            Vec2::splat(TOOLBAR_BADGE),
+        );
         view.icons
             .paint(painter, badge_rect.translate(offset), badge, tint);
     }
 
-    let bottom = rect.max - vec2(0.0, padding(ui).1);
-    let text_rect = Rect::from_min_max(pos2(rect.left(), bottom.y - 16.0), bottom);
+    let text_rect = rect.with_min_y(rect.bottom() - 16.0);
     widgets::centered_text(ui, text_rect.translate(offset), face.label, text_color);
 }

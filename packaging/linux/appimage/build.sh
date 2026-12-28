@@ -16,12 +16,8 @@ install -Dm755 -s "$CARGO_TARGET_DIR/release/wasabi" "$app/usr/bin/wasabi"
 install -Dm755 packaging/linux/appimage/AppRun "$app/AppRun"
 install -Dm644 assets/icons/app.svg "$app/usr/share/icons/hicolor/scalable/apps/wasabi.svg"
 install -Dm644 packaging/linux/wasabi.metainfo.xml "$app/usr/share/metainfo/wasabi.metainfo.xml"
-# Thèmes tartan livrés (Chicago 95, CDE), trouvés par XDG_DATA_DIRS (AppRun).
-for sheet in /src/tartan/themes/*/*.css; do
-    family=$(basename -- "$(dirname -- "$sheet")")
-    install -Dm644 "$sheet" "$app/usr/share/tartan/$family/${sheet##*/}"
-done
-# Lanceur à la racine seulement (voir AppRun). Pas de TryExec : le programme
+# Lanceur à la racine seulement : dans usr/share/applications, Wasabi se
+# proposerait lui-même dans « Ouvrir avec ». Pas de TryExec : le programme
 # n'est pas dans le PATH, les bureaux masqueraient le lanceur.
 sed -e '/^#/d' -e '/^TryExec=/d' -e "\$aX-AppImage-Version=$version" \
     packaging/linux/wasabi.desktop >"$app/wasabi.desktop"

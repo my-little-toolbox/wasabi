@@ -44,8 +44,7 @@ description: Modifier les miniatures freedesktop, les icônes de dossier illustr
 - Lecture seule : jamais d'écriture d'un `.crac`, l'édition passe par
   Cracotte. Lecture et analyse dans un fil (`preview/document.rs`, 1 Mo au
   plus, sinon aperçu texte : `preview::is_document`).
-- Couleurs : `document_preview::theme` (thème tartan courant, composants
-  `cracotte-*`, sinon egui), comme Cracotte.
+- Couleurs : `document_preview::theme`, celles de l'interface.
 
 ## Mode « aperçu » (`ui/content/preview_mode/`, `app/preview.rs`)
 

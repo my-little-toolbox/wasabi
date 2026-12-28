@@ -58,7 +58,7 @@ pub fn show(ui: &mut Ui, snippet: &Snippet, max_height: f32) {
     );
     ui.painter()
         .with_clip_rect(inner.intersect(ui.clip_rect()))
-        .galley(inner.min, galley, skin.text);
+        .galley(inner.min, galley, skin.field_text);
 }
 
 /// Texte coloré, sans coupure de ligne (à régler par l'appelant). Le texte
@@ -70,7 +70,7 @@ pub fn layout_job(snippet: &Snippet, skin: &Skin, font: FontId, line: f32) -> La
     for span in &snippet.spans {
         let color = span
             .color
-            .map_or(skin.text, |[r, g, b]| Color32::from_rgb(r, g, b));
+            .map_or(skin.field_text, |[r, g, b]| Color32::from_rgb(r, g, b));
         let mut format = TextFormat::simple(font.clone(), color);
         format.line_height = Some(line);
         if span.changed {

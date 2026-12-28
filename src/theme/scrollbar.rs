@@ -1,24 +1,23 @@
-//! Barres de défilement à la Windows 95 pour les thèmes en relief : fond,
-//! curseur et un bouton fléché à chaque extrémité, d'après les composants
-//! `scrollbar` (tramé par `pattern`, `:active` sous le pointeur maintenu),
-//! `scrollbar-thumb` et `scrollbar-arrow` (`:active` : enfoncé) du thème.
+//! Barres de défilement de Windows 95 : fond tramé, curseur et un bouton
+//! fléché à chaque extrémité.
 //!
 //! egui ne permet pas de redessiner ses barres. Elles gardent leur place
-//! (même largeur, sans marge : `bevel_layout`) mais ne réagissent plus ;
+//! (même largeur, sans marge : `theme::layout`) mais ne réagissent plus ;
 //! celles-ci sont dessinées par-dessus. Un défilement demandé ici est appliqué
 //! à l'image suivante, avant que la zone ne soit affichée.
 
 use eframe::egui::{
-    Color32, Id, Painter, Rangef, Rect, Response, ScrollArea, Sense, Ui, Vec2b,
-    containers::scroll_area::ScrollAreaOutput, containers::scroll_area::ScrollSource,
+    Color32, ColorImage, Context, Id, Mesh, Painter, Rangef, Rect, Response, ScrollArea, Sense,
+    Shape, TextureHandle, TextureOptions, Ui, Vec2b, containers::scroll_area::ScrollAreaOutput,
+    containers::scroll_area::ScrollSource, vec2,
 };
 
 use super::Skin;
+use super::bevel::{self, Bevel};
+use super::metrics::SCROLLBAR_MIN_THUMB;
 
 /// Défilement d'un clic sur une flèche.
 const LINE: f32 = 20.0;
-/// Longueur minimale du curseur, comme sous Windows.
-const MIN_THUMB: f32 = 8.0;
 /// Délai avant la répétition d'un bouton maintenu, puis intervalle.
 const REPEAT_DELAY: f64 = 0.4;
 const REPEAT_INTERVAL: f64 = 0.05;
@@ -260,89 +259,104 @@ impl Bar {
 
     fn paint(&self, ui: &Ui, axis: Axis, memory: &Memory) {
         let skin = Skin::of(ui.ctx());
-        let theme = &skin.parts;
         let painter = ui.painter();
         let parts = self.parts(axis.cross.span());
         let held = memory
             .held
             .filter(|(d, _)| *d == axis.d)
             .map(|(_, step)| step);
-        let pressed = |step| held == Some(step);
 
-        // Fond (`scrollbar` : tramé sous Windows 95, en creux sous Motif) ;
-        // la partie maintenue prend `scrollbar:active`. Curseur et flèches
-        // de Motif restent à l'intérieur du relief du fond.
         let bar = axis.rect(Rangef::new(parts.back.min, parts.forward.max));
-        tartan::background(painter, bar, &theme.scrollbar, skin.panel);
-        tartan::component_bevel(painter, bar, &theme.scrollbar);
-        let inset = theme.scrollbar.bevel_width();
-        let across = if axis.d == 0 {
-            eframe::egui::vec2(0.0, inset)
-        } else {
-            eframe::egui::vec2(inset, 0.0)
-        };
+        dither(painter, bar, skin.bevel.highlight, skin.panel);
         if let Some(thumb) = parts.thumb {
-            let dark = if pressed(Step::PageBack) {
-                Some(Rangef::new(parts.track.min, thumb.min))
-            } else if pressed(Step::PageForward) {
-                Some(Rangef::new(thumb.max, parts.track.max))
-            } else {
-                None
+            // La partie du fond maintenue s'assombrit.
+            let dark = match held {
+                Some(Step::PageBack) => Rangef::new(parts.track.min, thumb.min),
+                Some(Step::PageForward) => Rangef::new(thumb.max, parts.track.max),
+                _ => Rangef::NOTHING,
             };
-            if let Some(range) = dark.filter(|r| r.span() > 0.0) {
-                let rect = axis.rect(range).shrink2(across);
-                tartan::background(painter, rect, &theme.scrollbar_held, skin.panel);
+            if dark.span() > 0.0 {
+                let c = skin.bevel;
+                dither(painter, axis.rect(dark), c.dark_shadow, c.shadow);
             }
-            raised(
-                painter,
-                axis.rect(thumb).shrink2(across),
-                &theme.scrollbar_thumb,
-                skin.panel,
-            );
+            let thumb = axis.rect(thumb);
+            painter.rect_filled(thumb, 0.0, skin.panel);
+            bevel::paint(painter, thumb, Bevel::Raised);
         }
 
-        for (range, back, step) in [
-            (parts.back, true, Step::LineBack),
-            (parts.forward, false, Step::LineForward),
+        for (range, step) in [
+            (parts.back, Step::LineBack),
+            (parts.forward, Step::LineForward),
         ] {
             let rect = axis.rect(range);
-            let down = pressed(step);
-            let style = if down {
-                &theme.scrollbar_arrow_pressed
+            let back = step == Step::LineBack;
+            if held == Some(step) {
+                // Enfoncé : plat, cerné de gris, flèche décalée d'un point.
+                painter.rect_filled(rect, 0.0, skin.bevel.shadow);
+                painter.rect_filled(rect.shrink(1.0), 0.0, skin.panel);
+                arrow(
+                    painter,
+                    rect.translate(vec2(1.0, 1.0)),
+                    axis.d,
+                    back,
+                    skin.text,
+                );
             } else {
-                &theme.scrollbar_arrow
-            };
-            let direction = match (axis.d, back) {
-                (1, true) => tartan::Direction::Up,
-                (1, false) => tartan::Direction::Down,
-                (_, true) => tartan::Direction::Left,
-                (_, false) => tartan::Direction::Right,
-            };
-            if style.arrow_shape != Some(tartan::ArrowShape::Glyph) {
-                // Motif : triangle en relief sur le fond.
-                let rect = rect.shrink(inset);
-                tartan::arrow(painter, rect, direction, style, skin.panel, skin.text);
-                continue;
+                painter.rect_filled(rect, 0.0, skin.panel);
+                bevel::paint(painter, rect, Bevel::Raised);
+                arrow(painter, rect, axis.d, back, skin.text);
             }
-            // Bouton de Windows 95 ; enfoncé : plat, cerné de gris, flèche
-            // décalée.
-            let mut face = rect;
-            if let Some((width, color)) = style.border.filter(|(w, _)| *w > 0.0) {
-                painter.rect_filled(rect, 0.0, color);
-                face = rect.shrink(width);
-            }
-            raised(painter, face, style, skin.panel);
-            let shift = if down { 1.0 } else { 0.0 };
-            let glyph = rect.translate(eframe::egui::vec2(shift, shift));
-            tartan::arrow(painter, glyph, direction, style, skin.panel, skin.text);
         }
     }
 }
 
-/// Fond et relief d'un composant.
-fn raised(painter: &Painter, rect: Rect, style: &tartan::ComponentStyle, panel: Color32) {
-    tartan::background(painter, rect, style, panel);
-    tartan::component_bevel(painter, rect, style);
+/// Petite flèche pleine de 7 × 4 points au centre de `rect`, le long de
+/// l'axe `d` (0 horizontal), vers le début (`back`) ou la fin.
+fn arrow(painter: &Painter, rect: Rect, d: usize, back: bool, color: Color32) {
+    let center = rect.center();
+    let (along, across) = (center[d].floor(), center[1 - d].floor());
+    // Maillage sans anticrénelage : egui n'affiche pas un `rect_filled`
+    // d'un point sur un point (son lissage le réduit à rien).
+    let mut mesh = Mesh::default();
+    for i in 0..4 {
+        let i = i as f32;
+        let row = if back {
+            along - 2.0 + i
+        } else {
+            along + 1.0 - i
+        };
+        let along = Rangef::new(row, row + 1.0);
+        let across = Rangef::new(across - 1.0 - i, across + i);
+        let line = Axis { d, cross: across }.rect(along);
+        mesh.add_colored_rect(line, color);
+    }
+    painter.add(Shape::mesh(mesh));
+}
+
+/// Fond tramé : un pixel de l'écran sur deux de chaque couleur.
+fn dither(painter: &Painter, rect: Rect, a: Color32, b: Color32) {
+    if !rect.is_positive() {
+        return;
+    }
+    let texture = dither_texture(painter.ctx(), a, b);
+    // Un texel par pixel : coordonnées de texture en demi-pixels.
+    let scale = painter.ctx().pixels_per_point() / 2.0;
+    let uv = Rect::from_min_max(
+        (rect.min.to_vec2() * scale).to_pos2(),
+        (rect.max.to_vec2() * scale).to_pos2(),
+    );
+    painter.image(texture.id(), rect, uv, Color32::WHITE);
+}
+
+fn dither_texture(ctx: &Context, a: Color32, b: Color32) -> TextureHandle {
+    let id = Id::unique(("scrollbar-dither", a, b));
+    if let Some(texture) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
+        return texture;
+    }
+    let image = ColorImage::new([2, 2], vec![a, b, b, a]);
+    let texture = ctx.load_texture("scrollbar-dither", image, TextureOptions::NEAREST_REPEAT);
+    ctx.data_mut(|d| d.insert_temp(id, texture.clone()));
+    texture
 }
 
 /// Bouton, fond ou côté du fond maintenu sous le pointeur. Comme sous
@@ -397,7 +411,7 @@ fn parts(bar: Rangef, thickness: f32, viewport: f32, content: f32, offset: f32) 
 
     let length = (track.span() * viewport / content.max(1.0))
         .round()
-        .max(MIN_THUMB);
+        .max(SCROLLBAR_MIN_THUMB);
     let thumb = (length <= track.span()).then(|| {
         let max_offset = (content - viewport).max(1.0);
         let fraction = (offset / max_offset).clamp(0.0, 1.0);
@@ -449,7 +463,7 @@ mod tests {
     #[test]
     fn thumb_keeps_a_minimal_length_or_disappears() {
         let long = parts(bar(), 16.0, 10.0, 100_000.0, 0.0).thumb.unwrap();
-        assert_eq!(long.span(), MIN_THUMB);
+        assert_eq!(long.span(), SCROLLBAR_MIN_THUMB);
         let short = parts(Rangef::new(0.0, 36.0), 16.0, 10.0, 100.0, 0.0);
         assert_eq!(short.thumb, None);
         // Trop courte pour deux boutons entiers : ils se partagent la place.

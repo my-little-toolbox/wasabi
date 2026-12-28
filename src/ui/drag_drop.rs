@@ -184,7 +184,7 @@ pub fn finish(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
         let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("drag_label")));
         let skin = Skin::of(ctx);
         let style = ctx.global_style();
-        let galley = painter.layout_no_wrap(text, skin.font, skin.text);
+        let galley = painter.layout_no_wrap(text, skin.font, skin.field_text);
         let rect = Align2::LEFT_TOP.anchor_size(pointer + vec2(14.0, 14.0), galley.size());
         painter.rect(
             rect.expand(3.0),
@@ -193,7 +193,7 @@ pub fn finish(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
             style.visuals.window_stroke,
             StrokeKind::Outside,
         );
-        painter.galley(rect.min, galley, skin.text);
+        painter.galley(rect.min, galley, skin.field_text);
     }
 }
 

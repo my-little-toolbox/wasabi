@@ -7,8 +7,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape};
 use eframe::egui::{Align2, Color32, FontId, Pos2, Rect, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 
 use crate::terminal::session::Grid;
-use crate::theme::Skin;
-use crate::theme::terminal::TerminalPalette;
+use crate::theme::terminal::{self, TerminalPalette};
 
 pub struct Layout {
     /// Coin de la première case.
@@ -35,9 +34,8 @@ struct Run {
 }
 
 pub fn paint(ui: &Ui, area: Rect, layout: &Layout, term: &Grid, focused: bool) {
-    let skin = Skin::of(ui.ctx());
     let content = term.renderable_content();
-    let palette = TerminalPalette::new(&skin, content.colors);
+    let palette = TerminalPalette::new(content.colors);
     let painter = ui.painter().with_clip_rect(area.intersect(ui.clip_rect()));
     let background = palette.background();
     painter.rect_filled(area, 0.0, background);
@@ -83,8 +81,7 @@ pub fn paint(ui: &Ui, area: Rect, layout: &Layout, term: &Grid, focused: bool) {
             std::mem::swap(&mut fg, &mut bg);
         }
         if selection.is_some_and(|s| s.contains(indexed.point)) {
-            fg = palette.colors.selection_text;
-            bg = palette.colors.selection;
+            (bg, fg) = terminal::selection();
         }
         if cell.flags.contains(Flags::HIDDEN) {
             fg = bg;

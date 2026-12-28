@@ -38,11 +38,12 @@ pub fn show(
 
     chrome::field(ui, area);
     let inner = area.shrink(2.0);
-    // Fond du document jusqu'en bas, même s'il est court.
-    ui.painter()
-        .rect_filled(inner, 0.0, document_preview::theme(ui).background);
     let mut child = ui.new_child(UiBuilder::new().id_salt("preview_document").max_rect(inner));
     child.shrink_clip_rect(inner);
+    chrome::field_text(&mut child);
+    // Fond du document jusqu'en bas, même s'il est court.
+    let background = document_preview::theme(&child).background;
+    child.painter().rect_filled(inner, 0.0, background);
     let rewind = std::mem::take(&mut state.rewind);
     let folder = entry.path.parent().unwrap_or(&entry.path);
     let followed =

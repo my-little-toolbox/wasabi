@@ -20,7 +20,8 @@ description: Contrôles à passer avant de livrer une version de Wasabi.
    cargo test
    ```
 
-4. Toute nouveauté visible : skill `test-visuel`, dans les trois thèmes.
+4. Toute nouveauté visible : skill `test-visuel`, avec `chicago-95`, `dusk-blue` et
+   `underwater`.
 5. `cargo build --locked` : `Cargo.lock` doit être à jour. Pas de zip :
    l'utilisateur travaille dans le dépôt.
 6. Réponse en français, courte : ce qui a changé, comment l'essayer, ce qui a été

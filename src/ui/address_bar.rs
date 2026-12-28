@@ -1,37 +1,28 @@
 use eframe::egui::{
     Align, Align2, CompletionPopup, CompletionQuery, Event, Id, InputState, Key, LayerId, Layout,
-    PopupKind, Rect, RectAlign, Sense, Suggestion, TextEdit, Ui, vec2,
+    PopupKind, Rect, RectAlign, Sense, Suggestion, Ui, vec2,
 };
 
 use super::shortcut::Shortcut;
-use super::{UiState, View};
+use super::{UiState, View, widgets};
 use crate::fs::completion;
 use crate::model::action::Action;
 use crate::theme::icons::Icon;
+use crate::theme::metrics::ADDRESS_HEIGHT;
 use crate::theme::{Skin, chrome};
 use crate::ui::widgets::Hint;
 
-/// Hauteur du champ d'adresse (et de la ligne).
-const FIELD_HEIGHT: f32 = 22.0;
-
 pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
-    let beveled = Skin::of(ui.ctx()).beveled;
-    // En relief, l'étiquette se centre sur toute la hauteur du champ dessiné
-    // (egui la centrerait sur une ligne moins haute, donc trop haut). `ui`
-    // est propre au panneau de la barre d'adresse.
-    if beveled {
-        ui.spacing_mut().interact_size.y = FIELD_HEIGHT;
-    }
+    // L'étiquette se centre sur toute la hauteur du champ dessiné (egui la
+    // centrerait sur une ligne moins haute, donc trop haut). `ui` est propre
+    // au panneau de la barre d'adresse.
+    ui.spacing_mut().interact_size.y = ADDRESS_HEIGHT;
     ui.horizontal(|ui| {
         ui.label("Adresse");
 
         let (rect, _) =
-            ui.allocate_exact_size(vec2(ui.available_width(), FIELD_HEIGHT), Sense::empty());
-        // « Chicago 95 » : l'icône est dans le champ. Sinon, devant le champ
-        // de saisie d'egui.
-        if beveled {
-            chrome::field(ui, rect);
-        }
+            ui.allocate_exact_size(vec2(ui.available_width(), ADDRESS_HEIGHT), Sense::empty());
+        chrome::field(ui, rect);
 
         let icon_rect = Rect::from_min_size(rect.min + vec2(4.0, 3.0), vec2(16.0, 16.0));
         let icon = if view.directory.path.parent().is_none() {
@@ -44,12 +35,8 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
 
         let star = star(ui, view, state, actions, rect);
 
-        let mut field = if beveled {
-            // Toute la hauteur du cadre : le texte se centre comme l'étiquette.
-            rect.shrink2(vec2(2.0, 0.0))
-        } else {
-            rect.shrink(2.0)
-        };
+        // Toute la hauteur du cadre : le texte se centre comme l'étiquette.
+        let mut field = rect.shrink2(vec2(2.0, 0.0));
         field.min.x = icon_rect.right() + 4.0;
         field.max.x = star.left() - 4.0;
         let mut child = ui.new_child(
@@ -58,17 +45,14 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
                 .layout(Layout::left_to_right(Align::Center)),
         );
         // Tab ne quitte jamais le champ : il sert à compléter.
-        let mut input = TextEdit::singleline(&mut state.address)
+        // Sans cadre, egui n'a plus de marge et pose le texte en haut : on le
+        // centre sur toute la hauteur.
+        let input = widgets::bare_line_edit(&child, &mut state.address)
             .desired_width(field.width())
-            .lock_focus(true);
-        if beveled {
-            // Sans cadre, egui n'a plus de marge et pose le texte en haut :
-            // on le centre sur toute la hauteur.
-            input = input
-                .frame(eframe::egui::Frame::NONE)
-                .min_size(vec2(0.0, field.height()))
-                .align(Align2::LEFT_CENTER);
-        }
+            .lock_focus(true)
+            .frame(eframe::egui::Frame::NONE)
+            .min_size(vec2(0.0, field.height()))
+            .align(Align2::LEFT_CENTER);
 
         // Entrée prend la proposition en surbrillance (comme Tab) puis y va,
         // si on l'a choisie aux flèches ou si ce qui est tapé n'existe pas.
@@ -158,7 +142,7 @@ fn star(
         eframe::egui::pos2(field.right() - 13.0, field.center().y),
         vec2(20.0, 20.0),
     );
-    // Sans cadre, même en relief : il déborderait sur celui du champ.
+    // Sans cadre : il déborderait sur celui du champ.
     let response = ui
         .interact(rect, Id::unique("bookmark_star"), Sense::CLICK)
         .on_hover_cursor(eframe::egui::CursorIcon::PointingHand);
@@ -167,7 +151,7 @@ fn star(
     let (icon, tint) = if bookmarked {
         (Icon::StarFilled, Skin::PLAIN_TINT)
     } else {
-        (Icon::Star, skin.text)
+        (Icon::Star, skin.field_text)
     };
     let icon_rect = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
     view.icons.paint(ui.painter(), icon_rect, icon, tint);
@@ -223,9 +207,7 @@ fn suggest(
     }
     let dir_part: String = query.text.chars().take(query.word_range.start.0).collect();
     let folder = completion::folder(&dir_part, &view.directory.path);
-    let found = view
-        .completions
-        .get(folder, query.word, view.settings.show_hidden);
+    let found = view.completions.get(folder, query.word, view.settings);
     *typed_exists = query.word.is_empty() || found.iter().any(|c| c.name == query.word);
     found
         .iter()

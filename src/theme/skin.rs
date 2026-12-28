@@ -1,145 +1,77 @@
-//! Couleurs, police et composants du thème tartan à utiliser pour ce que
-//! l'application dessine elle-même. Calculés une fois, quand un thème est
-//! appliqué.
+//! Couleurs et police de l'interface, déduites de la palette une fois pour
+//! toutes quand elle est appliquée.
 
-use std::sync::Arc;
+use eframe::egui::{Color32, Context, FontFamily, FontId, Id};
 
-use eframe::egui::{Color32, Context, Id, Style, TextStyle};
-use tartan::ComponentStyle;
-
-use crate::model::theme_spec::{Colors, Rgba};
+use super::bevel::BevelColors;
+use super::metrics;
+use crate::model::palette::{Palette, contrast};
 
 #[derive(Clone)]
 pub struct Skin {
-    /// Thème en relief (ses boutons en ont un) : arêtes, pointillés et
-    /// angles droits.
-    pub beveled: bool,
-    pub font: eframe::egui::FontId,
+    /// Palette sombre : listes au texte clair.
+    pub dark: bool,
+    pub font: FontId,
+    /// Texte posé sur les panneaux, les boutons et les menus.
     pub text: Color32,
-    /// Texte secondaire ou désactivé, petits symboles.
+    /// Texte secondaire ou désactivé, petits symboles, au même endroit.
     pub weak_text: Color32,
-    /// Fond des panneaux.
+    /// Fond des panneaux et des boutons.
     pub panel: Color32,
+    /// Fond d'un bouton survolé.
+    pub hover: Color32,
     /// Fond des listes et champs de saisie.
     pub field: Color32,
+    /// Texte des listes et champs de saisie, puis texte secondaire.
+    pub field_text: Color32,
+    pub weak_field_text: Color32,
+    /// Fond de la sélection, d'une entrée de menu survolée ; accents.
     pub selection: Color32,
     /// Texte posé sur la sélection.
     pub selection_text: Color32,
-    /// Couleur des barres et contours d'accent.
-    pub accent: Color32,
-    /// Fond et texte de l'élément survolé d'un menu ou d'une liste
-    /// déroulante ; `None` : le style d'egui.
-    pub menu_selection: Option<(Color32, Color32)>,
-    /// Fond et texte (et contour) des infobulles ; `None` : le style d'egui.
-    pub tooltip: Option<(Color32, Color32)>,
-    /// Arêtes des reliefs, tirées de celui des boutons (dessins faits à la
-    /// main : onglets, cases des menus, barres de défilement).
+    pub tooltip: Color32,
+    /// Texte et contour des infobulles.
+    pub tooltip_text: Color32,
     pub bevel: BevelColors,
-    /// Composants du thème tartan ; vides sans thème tartan.
-    pub parts: Arc<Parts>,
-    pub terminal: super::terminal::TerminalColors,
 }
 
-/// Composants du thème tartan que l'application dessine elle-même.
-#[derive(Default)]
-pub struct Parts {
-    pub window: ComponentStyle,
-    pub button: ComponentStyle,
-    pub button_pressed: ComponentStyle,
-    pub dialog_button: ComponentStyle,
-    pub toolbar: ComponentStyle,
-    pub toolbar_hover: ComponentStyle,
-    pub toolbar_pressed: ComponentStyle,
-    pub field: ComponentStyle,
-    pub status_bar: ComponentStyle,
-    pub separator: ComponentStyle,
-    pub progress: ComponentStyle,
-    pub menu_bar: ComponentStyle,
-    pub menu_bar_item_open: ComponentStyle,
-    pub menu: ComponentStyle,
-    pub menu_item: ComponentStyle,
-    pub menu_item_hover: ComponentStyle,
-    pub menu_arrow: ComponentStyle,
-    pub tab: ComponentStyle,
-    pub tooltip: ComponentStyle,
-    pub scrollbar: ComponentStyle,
-    pub scrollbar_held: ComponentStyle,
-    pub scrollbar_thumb: ComponentStyle,
-    pub scrollbar_arrow: ComponentStyle,
-    pub scrollbar_arrow_pressed: ComponentStyle,
+/// Couleur opaque `0xrrggbb`.
+pub fn color(rgb: u32) -> Color32 {
+    let [_, r, g, b] = rgb.to_be_bytes();
+    Color32::from_rgb(r, g, b)
 }
 
-impl Parts {
-    pub fn of(theme: Option<&tartan::Theme>) -> Self {
-        let Some(t) = theme else {
-            return Self::default();
-        };
-        Self {
-            window: t.style("window"),
-            button: t.style("button"),
-            button_pressed: t.state("button", "active"),
-            dialog_button: t.style("dialog-button").or(&t.style("button")),
-            toolbar: t.style("toolbar-button"),
-            toolbar_hover: t.state("toolbar-button", "hover"),
-            toolbar_pressed: t.state("toolbar-button", "active"),
-            field: t.style("field"),
-            status_bar: t.style("status-bar"),
-            separator: t.style("menu-separator"),
-            progress: t.style("progress"),
-            menu_bar: t.style("menu-bar"),
-            menu_bar_item_open: t.state("menu-bar-item", "open"),
-            menu: t.style("menu"),
-            menu_item: t.style("menu-item"),
-            menu_item_hover: t.state("menu-item", "hover"),
-            menu_arrow: t.style("menu-arrow"),
-            tab: t.style("tab"),
-            tooltip: t.style("tooltip"),
-            scrollbar: t.style("scrollbar"),
-            scrollbar_held: t.state("scrollbar", "active"),
-            scrollbar_thumb: t.style("scrollbar-thumb"),
-            scrollbar_arrow: t.style("scrollbar-arrow"),
-            scrollbar_arrow_pressed: t.state("scrollbar-arrow", "active"),
-        }
-    }
-
-    /// Un thème en relief : ses boutons en ont un.
-    pub fn beveled(&self) -> bool {
-        !self.button.bevels().is_empty()
-    }
+/// `a` tirée vers `b` de la fraction `t` (0 à 1).
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    // Au plus proche, les moitiés vers le bas.
+    let channel = |a: u8, b: u8| {
+        let value = f32::from(a) + (f32::from(b) - f32::from(a)) * t;
+        (value - 0.5).ceil() as u8
+    };
+    Color32::from_rgb(
+        channel(a.r(), b.r()),
+        channel(a.g(), b.g()),
+        channel(a.b(), b.b()),
+    )
 }
 
-/// Les quatre arêtes d'un relief.
-#[derive(Clone, Copy)]
-pub struct BevelColors {
-    pub highlight: Color32,
-    pub light: Color32,
-    pub shadow: Color32,
-    pub dark_shadow: Color32,
+/// `text` effacé vers `back`, des deux tiers au plus (gris de Windows 95) ;
+/// moins si le fond, soutenu, le rendrait illisible.
+fn weak(text: Color32, back: Color32) -> Color32 {
+    const LEAST_CONTRAST: f32 = 2.1;
+    let rgb = |c: Color32| u32::from_be_bytes([0, c.r(), c.g(), c.b()]);
+    [2.0 / 3.0, 0.6, 0.5, 0.4]
+        .into_iter()
+        .map(|t| mix(text, back, t))
+        .find(|c| contrast(rgb(*c), rgb(back)) >= LEAST_CONTRAST)
+        .unwrap_or_else(|| mix(text, back, 0.3))
 }
 
-impl BevelColors {
-    /// D'après le relief d'un bouton : couche extérieure (éclairée,
-    /// ombrée), puis intérieure s'il en a une. Sans relief : `or` partout.
-    pub fn of(button: &ComponentStyle, or: Color32) -> Self {
-        let layers = button.bevels();
-        let outer = layers.first();
-        let inner = layers.get(1).or(outer);
-        Self {
-            highlight: outer.map_or(or, |b| b.top_left),
-            dark_shadow: outer.map_or(or, |b| b.bottom_right),
-            light: inner.map_or(or, |b| b.top_left),
-            shadow: inner.map_or(or, |b| b.bottom_right),
-        }
-    }
-}
-
-pub fn color(rgba: Rgba) -> Color32 {
-    let [r, g, b, a] = rgba;
-    Color32::from_rgba_unmultiplied(r, g, b, a)
-}
-
-pub fn color_or(rgba: Option<Rgba>, fallback: Color32) -> Color32 {
-    rgba.map_or(fallback, color)
+/// Arête éclairée : le fond 1,3 fois plus lumineux, plus un dixième, comme
+/// la calcule Redmond97 SE.
+fn highlight(face: Color32) -> Color32 {
+    let channel = |v: u8| (f32::from(v) * 1.3 + 25.0).min(255.0) as u8;
+    Color32::from_rgb(channel(face.r()), channel(face.g()), channel(face.b()))
 }
 
 fn skin_id() -> Id {
@@ -149,33 +81,36 @@ fn skin_id() -> Id {
 impl Skin {
     pub fn of(ctx: &Context) -> Self {
         ctx.data(|d| d.get_temp(skin_id()))
-            .unwrap_or_else(|| Self::new(&ctx.global_style(), &Colors::default(), Arc::default()))
+            .unwrap_or_else(|| Self::new(Palette::DEFAULT))
     }
 
-    /// `style` a déjà reçu les couleurs du thème (`super::apply`).
-    pub(super) fn new(style: &Style, colors: &Colors, parts: Arc<Parts>) -> Self {
-        let v = &style.visuals;
-        let beveled = parts.beveled();
+    /// Couleurs de la palette, et celles qui s'en déduisent.
+    pub(super) fn new(palette: &Palette) -> Self {
+        let panel = color(palette.face);
+        let text = color(palette.text);
+        let field = color(palette.field);
+        let field_text = color(palette.field_text);
+        let highlight = highlight(panel);
         Self {
-            beveled,
-            font: TextStyle::Body.resolve(style),
-            text: v.text_color(),
-            weak_text: v.weak_text_color(),
-            panel: v.panel_fill,
-            field: v.extreme_bg_color,
-            selection: v.selection.bg_fill,
-            selection_text: v.selection.stroke.color,
-            accent: color_or(colors.accent, v.selection.stroke.color),
-            menu_selection: menu_selection(style, colors, beveled),
-            tooltip: tooltip(colors),
-            bevel: BevelColors::of(&parts.button, v.widgets.noninteractive.bg_stroke.color),
-            parts,
-            terminal: super::terminal::TerminalColors::of(
-                colors,
-                v.text_color(),
-                v.extreme_bg_color,
-                (v.selection.bg_fill, v.selection.stroke.color),
-            ),
+            dark: palette.is_dark(),
+            font: FontId::new(metrics::TEXT_SIZE, FontFamily::Proportional),
+            text,
+            weak_text: weak(text, panel),
+            panel,
+            hover: mix(panel, highlight, 0.25),
+            field,
+            field_text,
+            weak_field_text: mix(field_text, field, 0.5),
+            selection: color(palette.selection),
+            selection_text: color(palette.selection_text),
+            tooltip: color(palette.tooltip),
+            tooltip_text: color(palette.tooltip_text),
+            bevel: BevelColors {
+                highlight,
+                light: mix(panel, highlight, 0.5),
+                shadow: mix(panel, Color32::BLACK, 1.0 / 3.0),
+                dark_shadow: color(palette.edge),
+            },
         }
     }
 
@@ -183,9 +118,10 @@ impl Skin {
         ctx.data_mut(|d| d.insert_temp(skin_id(), self));
     }
 
-    pub fn status_colors(&self) -> StatusColors {
-        // Teintes soutenues sur fond clair, pastel sur fond sombre.
-        let dark = self.panel.intensity() < 0.5;
+    /// Couleurs des états posés sur `background` : teintes soutenues sur un
+    /// fond clair, pastel sur un fond sombre.
+    pub fn status_colors(&self, background: Color32) -> StatusColors {
+        let dark = background.intensity() < 0.5;
         let pick = |on_light: [u8; 3], on_dark: [u8; 3]| {
             let [r, g, b] = if dark { on_dark } else { on_light };
             Color32::from_rgb(r, g, b)
@@ -258,32 +194,8 @@ impl Skin {
 
     /// Multiplicateur de couleur d'une image sélectionnée.
     pub fn selected_tint(&self) -> Color32 {
-        if self.beveled {
-            // Image teintée par la sélection, comme une icône sélectionnée.
-            Color32::WHITE.lerp_to_gamma(self.selection, 0.45)
-        } else {
-            Color32::WHITE
-        }
+        Color32::WHITE.lerp_to_gamma(self.selection, 0.45)
     }
-}
-
-/// Un thème en relief surligne toujours ses menus (par défaut, aux couleurs de
-/// la sélection) ; un thème plat seulement s'il le demande.
-fn menu_selection(style: &Style, colors: &Colors, beveled: bool) -> Option<(Color32, Color32)> {
-    let asked = colors.menu_selection.is_some() || colors.menu_selection_text.is_some();
-    (beveled || asked).then(|| {
-        let selection = &style.visuals.selection;
-        (
-            color_or(colors.menu_selection, selection.bg_fill),
-            color_or(colors.menu_selection_text, selection.stroke.color),
-        )
-    })
-}
-
-/// Infobulles du thème (`tooltip`), sinon celles d'egui.
-fn tooltip(colors: &Colors) -> Option<(Color32, Color32)> {
-    let (fill, text) = (colors.tooltip?, colors.tooltip_text?);
-    Some((color(fill), color(text)))
 }
 
 /// Couleurs des états (gestion de versions).
@@ -314,4 +226,37 @@ pub struct DiffColors {
     pub removed: Color32,
     pub removed_words: Color32,
     pub removed_edge: Color32,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Couleurs système de Windows 95 : déduites, elles doivent tomber juste.
+    #[test]
+    fn chicago_95_has_the_colors_of_windows() {
+        let skin = Skin::new(Palette::DEFAULT);
+        assert!(!skin.dark);
+        assert_eq!(skin.panel, color(0xc0c0c0));
+        assert_eq!(skin.weak_text, color(0x808080));
+        assert_eq!(skin.hover, color(0xd0d0d0));
+        assert_eq!(skin.bevel.highlight, color(0xffffff));
+        assert_eq!(skin.bevel.light, color(0xdfdfdf));
+        assert_eq!(skin.bevel.shadow, color(0x808080));
+        assert_eq!(skin.bevel.dark_shadow, color(0x0a0a0a));
+    }
+
+    /// Les reliefs restent visibles, même sur les fonds les plus sombres.
+    #[test]
+    fn edges_go_from_light_to_dark() {
+        for palette in &crate::model::palette::ALL {
+            let skin = Skin::new(palette);
+            let c = skin.bevel;
+            let steps = [c.highlight, c.light, skin.panel, c.shadow, c.dark_shadow];
+            for pair in steps.windows(2) {
+                let sum = |c: Color32| u32::from(c.r()) + u32::from(c.g()) + u32::from(c.b());
+                assert!(sum(pair[0]) > sum(pair[1]), "{} : {steps:?}", palette.label);
+            }
+        }
+    }
 }

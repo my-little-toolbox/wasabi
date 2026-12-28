@@ -21,7 +21,7 @@ pub const MARK_SPACE: f32 = 12.0;
 /// Pastille d'un fichier : orange avant le `git add`, verte avant le push.
 pub fn mark(ui: &Ui, center: Pos2, mark: Mark) {
     let skin = Skin::of(ui.ctx());
-    let colors = skin.status_colors();
+    let colors = skin.status_colors(skin.field);
     let color = match mark {
         Mark::Ready => colors.ready_dot,
         Mark::Pending => colors.pending_dot,
@@ -78,14 +78,14 @@ pub fn cell(
     actions: &mut Vec<Action>,
 ) {
     let skin = Skin::of(ui.ctx());
-    let colors = skin.status_colors();
+    let colors = skin.status_colors(skin.panel);
     let color = match status.state() {
         RepoState::UpToDate => colors.good,
         RepoState::ToCommit => colors.pending,
         RepoState::ToPush | RepoState::Behind => colors.ahead,
         RepoState::Conflict => colors.bad,
     };
-    chrome::status_cell(ui, rect);
+    chrome::thin_frame(ui, rect);
     let response = ui.interact(rect, Id::unique("git_status"), Sense::click());
     let open = widgets::menu_open(ui, &response);
     let offset = chrome::flat_button(ui, rect.shrink(1.0), response.hovered(), open);
@@ -129,7 +129,6 @@ fn branch_menu(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
                 Button::new(name).right_text(Atom::custom(slot, Vec2::splat(TRASH)))
             };
             let entry = button.atom_ui(ui);
-            chrome::menu_item(ui, &entry);
             let trash = match entry.rect(slot) {
                 Some(rect) if !branch.current => {
                     let id = ui.scope_id().with(("branch_trash", &branch.name));
@@ -212,7 +211,8 @@ fn count(n: usize, word: &str) -> String {
 }
 
 pub fn file_details(ui: &mut Ui, status: &FileStatus, is_dir: bool) {
-    let colors = Skin::of(ui.ctx()).status_colors();
+    let skin = Skin::of(ui.ctx());
+    let colors = skin.status_colors(skin.field);
     let (label, color) = match status.state {
         FileState::Clean => ("À jour", Some(colors.good)),
         FileState::Modified => ("Modifié", Some(colors.pending)),

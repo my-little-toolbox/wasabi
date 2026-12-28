@@ -1,7 +1,7 @@
 //! Onglets de gauche de l'aide : Sommaire (livres et rubriques), Index (titres
 //! de toutes les pages) et Rechercher (texte intégral).
 
-use eframe::egui::{Align2, Id, Rect, Response, Sense, TextEdit, Ui, pos2, vec2};
+use eframe::egui::{Align2, Id, Rect, Response, Sense, Ui, pos2, vec2};
 
 use super::{HelpState, Location};
 use crate::help::markdown::Target;
@@ -76,9 +76,6 @@ fn row(
         icons.paint(ui.painter(), icon_rect, icon, Skin::PLAIN_TINT);
     }
     let highlight = widgets::label_highlight(rect.left() + left, rect, text_width);
-    if response.hovered() && !selected {
-        chrome::hover(ui, highlight);
-    }
     let color = widgets::selection_colors(ui, highlight, selected);
     let y = rect.center().y;
     let painter = ui.painter();
@@ -95,7 +92,7 @@ fn row(
             Align2::LEFT_CENTER,
             detail,
             skin.font,
-            skin.weak_text,
+            skin.weak_field_text,
         );
     }
     response
@@ -170,13 +167,11 @@ fn contents(ui: &mut Ui, view: &View<'_>, help: &mut HelpState, clicked: &mut Op
 /// Champ de saisie de toute la largeur, sous son libellé.
 fn query(ui: &mut Ui, id: &str, label: &str, text: &mut String) -> Response {
     ui.label(label);
-    let response = ui.add(
-        TextEdit::singleline(text)
-            .id(Id::unique(id))
-            .desired_width(ui.available_width()),
-    );
+    let output = widgets::line_edit(ui, text, |edit| {
+        edit.id(Id::unique(id)).desired_width(f32::INFINITY)
+    });
     ui.add_space(6.0);
-    response
+    output.response.response
 }
 
 /// Index : titres de toutes les pages, filtrés par la saisie.

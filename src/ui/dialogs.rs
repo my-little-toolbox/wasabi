@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{Align2, Context, Id, Key, Ui, Window, vec2};
+use eframe::egui::{Context, Ui};
 
 use super::modal::{self, Shown};
 use super::{UiState, widgets};
@@ -11,7 +11,6 @@ use crate::git::branches::Branch;
 use crate::model::action::Action;
 use crate::model::clipboard::{FileClip, OnConflict};
 use crate::model::terminal::TerminalId;
-use tartan::ModalMode;
 
 /// Saisie du nom d'un nouveau dossier.
 pub struct NewFolder {
@@ -95,8 +94,7 @@ pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
     }
 }
 
-/// Retourne `true` quand la boîte doit se fermer. Dans la fenêtre (`web`),
-/// une fenêtre d'egui fermable plutôt qu'une boîte modale.
+/// Retourne `true` quand la boîte doit se fermer.
 fn message_box(ctx: &Context, kind: modal::Kind, title: &str, message: &str) -> bool {
     let contents = |ui: &mut Ui| {
         ui.label(message);
@@ -104,24 +102,8 @@ fn message_box(ctx: &Context, kind: modal::Kind, title: &str, message: &str) -> 
         ui.vertical_centered(|ui| widgets::dialog_button(ui, "OK").clicked())
             .inner
     };
-    if modal::mode(ctx, kind) == ModalMode::System {
-        let shown = modal::show(ctx, kind, title, 360.0, contents);
-        return shown.inner || shown.close || shown.enter;
-    }
-    let mut open = true;
-    let mut ok = false;
-    Window::new(title)
-        .id(Id::unique("dialog"))
-        .open(&mut open)
-        .collapsible(false)
-        .resizable(false)
-        .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-        .show(ctx, |ui| {
-            ui.set_max_width(360.0);
-            ok = contents(ui);
-        });
-    let keyboard = ctx.input(|i| i.key_pressed(Key::Escape));
-    ok || keyboard || !open
+    let shown = modal::show(ctx, kind, title, 360.0, contents);
+    shown.inner || shown.close || shown.enter
 }
 
 /// Boutons « valider » et « Annuler ». Retourne (validé, annulé).

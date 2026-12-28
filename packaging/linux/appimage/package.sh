@@ -5,8 +5,8 @@
 #
 #   packaging/linux/appimage/package.sh
 #
-# Les dépôts voisins ../tartan et ../cracotte (dépendances par chemin) sont
-# montés en lecture seule ; les thèmes de tartan sont livrés dans l'AppImage.
+# Le dépôt voisin ../cracotte (dépendance par chemin) et ../tartan, dont il
+# dépend, sont montés en lecture seule.
 #
 # Construire dans un conteneur donne le même fichier sur toute distribution, et
 # un fichier qui tourne aussi sur des distributions plus anciennes que celle-ci

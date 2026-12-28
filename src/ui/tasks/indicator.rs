@@ -25,9 +25,8 @@ pub fn indicator(
     let response = ui.interact(rect, Id::unique("tasks_indicator"), Sense::CLICK);
     let open = widgets::menu_open(ui, &response);
     let skin = Skin::of(ui.ctx());
-    // En « Chicago 95 », l'indicateur a toujours un relief.
-    let hovered = skin.beveled || response.hovered();
-    chrome::flat_button(ui, rect, hovered, open);
+    // L'indicateur a toujours un relief.
+    chrome::flat_button(ui, rect, true, open);
 
     let painter = ui.painter();
     let icon = Rect::from_min_size(rect.min + vec2(6.0, 2.0), vec2(16.0, 16.0));
@@ -51,7 +50,7 @@ pub fn indicator(
         pos2(rect.left() + 3.0, rect.bottom() - 3.0),
         vec2((rect.width() - 6.0) * average, 2.0),
     );
-    painter.rect_filled(line, 0.0, skin.accent);
+    painter.rect_filled(line, 0.0, skin.selection);
 
     let response = response.hint("Actions en cours");
 

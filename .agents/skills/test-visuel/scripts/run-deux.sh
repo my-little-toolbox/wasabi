@@ -7,7 +7,7 @@ BIN=${BIN:-$ROOT/target/debug/wasabi}
 export DISPLAY=:${XNUM:-98}
 Xvfb "$DISPLAY" -screen 0 2010x650x24 >/dev/null 2>&1 & X=$!
 sleep 1
-for side in gauche droite; do mkdir -p "$OUT/$side/config/wasabi"; echo theme=light > "$OUT/$side/config/wasabi/preferences.conf"; done
+for side in gauche droite; do mkdir -p "$OUT/$side/config/wasabi"; echo palette=chicago-95 > "$OUT/$side/config/wasabi/preferences.conf"; done
 XDG_CONFIG_HOME="$OUT/gauche/config" XDG_CACHE_HOME="$OUT/gauche/cache" XDG_DATA_HOME="$OUT/gauche/data" "$BIN" "$L" > "$OUT/gauche.log" 2>&1 & A=$!
 sleep 3
 WL=$(xdotool search --name Wasabi | head -1)

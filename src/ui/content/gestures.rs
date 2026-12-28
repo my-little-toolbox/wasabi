@@ -7,9 +7,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use eframe::egui::{
-    Id, Modifiers, PointerButton, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui,
-};
+use eframe::egui::{Id, Modifiers, PointerButton, Pos2, Rect, Response, Sense, Shape, Stroke, Ui};
 
 use crate::fs::entry::FileEntry;
 use crate::model::action::Action;
@@ -281,29 +279,20 @@ pub fn update_band(
     let on_screen = area.translate(origin.to_vec2());
     let painter = ui.painter();
     let skin = Skin::of(ui.ctx());
-    painter.rect_filled(on_screen, 0.0, skin.accent.gamma_multiply(0.12));
-    if skin.beveled {
-        let corners = [
-            on_screen.left_top(),
-            on_screen.right_top(),
-            on_screen.right_bottom(),
-            on_screen.left_bottom(),
-            on_screen.left_top(),
-        ];
-        painter.extend(Shape::dashed_line(
-            &corners,
-            Stroke::new(1.0, skin.text),
-            2.0,
-            2.0,
-        ));
-    } else {
-        painter.rect_stroke(
-            on_screen,
-            0.0,
-            Stroke::new(1.0, skin.accent),
-            StrokeKind::Inside,
-        );
-    }
+    painter.rect_filled(on_screen, 0.0, skin.selection.gamma_multiply(0.12));
+    let corners = [
+        on_screen.left_top(),
+        on_screen.right_top(),
+        on_screen.right_bottom(),
+        on_screen.left_bottom(),
+        on_screen.left_top(),
+    ];
+    painter.extend(Shape::dashed_line(
+        &corners,
+        Stroke::new(1.0, skin.field_text),
+        2.0,
+        2.0,
+    ));
     drag_drop::autoscroll(ui);
     ui.ctx().request_repaint();
 }

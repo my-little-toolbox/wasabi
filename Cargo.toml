@@ -1,15 +1,12 @@
 [package]
 name = "wasabi"
-version = "0.50.0"
+version = "0.54.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Wasabi, explorateur de fichiers Linux avec egui, disposé comme celui de Windows 98"
 
 [dependencies]
 alacritty_terminal = "0.26"
-# Thèmes communs à Wasabi et Cracotte (mini-CSS). Par chemin tant que le dépôt
-# GitHub n'existe pas ; ensuite : tartan = { git = "https://github.com/…/tartan" }.
-tartan = { path = "../tartan" }
 # Documents de Cracotte (.crac) : format et rendu en lecture seule, sans eframe.
 cracotte = { path = "../cracotte", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -33,9 +30,8 @@ two-face = { version = "0.5", default-features = false, features = ["syntect-fan
 winit = { version = "0.30", default-features = false, features = ["x11"] }
 # Glisser-déposer XDND ; XFixes : savoir quand le presse-papiers change.
 x11rb = { version = "0.13", features = ["xfixes"] }
-zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
-# La coloration syntaxique et le décodage des images (mode « aperçu » :
+# La coloration syntaxique, le dessin des icônes et le décodage des images (mode « aperçu » :
 # photos entières) sont trop lents sans optimisation, même en mise au point.
 [profile.dev.package]
 fdeflate.opt-level = 3
@@ -46,6 +42,10 @@ zune-jpeg.opt-level = 3
 fancy-regex.opt-level = 3
 regex-automata.opt-level = 3
 regex-syntax.opt-level = 3
+resvg.opt-level = 3
 similar.opt-level = 3
 syntect.opt-level = 3
+tiny-skia.opt-level = 3
+tiny-skia-path.opt-level = 3
 two-face.opt-level = 3
+usvg.opt-level = 3

@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use eframe::egui::{Align, Context, DragValue, Layout, Sense, Ui, UiBuilder, vec2};
+use eframe::egui::{Align, Context, Layout, Sense, Ui, UiBuilder, vec2};
 
 use super::modal;
 use super::widgets::{self, Hint};
@@ -89,7 +89,6 @@ pub fn show(ctx: &Context, dialog: &mut RenameDialog, actions: &mut Vec<Action>)
         ("Renommer plusieurs éléments", WIDTH)
     };
     let response = modal::show(ctx, modal::RENAME, title, width, |ui| {
-        chrome::dialog_controls(ui);
         if dialog.single() {
             single(ui, dialog);
         } else {
@@ -135,16 +134,17 @@ fn several(ui: &mut Ui, dialog: &mut RenameDialog) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 12.0;
         for mode in Mode::ALL {
-            if ui.radio_value(&mut rule.mode, mode, mode.label()).changed() {
+            if chrome::radio_value(ui, &mut rule.mode, mode, mode.label()).changed() {
                 dialog.focus_rule = true;
             }
         }
     });
     ui.add_space(4.0);
     // Pas de `Grid` : elle redemande une passe à sa première image, ce
-    // qu'une boîte en fenêtre à part (`tartan::modal`) ne permet pas.
+    // qu'une boîte en fenêtre à part (`ui::modal`) ne permet pas.
     rule_fields(ui, rule, &mut dialog.focus_rule);
-    ui.checkbox(
+    chrome::check_box(
+        ui,
         &mut rule.extension,
         "Modifier aussi l'extension (.jpg, .txt…)",
     );
@@ -177,7 +177,7 @@ fn rule_fields(ui: &mut Ui, rule: &mut Rule, focus: &mut bool) {
             field(ui, "Rechercher :", &mut rule.find);
             field(ui, "Remplacer par :", &mut rule.replace);
             row(ui, "", |ui| {
-                ui.checkbox(&mut rule.match_case, "Respecter la casse")
+                chrome::check_box(ui, &mut rule.match_case, "Respecter la casse")
             });
         }
         Mode::Affix => {
@@ -187,10 +187,10 @@ fn rule_fields(ui: &mut Ui, rule: &mut Rule, focus: &mut bool) {
         Mode::Number => {
             field(ui, "Nom :", &mut rule.base);
             row(ui, "Premier numéro :", |ui| {
-                ui.add(DragValue::new(&mut rule.start).range(0..=999_999))
+                widgets::number_field(ui, &mut rule.start, 0..=999_999)
             });
             row(ui, "Chiffres :", |ui| {
-                ui.add(DragValue::new(&mut rule.digits).range(1..=Rule::MAX_DIGITS))
+                widgets::number_field(ui, &mut rule.digits, 1..=Rule::MAX_DIGITS)
             });
         }
         Mode::Case => {
@@ -198,7 +198,7 @@ fn rule_fields(ui: &mut Ui, rule: &mut Rule, focus: &mut bool) {
             for (i, case) in Case::ALL.into_iter().enumerate() {
                 let label = if i == 0 { "Mettre en :" } else { "" };
                 row(ui, label, |ui| {
-                    ui.radio_value(&mut rule.case, case, case.label())
+                    chrome::radio_value(ui, &mut rule.case, case, case.label())
                 });
             }
         }
@@ -209,7 +209,7 @@ fn rule_fields(ui: &mut Ui, rule: &mut Rule, focus: &mut bool) {
 /// se voient sont dessinées).
 fn preview(ui: &mut Ui, plan: &Plan) {
     let skin = Skin::of(ui.ctx());
-    let bad = skin.status_colors().bad;
+    let bad = skin.status_colors(skin.field).bad;
     let row_height = ui.text_style_height(&eframe::egui::TextStyle::Body) + 2.0;
     ui.label("Aperçu :");
     // Sur le fond d'une liste, comme la liste des fichiers.
@@ -218,6 +218,7 @@ fn preview(ui: &mut Ui, plan: &Plan) {
     chrome::field(ui, rect);
     let inner = rect.shrink2(vec2(4.0, 3.0));
     let ui = &mut ui.new_child(UiBuilder::new().max_rect(inner));
+    chrome::field_text(ui);
     // Place de la barre de défilement et de la flèche.
     let column = (inner.width() - 48.0) / 2.0;
     chrome::scroll_area(ui, "rename_preview", [false, true], |area, ui| {
@@ -256,7 +257,8 @@ fn preview(ui: &mut Ui, plan: &Plan) {
 
 /// Ce que donnera la validation, ou le premier problème.
 fn summary(ui: &mut Ui, plan: &Plan, single: bool) {
-    let bad = Skin::of(ui.ctx()).status_colors().bad;
+    let skin = Skin::of(ui.ctx());
+    let bad = skin.status_colors(skin.panel).bad;
     let first_problem = plan
         .items
         .iter()

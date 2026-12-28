@@ -233,7 +233,7 @@ fn notice(ui: &Ui, area: Rect, text: &str) {
     let skin = Skin::of(ui.ctx());
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_owned(), skin.font.clone(), skin.text);
+        .layout_no_wrap(text.to_owned(), skin.font.clone(), skin.field_text);
     let size = galley.size() + vec2(32.0, 20.0);
     let rect = Rect::from_center_size(area.center(), size.min(area.size()));
     chrome::field(ui, rect);
@@ -242,6 +242,6 @@ fn notice(ui: &Ui, area: Rect, text: &str) {
             .anchor_size(rect.center(), galley.size())
             .min,
         galley,
-        skin.text,
+        skin.field_text,
     );
 }

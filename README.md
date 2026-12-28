@@ -1,6 +1,6 @@
 # Wasabi
 
-Wasabi est un explorateur de fichiers pour Linux, avec la disposition de celui de Windows 98, écrit en Rust avec egui (eframe 0.37).
+Wasabi est un explorateur de fichiers pour Linux, avec la disposition et l'allure de celui de Windows 98, écrit en Rust avec egui (eframe 0.37).
 
 Le **[manuel de l'utilisateur](manuel/README.md)** décrit toutes les
 fonctionnalités, avec des captures d'écran. Il est aussi intégré au
@@ -19,15 +19,11 @@ Il faut **Rust 1.95 ou plus récent**. Avec rustup : `rustup update stable`
 (installation : https://rustup.rs). Le premier `cargo run` télécharge les
 dépendances, il faut donc une connexion internet.
 
-Les thèmes viennent du projet **tartan**, commun avec Cracotte : son dépôt
-doit être à côté de celui-ci (`../tartan`, dépendance par chemin tant que
-son dépôt GitHub n'existe pas). Pour avoir Chicago 95 et CDE, installer
-aussi ses thèmes : `../tartan/install.sh` (dans `~/.local/share/tartan`).
-Sans eux, Wasabi propose clair, sombre et automatique.
-
 L'aperçu des documents de Cracotte (`.crac`) utilise le moteur de rendu de
 **Cracotte** : son dépôt doit lui aussi être à côté de celui-ci
-(`../cracotte`, seule sa bibliothèque est compilée, sans eframe).
+(`../cracotte`, seule sa bibliothèque est compilée, sans eframe), avec
+**tartan** (`../tartan`), dont Cracotte dépend. Wasabi lui-même n'utilise pas
+tartan.
 
 ### Paquets système
 
@@ -77,8 +73,8 @@ packaging/linux/appimage/package.sh
 
 Fabrique `target/package/wasabi-<version>-linux-<arch>.AppImage`, un seul
 fichier qui tourne sans installation sur RHEL 9, Debian 12, Ubuntu 22.04,
-Fedora et leurs versions suivantes. Seul Docker est nécessaire ; `../tartan`
-et `../cracotte` doivent être à côté du dépôt. Procédé repris de Kernal
+Fedora et leurs versions suivantes. Seul Docker est nécessaire ; `../cracotte`
+et `../tartan` doivent être à côté du dépôt. Procédé repris de Kernal
 Studio :
 
 - compilation dans un conteneur **AlmaLinux 9** (glibc 2.34, la plus ancienne
@@ -91,9 +87,7 @@ Studio :
   livrées **en secours** : `AppRun` ne les ajoute à `LD_LIBRARY_PATH` que si
   le système en manque ; pilotes OpenGL, libX11 et libxcb toujours ceux du
   système ;
-- thèmes de tartan dans `usr/share/tartan`, ajouté en dernier à
-  `XDG_DATA_DIRS` (ceux du système l'emportent) ; lanceur seulement à la
-  racine, pour que Wasabi ne se propose pas lui-même dans « Ouvrir avec » ;
+- lanceur seulement à la racine, pour que Wasabi ne se propose pas lui-même dans « Ouvrir avec » ;
 - « Nouvelle fenêtre » relance le fichier `.AppImage` (`$APPIMAGE`), pas le
   programme du montage temporaire, qui disparaît avec la première fenêtre.
 
@@ -166,11 +160,12 @@ Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
   l'arrête, au choix (voir ci-dessous)
 - Favoris comme dans Firefox : barre des favoris, dossiers et sous-dossiers,
   ajout par l'étoile de la barre d'adresse (voir ci-dessous)
-- Barre de menus, barre d'état, fichiers cachés
+- Barre de menus, barre d'état, fichiers cachés, dont certains toujours
+  affichés au choix (`.c64, .zshrc`)
 - Un menu trop haut pour la fenêtre (cibles d'un Makefile, « Ouvrir avec »,
   dossier de favoris…) reste sous son bouton s'il a au moins la moitié de la
   fenêtre en dessous, sinon prend toute la hauteur ; il défile (molette ou
-  barre de défilement, celle de Windows 95 en thème en relief). Un menu ne se
+  barre de défilement, celle de Windows 95). Un menu ne se
   ferme que sur une entrée choisie, un clic à l'extérieur ou Échap
 
 | Touche | Action |
@@ -211,7 +206,7 @@ Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
 En modifiant l'adresse, une liste propose jusqu'à dix éléments du dossier tapé
 dont le nom commence par le dernier segment (sans tenir compte de la casse) :
 dossiers d'abord, suivis d'un `/`, puis fichiers. Les éléments cachés n'y sont
-que s'ils sont affichés (Ctrl+H) ou si le segment commence par un point. Le
+que s'ils sont affichés (Ctrl+H, ou toujours affichés) ou si le segment commence par un point. Le
 dossier est lu et filtré en arrière-plan.
 
 | Touche | Action |
@@ -357,11 +352,9 @@ les règles génériques (`%.o:`), les cibles spéciales (`.PHONY:`) ni celles d
 fichiers inclus. Pas de Makefile proposé dans la corbeille.
 
 Émulation : `alacritty_terminal` (séquences xterm, 256 couleurs et couleurs
-exactes, écran alternatif pour less, vim, htop). Les couleurs viennent du
-thème (clés `terminal_*`, voir « Écrire un thème ») : les trois thèmes livrés
-ont un terminal sombre, la plupart des invites étant pensées pour un fond
-sombre (Chicago 95 : palette VGA de l'invite MS-DOS, bleu éclairci). Un
-thème peut définir un terminal clair.
+exactes, écran alternatif pour less, vim, htop). Les couleurs sont
+celles de l'invite MS-DOS (palette VGA, bleu éclairci) quel que soit le jeu de
+couleurs, la plupart des invites étant pensées pour un fond sombre.
 
 ## Projets Rust : cargo run
 
@@ -454,79 +447,39 @@ Sans cela, Wasabi ouvert depuis le menu des applications ne voit pas le
 `PATH` complété dans `~/.zshrc` (nvm…). `git` n'en profite pas : il reste
 isolé de l'environnement (`git/command.rs`).
 
-## Thèmes
+## Couleurs
 
-Affichage › Préférences… (Ctrl+,), onglet « Thème » :
-
-- **Automatique (système)**, par défaut : clair ou sombre comme le bureau.
-- **Clair**, **Sombre** : le style de base d'egui (ciel de jour ou de nuit
-  dans la zone d'informations).
-- Les **thèmes tartan** installés, feuilles de style communes à Wasabi et
-  à Cracotte (dépôt voisin `../tartan`, installés dans
-  `~/.local/share/tartan/`, puis `$XDG_DATA_DIRS/tartan/`) : **Chicago 95**,
-  **CDE Classic**, **CDE Emacs**… Une modification d'un thème se voit dans
-  les deux applications ; chacune garde son propre choix.
-- **Recharger les thèmes** relit les thèmes tartan.
-
-Un thème tartan dont les boutons ont un relief (Chicago 95, CDE) passe
-Wasabi en disposition compacte. **Chicago 95** : gris, reliefs, pointillés
-et angles droits. Barres de défilement de Windows 95 : fond tramé, curseur
-en relief, bouton fléché à chaque bout (un clic : une ligne ; sur le fond :
-une page ; maintenu : en rafale, la partie appuyée du fond s'assombrit).
+Une seule allure, celle de Windows 95 et 98 : reliefs, champs de
+saisie, cases à cocher et boutons radio en creux, pointillés, angles droits,
+barres de défilement tramées (un clic sur une flèche : une ligne ; sur le
+fond : une page ; maintenu : en rafale), infobulles au contour d'un point.
 Boîtes de dialogue (nouveau dossier, confirmations, erreurs, À propos) dans
 des fenêtres à part, à la taille de leur contenu, ni redimensionnables ni
 réductibles, centrées sur la fenêtre principale, qui reste bloquée tant
-qu'elles sont ouvertes (un clic dessus ramène la boîte devant). Infobulles
-de Windows 98 : jaune pâle, contour noir, angles droits. **CDE** : reliefs
-de deux points, menus bleu canard (l'entrée choisie s'enfonce), flèches en
-triangles en relief, boutons de la barre d'outils en relief, boîtes de
-dialogue dans la fenêtre ; *Classic* et *Emacs* ont le même
-habillage (ils ne diffèrent que dans les documents de Cracotte).
+qu'elles sont ouvertes (un clic dessus ramène la boîte devant).
 
-En automatique, le thème vient du portail XDG
-(`org.freedesktop.appearance color-scheme`, par D-Bus) et suit ses changements
-en direct. Sans portail ou sans préférence de sa part, `GTK_THEME`, les réglages
-GNOME (`gsettings`) puis KDE (`kdeglobals`) sont consultés, au lancement
-seulement avec ce repli. À défaut : clair.
+Affichage › Préférences… (Ctrl+,), onglet « Couleurs » : 43 jeux de couleurs,
+« Chicago 95 » (par défaut) et les 42 préréglages de
+[Redmond97 SE](https://codeberg.org/Sliver_X/Redmond97-SE), 9 d'entre eux
+sombres (ciel de nuit dans la zone d'informations). Ils sont dans
+`model/palette.rs`, neuf couleurs chacun : fond et texte des fenêtres, arête
+des reliefs, fond et texte des listes, de la sélection et des infobulles ;
+`theme/skin.rs` en déduit les autres (arêtes éclairées et ombrées, survol,
+texte secondaire). Le texte des fenêtres de trois jeux (Dangerous Creatures,
+Mystery, Underwater), noir et peu lisible à l'origine, est blanc : un test
+exige un contraste d'au moins 4,5.
 
-### Écrire un thème
-
-Un thème est un fichier `.css` de tartan,
-`~/.local/share/tartan/<famille>/<variante>.css` : le plus simple est une
-variante d'une famille existante, qui importe sa forme
-(`@import "style.css";`) et change des couleurs (variables `:root`). Son
-identifiant est `famille/variante`. Exemple commenté, en relief sur fond
-sombre : `packaging/linux/themes/chicago/ocean.css`. Le format est décrit
-dans le README de tartan ; les composants que lit Wasabi, dans le manuel
-(chapitre « Thèmes »).
-
-| Composant | Rôle dans Wasabi |
-|---|---|
-| `window` | texte, taille du texte (`font-size`) ; `:disabled` : texte secondaire |
-| `panel`, `field` | fond des panneaux ; fond et relief des listes et des champs |
-| `list-item:selected` | sélection et texte posé dessus |
-| `button` (`:hover`, `:active`), `dialog-button` | boutons : fond, relief, marges ; un relief passe en disposition compacte |
-| `toolbar-button` (`:hover`, `:active`) | boutons de la barre d'outils : fond, relief, marges en haut et en bas |
-| `menu-bar` (`-item:open`), `menu`, `menu-item:hover`, `menu-separator`, `menu-arrow` | barre de menus, menus, entrée survolée (fond, texte, relief), séparateurs, flèche de sous-menu |
-| `status-bar`, `progress`, `tab`, `tooltip` | barre d'état, progression, onglets, infobulles |
-| `scrollbar` (`:active`), `scrollbar-thumb`, `scrollbar-arrow` (`:active`) | barres de défilement en relief |
-| `wasabi-terminal` (`:selected`), `--ansi-0` … `--ansi-15`, `--terminal-cursor` | terminal |
-| `modal`, `modal-message`, `modal-confirm`, `modal-prompt`, `wasabi-modal-*` | boîtes de dialogue : `mode: web` (dans la fenêtre) ou `system` (fenêtre à part) |
-
-Après une modification : « Recharger les thèmes » dans les préférences. Une
-valeur invalide est signalée puis ignorée. Si le thème enregistré dans les
-préférences disparaît, Wasabi revient au mode automatique ; l'ancien
-`theme=chicago95` est lu comme `chicago/95`. Les anciens thèmes
-(`~/.config/wasabi/themes/<id>/theme.conf`) ne sont plus lus : ils sont
-signalés au démarrage, jamais modifiés ni supprimés. Un thème ne remplace
-plus les icônes ; les thèmes sombres ont le ciel de nuit.
+Les tailles, marges et espacements de tous les composants sont dans
+`theme/metrics.rs`, les reliefs dans `theme/bevel.rs`.
 
 ## Préférences
 
 Fenêtre « Préférences » (Affichage › Préférences…, Ctrl+,), fenêtre à part
 de taille fixe qui laisse la fenêtre principale utilisable (Échap ou « Fermer » la ferme ;
-la redemander la ramène au premier plan), en cinq onglets : « Thème » ;
-« Affichage » (fichiers cachés, arborescence complète, barre des favoris) ;
+la redemander la ramène au premier plan), en cinq onglets : « Couleurs » ;
+« Affichage » (fichiers cachés, arborescence complète, barre des favoris,
+liste des fichiers et dossiers cachés à toujours afficher : noms exacts
+séparés par des virgules, enregistrée quand le champ perd le clavier) ;
 « Éditeur » (commande de l'éditeur de texte, `nano` par défaut, enregistrée
 quand le champ perd le clavier ; case « Lancer dans le terminal », cochée) ;
 « Git » (proposition d'ajouter `.wasabicfg` au `.gitignore` global :
@@ -536,7 +489,7 @@ décocher équivaut à « Ne plus demander », recocher la fait revenir) ;
 défaut ; « JavaScript / Yarn (expérimental) », décochée par défaut).
 Ctrl+Tab ou Ctrl+Pg. suiv. passe à l'onglet suivant, Ctrl+Maj+Tab ou
 Ctrl+Pg. préc. au précédent ; l'onglet ouvert est retrouvé à la réouverture
-(pas d'un lancement à l'autre). En thème en relief, ce sont les onglets de
+(pas d'un lancement à l'autre). Ce sont les onglets de
 Windows 98 (celui qui est choisi, plus haut, s'ouvre sur la page). Chaque changement s'applique aussitôt. Ce qui
 change souvent garde aussi son entrée de menu ou son raccourci (Ctrl+H,
 Ctrl+Maj+B) ; l'affichage de chaque dossier (vue, taille, tri) reste dans le
@@ -544,7 +497,9 @@ menu « Affichage » et la barre d'outils.
 
 Enregistrées à chaque changement dans
 `$XDG_CONFIG_HOME/wasabi/preferences.conf` (par défaut
-`~/.config/wasabi/`) et appliquées au lancement : thème, fichiers cachés,
+`~/.config/wasabi/`) et appliquées au lancement : jeu de couleurs
+(`palette=dusk-blue`), fichiers cachés,
+fichiers cachés toujours affichés (`always_shown=.c64, .zshrc`),
 arborescence complète ou à partir du dossier personnel (`full_tree`),
 barre des favoris masquée (`hide_bookmarks_bar`), éditeur (`editor`,
 `editor_in_terminal`) et « Ne plus demander »
@@ -931,8 +886,8 @@ La zone d'information montre le début du fichier texte sélectionné, à la hau
 maximale d'un aperçu d'image (pas dans la liste des fichiers).
 
 - Le code est coloré (`syntect`, avec les syntaxes étendues de `bat`), selon
-  l'extension, le nom (`Makefile`…) ou la ligne `#!`. Les couleurs suivent le
-  thème clair ou sombre.
+  l'extension, le nom (`Makefile`…) ou la ligne `#!`. Les teintes s'adaptent
+  au fond des listes, clair ou sombre.
 - Le texte courant et le Markdown passent à la ligne ; le code est coupé au bord.
 - Le texte est reconnu à son contenu : un fichier sans extension convient, un
   binaire est ignoré. Les images (dont le SVG), sons, vidéos et archives ne sont
@@ -957,13 +912,12 @@ d'information (son début, inerte, en texte réduit : réglage `text_size` du
 rendu de Cracotte) et en mode « aperçu » (entier, titres
 repliables, liens cliquables), par le **moteur de rendu de Cracotte** :
 dépendance `cracotte = { path = "../cracotte", default-features = false }`
-(la bibliothèque seule, sans eframe ; dépôt voisin, comme tartan).
+(la bibliothèque seule, sans eframe ; dépôt voisin).
 
 - Lecture et analyse en arrière-plan (`preview/document.rs`, un seul fil,
   `cracotte::parse`), affichage par `cracotte::render::show`
   (`ui/content/document_preview.rs`) avec les couleurs de
-  `cracotte::theme::DocTheme`, tirées du thème tartan courant (composants
-  `cracotte-*`) ou d'egui, comme dans Cracotte.
+  `cracotte::theme::DocTheme`, tirées de celles de l'interface.
 - Lecture seule : Wasabi ne réécrit jamais un `.crac`. L'édition passe par
   Cracotte (Ouvrir, application par défaut des `.crac`). Un repli de titre
   en mode « aperçu » n'est pas enregistré.
@@ -1059,7 +1013,7 @@ src/
 │   ├── shortcuts.rs   clavier
 │   ├── file_actions.rs créer, renommer, supprimer, restaurer
 │   ├── clipboard.rs   copier, couper, coller : presse-papiers, conflits
-│   ├── appearance.rs  thème à l'écran, enregistrement des préférences
+│   ├── appearance.rs  couleurs à l'écran, enregistrement des préférences
 │   │                  et de l'affichage des dossiers
 │   ├── view_saving.rs affichage par dossier : .wasabicfg écrits en
 │   │                  arrière-plan, folders.conf (FolderViewStore)
@@ -1084,7 +1038,7 @@ src/
 │   ├── selection.rs   sélection multiple
 │   ├── settings.rs    préférences, affichage d'un dossier (FolderView)
 │   ├── folder_views.rs affichages en mémoire (lecture seule, en attente)
-│   ├── theme_spec.rs  couleurs d'un thème, une fois lues
+│   ├── palette.rs     jeux de couleurs (Chicago 95, Redmond97 SE)
 │   ├── symfony.rs     démons de la CLI Symfony et leur état
 │   ├── yarn.rs        mode et visage du bouton Yarn (compiler, surveiller)
 │   ├── integration.rs intégrations d'outils (onglet « Intégrations »)
@@ -1095,8 +1049,7 @@ src/
 ├── terminal/          session.rs (shell dans un pseudo-terminal, alacritty_terminal),
 │                      sync.rs (dossier courant partagé, chemins déposés,
 │                      `make` d'une cible, `cargo run`, éditeur, sans affichage)
-├── desktop/           color_scheme.rs : thème clair ou sombre du bureau ;
-│                      dnd/ : glisser-déposer avec les autres applications (XDND :
+├── desktop/           dnd/ : glisser-déposer avec les autres applications (XDND :
 │                      source dans xdnd.rs ; cible dans incoming.rs, par un
 │                      proxy qui remplace winit, avec l'enregistrement direct) ;
 │                      clipboard/ : presse-papiers des fichiers (X11, XFixes)
@@ -1106,7 +1059,6 @@ src/
 │   ├── preferences.rs lecture et écriture des préférences
 │   ├── bookmarks.rs   bookmarks.conf (lecture tolérante, écriture atomique)
 │   ├── folder_views.rs .wasabicfg de chaque dossier, folders.conf
-│   ├── themes.rs      anciens thèmes (~/.config/wasabi/themes), signalés
 │   ├── entry.rs       un fichier et son type
 │   ├── reader.rs      lecture des dossiers
 │   ├── tree.rs        arborescence
@@ -1178,12 +1130,12 @@ src/
 │                      document_preview.rs (rendu de Cracotte, liens) ;
 │                      preview_mode/ (mode « aperçu » : backdrop.rs, image.rs, text.rs,
 │                      document.rs)
-├── theme/             catalog.rs (clair, sombre, thèmes tartan), mod.rs
-│                      (application au style d'egui), skin.rs (couleurs et
-│                      composants du thème), chrome.rs (cadres et boutons par
-│                      thème), icons.rs (SVG), folder.rs, bevel.rs (reliefs),
-│                      scrollbar.rs (barres de défilement en relief),
-│                      tabs.rs (onglets des boîtes de dialogue)
+├── theme/             mod.rs (application au style d'egui), metrics.rs (tailles
+│                      et marges), skin.rs (couleurs déduites de la palette),
+│                      bevel.rs (reliefs), chrome.rs (cadres, boutons, menus),
+│                      scrollbar.rs (barres de défilement), tabs.rs (onglets),
+│                      terminal.rs (palette du terminal), icons.rs (SVG),
+│                      folder.rs (dossiers illustrés)
 └── util/              format.rs (tailles, dates, permissions), worker.rs (fils
                        d'arrière-plan : dernière demande seulement, ou par lots),
                        blur.rs (flou du fond du mode « aperçu »), process.rs
@@ -1192,14 +1144,13 @@ src/
 
 build.rs               intègre manuel/ (Markdown, PNG) au programme
 manuel/                manuel de l'utilisateur (GitHub et aide intégrée)
-assets/themes/         ciel de nuit des thèmes sombres (dark/icons/)
 packaging/linux/       wasabi.desktop, wasabi.metainfo.xml, install.sh,
-                       themes/chicago/ocean.css (exemple de variante tartan),
                        appimage/ (Dockerfile, package.sh, build.sh, AppRun)
 ```
 
 Les modules de `ui/` ne choisissent aucune couleur : ils passent par
-`theme::Skin` et `theme::chrome`, pour que chaque thème s'applique partout.
+`theme::Skin` et `theme::chrome`, pour que chaque jeu de couleurs
+s'applique partout. Les tailles et les marges sont dans `theme/metrics.rs`.
 
 Le flux va dans un seul sens : l'interface lit l'état (`ui::View`), émet des
 `Action`, puis `app/actions.rs` les exécute.
@@ -1243,7 +1194,7 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
 - Miniatures : pas de rendu SVG (une miniature déjà créée par un autre
   programme est affichée) ; GIF animés figés ; fichiers de plus de 100 Mo ignorés.
 - Mode « aperçu » : le fond flouté est figé à l'entrée (il ne suit ni un
-  redimensionnement, étiré, ni un changement de thème) ; GIF animés figés ;
+  redimensionnement, étiré, ni un changement de couleurs) ; GIF animés figés ;
   pas de miniatures SVG ni de vidéos ; une image plus grande que la taille de
   texture de la carte graphique est réduite ; le fichier suivant n'est pas
   préparé à l'avance ; les touches ←/→ ne servent plus à la vue « Icônes »
@@ -1346,14 +1297,13 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   seulement en cas d'échec (quinze dernières lignes). Une surveillance lancée
   hors de Wasabi n'est pas vue ; une surveillance lancée par Wasabi survit s'il
   est tué (SIGKILL, plantage) au lieu d'être fermé.
-- Thèmes : ni police ni taille de texte réglables ; le relief se choisit
-  (plat ou en relief) mais sa forme ne change pas ; un thème hérite seulement
-  d'un thème livré. Ils sont relus à la demande, pas en direct.
-- La police est celle fournie par egui, y compris en « Chicago 95 ». Les
+- Une seule allure ; ni police, ni taille de texte, ni couleurs personnelles ;
+  les couleurs claires ou sombres du bureau ne sont pas suivies.
+- La police est celle fournie par egui, sans police pixelisée. Les
   caractères qu'elle n'a pas (japonais, chinois, coréen, arabe…) sont pris dans
   les polices du système (fontconfig) : il faut en avoir une qui les couvre,
   par exemple `fonts-noto-cjk`. Les emoji restent monochromes et approximatifs
   (police d'egui ; les emoji en couleur ne sont pas pris en charge).
 - Aide : pas d'impression ni de copie d'une page, mots trouvés non surlignés,
-  captures en thème clair quel que soit le thème ; seul le Markdown utilisé
+  captures en « Chicago 95 » quelles que soient les couleurs ; seul le Markdown utilisé
   par le manuel est rendu.

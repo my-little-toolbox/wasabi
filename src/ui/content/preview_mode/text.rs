@@ -83,7 +83,7 @@ pub fn show(ui: &mut Ui, area: Rect, view: &View<'_>, entry: &FileEntry, state: 
                 ),
                 &snippet.changes,
             );
-            ui.painter().galley(origin, galley, skin.text);
+            ui.painter().galley(origin, galley, skin.field_text);
             if snippet.truncated {
                 ui.horizontal(|ui| {
                     ui.add_space(PADDING);
@@ -93,7 +93,7 @@ pub fn show(ui: &mut Ui, area: Rect, view: &View<'_>, entry: &FileEntry, state: 
                             "… la suite n'est pas affichée (aperçu limité à {kib} Ko)."
                         ))
                         .italics()
-                        .color(skin.weak_text),
+                        .color(skin.weak_field_text),
                     );
                 });
                 ui.add_space(PADDING);
