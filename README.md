@@ -20,10 +20,10 @@ Il faut **Rust 1.95 ou plus récent**. Avec rustup : `rustup update stable`
 dépendances, il faut donc une connexion internet.
 
 L'aperçu des documents de Cracotte (`.crac`) utilise le moteur de rendu de
-**Cracotte** : son dépôt doit lui aussi être à côté de celui-ci
-(`../cracotte`, seule sa bibliothèque est compilée, sans eframe), avec
-**tartan** (`../tartan`), dont Cracotte dépend. Wasabi lui-même n'utilise pas
-tartan.
+**Cracotte** : cargo le télécharge depuis GitHub, à un commit fixé (seule sa
+bibliothèque est compilée, sans eframe). Pour compiler avec le dépôt voisin
+`../cracotte` : `cargo run --config 'paths=["../cracotte"]'`
+([décision 0002](docs/decisions/0002-dependances.md)).
 
 ### Paquets système
 
@@ -73,9 +73,10 @@ packaging/linux/appimage/package.sh
 
 Fabrique `target/package/wasabi-<version>-linux-<arch>.AppImage`, un seul
 fichier qui tourne sans installation sur RHEL 9, Debian 12, Ubuntu 22.04,
-Fedora et leurs versions suivantes. Seul Docker est nécessaire ; `../cracotte`
-et `../tartan` doivent être à côté du dépôt. Procédé repris de Kernal
-Studio :
+Fedora et leurs versions suivantes. Seul Docker est nécessaire. Les versions
+publiées sont sur la
+[page des versions](https://github.com/my-little-toolbox/wasabi/releases).
+Procédé repris de Kernal Studio :
 
 - compilation dans un conteneur **AlmaLinux 9** (glibc 2.34, la plus ancienne
   des cibles), Rust des paquets signés de la distribution ; cache dans
@@ -93,6 +94,14 @@ Studio :
 
 Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
 `--appimage-extract-and-run`.
+
+## Mise à jour
+
+*? › À propos* recherche la dernière version publiée sur GitHub, à la demande
+ou au démarrage (case décochée par défaut), télécharge son AppImage, vérifie
+sa somme SHA-256 et remplace le fichier, puis propose de relancer Wasabi.
+Seule une AppImage se remplace ainsi. Détails :
+[décision 0001](docs/decisions/0001-versions-et-publications.md).
 
 ## Fonctionnalités
 
@@ -911,8 +920,8 @@ Un document de Cracotte (`.crac`) s'affiche mis en page, dans la zone
 d'information (son début, inerte, en texte réduit : réglage `text_size` du
 rendu de Cracotte) et en mode « aperçu » (entier, titres
 repliables, liens cliquables), par le **moteur de rendu de Cracotte** :
-dépendance `cracotte = { path = "../cracotte", default-features = false }`
-(la bibliothèque seule, sans eframe ; dépôt voisin).
+dépendance `cracotte` de `Cargo.toml` (la bibliothèque seule, sans eframe ;
+commit fixé de son dépôt GitHub).
 
 - Lecture et analyse en arrière-plan (`preview/document.rs`, un seul fil,
   `cracotte::parse`), affichage par `cracotte::render::show`
@@ -1136,16 +1145,24 @@ src/
 │                      scrollbar.rs (barres de défilement), tabs.rs (onglets),
 │                      terminal.rs (palette du terminal), icons.rs (SVG),
 │                      folder.rs (dossiers illustrés)
+├── update/            version.rs, release.rs (dernière version sur GitHub),
+│                      install.rs (remplacement de l'AppImage, relance)
 └── util/              format.rs (tailles, dates, permissions), worker.rs (fils
                        d'arrière-plan : dernière demande seulement, ou par lots),
                        blur.rs (flou du fond du mode « aperçu »), process.rs
                        (programmes externes bornés dans le temps), shell_env.rs
                        (environnement du shell de l'utilisateur : yarn, symfony)
 
-build.rs               intègre manuel/ (Markdown, PNG) au programme
+build.rs               intègre manuel/ (Markdown, PNG) au programme ; son commit
+                       et s'il est la version publiée
+docs/decisions/        choix de conception et leurs raisons
+.github/, .githooks/   CI, publication, Dependabot ; refus des envois directs
+deny.toml              failles et licences des dépendances (cargo deny)
 manuel/                manuel de l'utilisateur (GitHub et aide intégrée)
 packaging/linux/       wasabi.desktop, wasabi.metainfo.xml, install.sh,
                        appimage/ (Dockerfile, package.sh, build.sh, AppRun)
+packaging/             release.py (versions, nouveautés, publication),
+                       notices.py et notices/ (licences des crates)
 ```
 
 Les modules de `ui/` ne choisissent aucune couleur : ils passent par
@@ -1186,7 +1203,9 @@ Planche de contrôle : `PLANCHE=planche.png cargo test planche -- --ignored`.
 
 `AGENTS.md` décrit le projet et ses règles ; `.agents/skills/` détaille les
 procédures (ajout de fonctionnalité, opérations sur les fichiers, thèmes,
-aperçus, tests visuels, manuel, livraison). Le manuel (`manuel/`) est mis à
+aperçus, tests visuels, manuel, livraison, pull requests, publication).
+`CONTRIBUTING.md` décrit les branches et les vérifications, `docs/decisions/`
+les choix et leurs raisons. Le manuel (`manuel/`) est mis à
 jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
 
 ## Limites actuelles
@@ -1266,8 +1285,8 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   est relu au plus toutes les dix secondes.
 - Sans installation (`cargo run`), il n'y a pas de lanceur : sous Wayland
   natif, l'icône de fenêtre peut manquer. Voir « Installer ».
-- AppImage : ne s'ajoute pas au menu des applications, pas de mise à jour
-  automatique ; pas de distribution sans glibc (Alpine). `LD_LIBRARY_PATH`
+- AppImage : ne s'ajoute pas au menu des applications ; publiée pour x86_64
+  seulement et sans signature ; pas de distribution sans glibc (Alpine). `LD_LIBRARY_PATH`
   (bibliothèques de secours, s'il en faut) et `XDG_DATA_DIRS` passent aux
   programmes lancés depuis Wasabi, terminal compris.
 - L'identifiant `wasabi` n'est pas au format « nom de domaine inversé » attendu

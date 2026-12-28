@@ -240,6 +240,11 @@ impl ExplorerApp {
             Action::DeleteBranch { repository, branch } => self.delete_branch(repository, branch),
 
             Action::ShowAbout => self.ui_state.show_about = true,
+            Action::CheckUpdates => self.updates.check(),
+            Action::InstallUpdate => self.updates.install(),
+            Action::CancelUpdate => self.updates.cancel(),
+            Action::RestartUpdated => self.restart_updated(ctx),
+            Action::SetCheckUpdates(check) => self.settings.check_updates = check,
             Action::ShowHelp(page) => self.ui_state.help.show(page.as_deref()),
             Action::OpenUrl(url) => {
                 if let Err(err) = opener::open_url(&url) {

@@ -150,6 +150,14 @@ impl ExplorerApp {
         self.select_terminal(id);
     }
 
+    /// Programme qui tourne dans un des terminaux, s'il y en a un.
+    pub(super) fn busy_terminal(&self) -> Option<String> {
+        let mut tabs = self.terminal.iter().flat_map(|terminal| &terminal.tabs);
+        let session = &tabs.find(|tab| tab.session.is_busy())?.session;
+        let program = session.foreground_program();
+        Some(program.unwrap_or_else(|| "un programme".to_owned()))
+    }
+
     /// Fermer le terminal `id` : une confirmation d'abord si un programme y
     /// tourne (il serait arrêté, et un éditeur perdrait son travail).
     pub(super) fn ask_close_terminal(&mut self, id: Option<TerminalId>) {

@@ -262,6 +262,14 @@ pub enum Action {
 
     // Application
     ShowAbout,
+    /// Cherche sur GitHub une version plus récente (« À propos »).
+    CheckUpdates,
+    /// Télécharge la version trouvée et remplace l'AppImage.
+    InstallUpdate,
+    CancelUpdate,
+    /// Ferme Wasabi et lance la version installée, sur le même dossier.
+    RestartUpdated,
+    SetCheckUpdates(bool),
     /// Ouvre l'aide, à cette page du manuel si elle est donnée.
     ShowHelp(Option<String>),
     /// Ouvre une adresse web (lien du manuel) dans le navigateur.

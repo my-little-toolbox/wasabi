@@ -14,6 +14,7 @@ mod terminal;
 mod theme;
 mod thumbnail;
 mod ui;
+mod update;
 mod util;
 mod yarn;
 

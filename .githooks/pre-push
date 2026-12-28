@@ -1,0 +1,25 @@
+#!/bin/sh
+# Refuse un envoi sur master ou develop, celui d'une étiquette de version
+# (posée par release.yml), et un code que la CI refuserait pour son formatage.
+status=0
+code=
+while read -r _ local_oid remote_ref _; do
+    case "$remote_ref" in
+        refs/heads/master | refs/heads/develop)
+            echo "Pas d'envoi sur ${remote_ref#refs/heads/} : ouvrez une pull request." >&2
+            status=1
+            ;;
+        refs/tags/v[0-9]*)
+            echo "Pas d'envoi de ${remote_ref#refs/tags/} : le workflow Release pose les étiquettes." >&2
+            status=1
+            ;;
+    esac
+    case "$local_oid" in
+        *[!0]*) code=1 ;;
+    esac
+done
+[ "$status" -eq 0 ] || exit 1
+[ -z "$code" ] || cargo fmt --check >/dev/null || {
+    echo "Le code n'est pas formaté : lancez cargo fmt, puis committez." >&2
+    exit 1
+}

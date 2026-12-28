@@ -2,9 +2,12 @@
 
 [← Sommaire](README.md) · [Chapitre suivant →](02-fenetre-principale.md)
 
-## Prérequis
+Wasabi ne fonctionne que sous Linux. Le plus simple est de télécharger
+l'[AppImage](#appimage--un-seul-fichier-sans-installation), qui se met à jour
+depuis Wasabi ; on peut aussi le compiler.
 
-- Linux (Wasabi ne fonctionne pas sous Windows ni macOS).
+## Prérequis pour compiler
+
 - **Rust 1.95 ou plus récent** pour le compiler : `rustup update stable`
   (installation : <https://rustup.rs>). La première compilation télécharge les
   dépendances : il faut une connexion internet.
@@ -14,8 +17,6 @@
   sudo apt install build-essential libxkbcommon-x11-0 libgl1 libegl1 libfontconfig1 xdg-utils
   ```
 
-- Le dépôt **Cracotte** (rendu des documents `.crac`) à côté de celui de
-  Wasabi (`../cracotte`), et **tartan**, dont Cracotte dépend (`../tartan`).
 - Facultatif : `git` (2.26 ou plus) pour l'[état Git](10-git.md), la CLI
   `symfony` pour les [boutons Symfony](09-outils-developpement.md#projets-php--serveur-et-proxy-symfony),
   `cargo` et `make` pour les autres outils de développement.
@@ -63,28 +64,54 @@ xdg-mime default wasabi.desktop inode/directory
 
 ## AppImage : un seul fichier, sans installation
 
-Une AppImage est un fichier unique qui contient Wasabi. Elle tourne sans rien installer ni compiler sur RHEL 9,
+Une AppImage est un fichier unique qui contient Wasabi, à télécharger sur la
+[page des versions](https://github.com/my-little-toolbox/wasabi/releases). Elle tourne sans rien installer ni compiler sur RHEL 9,
 Debian 12, Ubuntu 22.04, Fedora et leurs versions suivantes :
 
 ```bash
-chmod +x wasabi-0.49.0-linux-x86_64.AppImage
-./wasabi-0.49.0-linux-x86_64.AppImage            # ou un double-clic dessus
-./wasabi-0.49.0-linux-x86_64.AppImage /usr/share # ouvre un dossier précis
+chmod +x wasabi-0.55.0-linux-x86_64.AppImage
+./wasabi-0.55.0-linux-x86_64.AppImage            # ou un double-clic dessus
+./wasabi-0.55.0-linux-x86_64.AppImage /usr/share # ouvre un dossier précis
 ```
 
 Sur un système sans FUSE (un conteneur, par exemple), ajouter
 `--appimage-extract-and-run`. L'AppImage ne s'ajoute pas au menu des
-applications et ne se met pas à jour toute seule.
+applications.
 
 Pour la fabriquer depuis les sources, seul **Docker** est nécessaire (ni
-Rust ni paquets système) ; `../cracotte` et `../tartan` doivent être à côté
-du dépôt :
+Rust ni paquets système) :
 
 ```bash
 packaging/linux/appimage/package.sh
 ```
 
 Le fichier est écrit dans `target/package/`.
+
+## Mettre à jour
+
+*? › À propos* montre la version de Wasabi. **Rechercher une mise à jour**
+demande à GitHub la dernière version publiée. S'il y en a une plus récente :
+
+1. **Voir ses nouveautés** ouvre sa page dans le navigateur ;
+2. **Mettre à jour** la télécharge et la vérifie, puis remplace le fichier
+   `.AppImage`, à la même place et sous le même nom. *Annuler* ou une erreur
+   laissent l'ancien fichier intact. La boîte peut être fermée pendant le
+   téléchargement : elle revient à la fin ;
+3. **Relancer Wasabi** ferme la fenêtre et ouvre la nouvelle version sur le
+   même dossier. Sans cela, elle servira au prochain démarrage. La relance
+   est refusée tant qu'une copie est en cours ou qu'un programme tourne dans
+   un terminal.
+
+**Rechercher au démarrage de Wasabi** (décochée par défaut) fait la recherche à
+chaque lancement ; la boîte ne s'ouvre que s'il y a une version plus récente.
+Sans cette case ni un clic, Wasabi ne contacte jamais GitHub.
+
+Seule une AppImage se remplace ainsi. Un Wasabi compilé, ou installé par
+`install.sh`, se met à jour comme il a été installé (`git pull`, puis
+`install.sh`). Le dossier de l'AppImage doit être accessible en écriture.
+
+Une version suivie de `-dev` (`0.55.0-dev+314c2c0`) a été compilée depuis les
+sources avant la publication de ce numéro.
 
 ## Session X11 ou Wayland
 

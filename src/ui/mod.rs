@@ -1,6 +1,7 @@
 //! Interface. Chaque module dessine une zone de la fenêtre à partir de [`View`]
 //! (lecture seule) et émet des [`Action`].
 
+mod about;
 mod address_bar;
 pub mod bookmarks;
 pub mod clipboard_keys;
@@ -79,6 +80,8 @@ pub struct View<'a> {
     pub symfony: &'a crate::symfony::SymfonyService,
     /// `yarn build` et `yarn watch` (projet Yarn).
     pub yarn: &'a crate::yarn::YarnService,
+    /// Recherche et installation d'une version plus récente.
+    pub updates: &'a crate::update::Updates,
     /// Marques du dépôt du dossier affiché.
     pub marker: Option<&'a Marker>,
     /// Actions de fichiers en cours ou en attente.
@@ -280,5 +283,5 @@ pub fn show(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
     properties::window(ui.ctx(), view, state, actions);
     help::window(ui.ctx(), view, state, actions);
     bookmarks::panel::show(ui.ctx(), view, state, actions);
-    dialogs::show(ui.ctx(), state, actions);
+    dialogs::show(ui.ctx(), view, state, actions);
 }
