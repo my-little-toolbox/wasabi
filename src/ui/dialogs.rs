@@ -83,7 +83,7 @@ pub fn show(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut V
         if gitignore(ctx, file, actions) {
             state.gitignore_prompt = None;
         }
-    } else if state.show_about && super::about::show(ctx, view.settings, view.updates, actions) {
+    } else if state.show_about && super::about::show(ctx, view, actions) {
         state.show_about = false;
     }
 }

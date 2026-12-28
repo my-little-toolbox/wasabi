@@ -170,7 +170,7 @@ s'affiche sans connexion et correspond toujours à la version lancée.
 
 ## À propos
 
-*? › À propos* affiche la version de Wasabi et sert à le
+*? › À propos* affiche l'icône et la version de Wasabi, et sert à le
 [mettre à jour](01-installer-lancer.md#mettre-à-jour).
 
 ![À propos](images/a-propos.png)

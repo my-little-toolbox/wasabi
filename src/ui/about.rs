@@ -4,23 +4,17 @@
 
 use eframe::egui::{Context, RichText, Ui};
 
-use super::modal;
 use super::widgets::{self, Hint};
+use super::{View, modal};
 use crate::model::action::Action;
-use crate::model::settings::Settings;
-use crate::theme::{Skin, chrome};
+use crate::theme::{Skin, chrome, icons::Icon, metrics};
 use crate::update::{Answer, Install, REPOSITORY, Updates, version};
 
 /// Retourne `true` quand la boîte doit se fermer. Une installation continue
 /// alors en arrière-plan ; la boîte revient à sa fin.
-pub fn show(
-    ctx: &Context,
-    settings: &Settings,
-    updates: &Updates,
-    actions: &mut Vec<Action>,
-) -> bool {
+pub fn show(ctx: &Context, view: &View, actions: &mut Vec<Action>) -> bool {
     let shown = modal::show(ctx, modal::ABOUT, "À propos", 360.0, |ui| {
-        contents(ui, settings, updates, actions);
+        contents(ui, view, actions);
         ui.add_space(8.0);
         let ok = ui
             .vertical_centered(|ui| widgets::dialog_button(ui, "OK").clicked())
@@ -32,12 +26,21 @@ pub fn show(
     shown.inner || shown.close
 }
 
-fn contents(ui: &mut Ui, settings: &Settings, updates: &Updates, actions: &mut Vec<Action>) {
-    ui.label(RichText::new("Wasabi").strong());
-    ui.label(format!("Version {}", version::text()));
-    ui.add_space(4.0);
-    ui.label("Écrit en Rust avec egui.");
-    link(ui, "Code source et versions", REPOSITORY, actions);
+fn contents(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
+    let updates = view.updates;
+    ui.horizontal(|ui| {
+        if let Some(icon) = view.icons.image(ui.ctx(), Icon::App, metrics::ABOUT_ICON) {
+            ui.add(icon);
+            ui.add_space(8.0);
+        }
+        ui.vertical(|ui| {
+            ui.label(RichText::new("Wasabi").strong());
+            ui.label(format!("Version {}", version::text()));
+            ui.add_space(4.0);
+            ui.label("Écrit en Rust avec egui.");
+            link(ui, "Code source et versions", REPOSITORY, actions);
+        });
+    });
     ui.add_space(6.0);
     chrome::separator(ui);
     ui.add_space(6.0);
@@ -49,7 +52,7 @@ fn contents(ui: &mut Ui, settings: &Settings, updates: &Updates, actions: &mut V
     {
         actions.push(Action::CheckUpdates);
     }
-    let mut at_start = settings.check_updates;
+    let mut at_start = view.settings.check_updates;
     if chrome::check_box(ui, &mut at_start, "Rechercher au démarrage de Wasabi")
         .hint("Cette boîte s'ouvre seulement s'il y a une version plus récente")
         .changed()

@@ -55,6 +55,8 @@ pub const SUBMENU_GAP: f32 = 0.0;
 
 // --- Boîtes de dialogue ---
 
+/// Icône de Wasabi dans « À propos », haute comme les lignes à sa droite.
+pub const ABOUT_ICON: f32 = 64.0;
 /// Boîte de dialogue : entre la fenêtre et son contenu.
 pub const DIALOG_MARGIN: Margin = Margin::same(12);
 /// Feuille d'onglets (Préférences, Propriétés) : autour de la page.
