@@ -11,13 +11,15 @@ FROM almalinux:9
 # icône PNG (.DirIcon) tirée du SVG. Les bibliothèques des dernières lignes
 # sont celles de secours de l'AppImage (build.sh).
 RUN dnf install -y --setopt=install_weak_deps=False \
-        cargo rust gcc gcc-c++ make pkgconf-pkg-config squashfs-tools librsvg2-tools \
+        cargo rust rust-src gcc gcc-c++ make cmake pkgconf-pkg-config python3 squashfs-tools librsvg2-tools \
         libxkbcommon libxkbcommon-x11 libxcb \
         libX11-xcb libXcursor libXi libXrender libXfixes libXrandr fontconfig \
     && dnf clean all
 
 # Programme placé en tête de l'AppImage, qui la monte. Il est statique : pas
-# besoin de libfuse2, que les distributions récentes n'installent plus.
+# besoin de libfuse2, que les distributions récentes n'installent plus. Les
+# licences de ce qu'il contient sont dans licenses/runtime-<version> : à
+# vérifier à chaque nouvelle version.
 ARG RUNTIME_VERSION=20251108
 RUN set -eu; \
     arch=$(uname -m); \
@@ -28,4 +30,5 @@ RUN set -eu; \
     esac; \
     curl -fsSL -o /opt/appimage-runtime \
         "https://github.com/AppImage/type2-runtime/releases/download/$RUNTIME_VERSION/runtime-$arch"; \
-    echo "$sum  /opt/appimage-runtime" | sha256sum -c -
+    echo "$sum  /opt/appimage-runtime" | sha256sum -c -; \
+    echo "$RUNTIME_VERSION" >/opt/appimage-runtime.version

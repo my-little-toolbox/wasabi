@@ -5,9 +5,6 @@
 #
 #   packaging/linux/appimage/package.sh
 #
-# Le dépôt voisin ../cracotte (dépendance par chemin) et ../tartan, dont il
-# dépend, sont montés en lecture seule.
-#
 # Construire dans un conteneur donne le même fichier sur toute distribution, et
 # un fichier qui tourne aussi sur des distributions plus anciennes que celle-ci
 # (voir Dockerfile). Son cache est dans target/appimage.
@@ -17,12 +14,6 @@ set -eu
 
 packaging_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root_dir=$(CDPATH= cd -- "$packaging_dir/../../.." && pwd)
-for repo in tartan cracotte; do
-    [ -f "$root_dir/../$repo/Cargo.toml" ] || {
-        echo "Dépôt $repo introuvable : il doit être à côté de Wasabi ($root_dir/../$repo)." >&2
-        exit 1
-    }
-done
 command -v docker >/dev/null 2>&1 || { echo "Il faut Docker : commande docker introuvable." >&2; exit 1; }
 
 image=wasabi-appimage
@@ -30,10 +21,13 @@ docker build -t "$image" "$packaging_dir"
 
 # Créés ici, sinon Docker les créerait au nom de root.
 mkdir -p "$root_dir/target/appimage" "$root_dir/target/package"
+# Le conteneur n'a pas Git : lui donner le commit et l'étiquette (décision 0001).
+WASABI_COMMIT=$(git -C "$root_dir" rev-parse --short=7 HEAD 2>/dev/null || true)
+[ -n "${WASABI_TAG:-}" ] ||
+    WASABI_TAG=$(git -C "$root_dir" describe --exact-match --tags HEAD 2>/dev/null || true)
 docker run --rm --user "$(id -u):$(id -g)" \
-    -v "$root_dir:/src/wasabi:ro" \
-    -v "$(CDPATH= cd -- "$root_dir/../tartan" && pwd):/src/tartan:ro" \
-    -v "$(CDPATH= cd -- "$root_dir/../cracotte" && pwd):/src/cracotte:ro" \
+    -v "$root_dir:/src:ro" \
     -v "$root_dir/target/appimage:/build" \
     -v "$root_dir/target/package:/package" \
-    "$image" /src/wasabi/packaging/linux/appimage/build.sh
+    -e WASABI_COMMIT="$WASABI_COMMIT" -e WASABI_TAG="$WASABI_TAG" \
+    "$image" /src/packaging/linux/appimage/build.sh

@@ -26,8 +26,8 @@
   <developer id="io.github.martin-damien">
     <name>Damien</name>
   </developer>
-  <url type="homepage">https://github.com/martin-damien/wasabi</url>
-  <url type="vcs-browser">https://github.com/martin-damien/wasabi</url>
+  <url type="homepage">https://github.com/my-little-toolbox/wasabi</url>
+  <url type="vcs-browser">https://github.com/my-little-toolbox/wasabi</url>
   <categories>
     <category>System</category>
     <category>FileManager</category>

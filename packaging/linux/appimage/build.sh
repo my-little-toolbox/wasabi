@@ -1,11 +1,10 @@
 #!/bin/sh
-# Seconde moitié de package.sh, lancée dans le conteneur : /src/wasabi,
-# /src/tartan et /src/cracotte sont les dépôts (lecture seule), /build le
-# cache, /package la sortie.
+# Seconde moitié de package.sh, lancée dans le conteneur : /src est le dépôt
+# (lecture seule), /build le cache, /package la sortie.
 set -eu
 
 export HOME=/build CARGO_HOME=/build/cargo CARGO_TARGET_DIR=/build/target
-cd /src/wasabi
+cd /src
 cargo build --release --locked
 version=$(cargo pkgid --locked | sed 's/.*[#@]//')
 arch=$(uname -m)
@@ -24,6 +23,35 @@ sed -e '/^#/d' -e '/^TryExec=/d' -e "\$aX-AppImage-Version=$version" \
 # Ce que cherchent les gestionnaires de fichiers et les outils AppImage.
 ln -s usr/share/icons/hicolor/scalable/apps/wasabi.svg "$app/wasabi.svg"
 rsvg-convert -w 256 -h 256 assets/icons/app.svg -o "$app/.DirIcon"
+python3 packaging/notices.py "$app/usr/share/licenses/wasabi"
+
+licenses=/src/packaging/linux/appimage/licenses
+
+# licences PAQUET : copie les licences d'un paquet d'AlmaLinux, et arrête tout
+# s'il n'y en a pas. Certains laissent la leur à un autre paquet des mêmes
+# sources, ou la rangent dans la documentation. libxcb n'en a pas : son texte
+# vient de ses sources.
+licences() {
+    dest="$app/usr/share/licenses/$1"
+    case "$1" in
+        libxkbcommon-x11) from=libxkbcommon ;;
+        libX11-xcb) from=libX11-common ;;
+        *) from=$1 ;;
+    esac
+    if [ -d "$licenses/$1" ]; then
+        files=$(ls -d "$licenses/$1"/*)
+    else
+        files=$(rpm -q --licensefiles "$from")
+        [ -n "$files" ] || files=$(rpm -q --docfiles "$from" | grep -E '/(COPYING|LICEN[CS]E)[^/]*$') || true
+    fi
+    found=
+    for file in $files; do
+        [ -f "$file" ] || continue
+        install -Dm644 "$file" "$dest/${file##*/}"
+        found=1
+    done
+    [ -n "$found" ] || { echo "Pas de licence trouvée pour le paquet $1 : voir licences dans $0" >&2; exit 1; }
+}
 
 # fallback GROUPE BIBLIOTHÈQUE... : bibliothèques chargées par winit et eframe
 # (dlopen), utilisées seulement là où le système en manque une du groupe (voir
@@ -35,9 +63,7 @@ fallback() {
     for lib in "$@"; do
         install -m755 "/usr/lib64/$lib" "$dir/"
         package=$(rpm -qf --qf '%{NAME}' "/usr/lib64/$lib")
-        rpm -q --licensefiles "$package" | while read -r file; do
-            [ ! -f "$file" ] || install -Dm644 "$file" "$app/usr/share/licenses/$package/${file##*/}"
-        done
+        licences "$package"
     done
 }
 # Ensemble : libxkbcommon-x11 dépend de l'intérieur de la libxkbcommon de sa version.
@@ -48,6 +74,12 @@ fallback xi libXi.so.6
 fallback xrender libXrender.so.1
 fallback xfixes libXfixes.so.3
 fallback xrandr libXrandr.so.2
+
+# Le runtime est statique : il contient d'autres projets. Sa version est dans le
+# nom du dossier : une nouvelle arrête tout tant que ses licences manquent.
+runtime_licenses="$licenses/runtime-$(cat /opt/appimage-runtime.version)"
+[ -d "$runtime_licenses" ] || { echo "Pas de licences pour ce runtime AppImage : $runtime_licenses" >&2; exit 1; }
+install -Dm644 -t "$app/usr/share/licenses/appimage-runtime" "$runtime_licenses"/*
 
 # Une AppImage est le runtime suivi d'une image squashfs du dossier.
 output="/package/wasabi-$version-linux-$arch.AppImage"

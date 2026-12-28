@@ -179,6 +179,9 @@ pub struct Settings {
     /// Éditeur de texte (onglet « Éditeur »), `nano` dans le terminal par
     /// défaut.
     pub editor: Editor,
+    /// Chercher une version plus récente au démarrage (boîte « À propos »).
+    /// Non par défaut : Wasabi n'appelle pas GitHub de lui-même.
+    pub check_updates: bool,
 }
 
 impl Settings {

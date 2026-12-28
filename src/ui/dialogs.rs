@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use eframe::egui::{Context, Ui};
 
 use super::modal::{self, Shown};
-use super::{UiState, widgets};
+use super::{UiState, View, widgets};
 use crate::fs::entry::display_name;
 use crate::git::branches::Branch;
 use crate::model::action::Action;
@@ -46,7 +46,7 @@ pub struct ConfirmPaste {
     pub conflicts: Vec<PathBuf>,
 }
 
-pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
+pub fn show(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
     if let Some(message) = state.error.clone() {
         if message_box(ctx, modal::ERROR, "Erreur", &message) {
             state.error = None;
@@ -83,14 +83,8 @@ pub fn show(ctx: &Context, state: &mut UiState, actions: &mut Vec<Action>) {
         if gitignore(ctx, file, actions) {
             state.gitignore_prompt = None;
         }
-    } else if state.show_about {
-        let message = format!(
-            "Wasabi\nVersion {}\n\nÉcrit en Rust avec egui.",
-            env!("CARGO_PKG_VERSION")
-        );
-        if message_box(ctx, modal::ABOUT, "À propos", &message) {
-            state.show_about = false;
-        }
+    } else if state.show_about && super::about::show(ctx, view.settings, view.updates, actions) {
+        state.show_about = false;
     }
 }
 

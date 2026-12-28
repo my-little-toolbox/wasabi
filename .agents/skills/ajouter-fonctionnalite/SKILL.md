@@ -44,7 +44,8 @@ dialogue doit être comptée dans `UiState::has_dialog`.
 4. Manuel : `manuel/11-preferences.md` et `manuel/15-fichiers-configuration.md`.
 5. Le réglage se change dans la fenêtre « Préférences »
    (`ui/preferences.rs`), pas dans un menu, sauf s'il sert souvent (il garde
-   alors aussi son entrée de menu ou son raccourci, comme Ctrl+H).
+   alors aussi son entrée de menu ou son raccourci, comme Ctrl+H). Exception :
+   `check_updates`, dans « À propos ».
 
 
 ## Réglage propre à chaque dossier

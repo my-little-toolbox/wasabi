@@ -4,7 +4,9 @@
 set -eu
 HERE=$(realpath "$(dirname "$0")"); ROOT=$(realpath "$HERE/../../../..")
 BASE=/tmp/wasabi-manuel; IMAGES=$ROOT/manuel/images
-cd "$ROOT"; cargo build --quiet
+cd "$ROOT"
+# « À propos » montre la version telle que publiée, pas X.Y.Z-dev+commit.
+WASABI_TAG=v$(python3 packaging/release.py version) cargo build --quiet
 mkdir -p "$IMAGES"
 # Les scénarios sont indépendants : chacun sa démo et son écran, en parallèle.
 jobs=()
