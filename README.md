@@ -698,9 +698,9 @@ Lecture et modifications passent par un fil d'arrière-plan
 modification. Les droits et le groupe ne changent que pour le propriétaire
 (vers l'un de ses groupes), le propriétaire seulement pour root ; rien pour
 un lien symbolique ni dans la corbeille. La modification ne suit jamais un
-lien : l'élément est ouvert en `O_PATH | O_NOFOLLOW`, reconnu par son disque
-et son inode (refus s'il a été remplacé entre-temps), puis `fchownat`
-(`AT_EMPTY_PATH`) et `chmod` par `/proc/self/fd`. Noms des comptes :
+lien : l'élément est ouvert en `O_PATH | O_NOFOLLOW`, reconnu par son disque,
+son inode et sa date de création (refus s'il a été remplacé entre-temps),
+puis `fchownat` (`AT_EMPTY_PATH`) et `chmod` par `/proc/self/fd`. Noms des comptes :
 `/etc/passwd` et `/etc/group` (`fs/accounts.rs`).
 
 ## Éditeur de texte

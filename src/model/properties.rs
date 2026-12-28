@@ -21,6 +21,10 @@ pub struct Account {
 pub struct Identity {
     pub device: u64,
     pub inode: u64,
+    /// Le numéro d'inode d'un élément supprimé peut resservir aussitôt :
+    /// la date de création distingue les deux (`None` si le système de
+    /// fichiers ne la retient pas).
+    pub created: Option<SystemTime>,
 }
 
 /// À qui s'applique un droit.
