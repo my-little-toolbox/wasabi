@@ -24,7 +24,7 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
   `/etc/passwd` et `/etc/group` : un compte d'annuaire (LDAP…) apparaît
   par son numéro.
 - Le type affiché est déduit de l'extension et des permissions (« Ouvrir
-  avec » utilise, lui, la base MIME du système).
+  avec » et les icônes du bureau utilisent, eux, la base MIME du système).
 
 ## Corbeille et favoris
 
@@ -41,6 +41,8 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
   pas forcément ses changements.
 - Miniatures : pas de SVG, GIF animés figés, fichiers de plus de 100 Mo
   ignorés.
+- Icônes du bureau : le thème choisi dans GNOME n'est pas détecté, et les icônes XPM
+  ne sont pas lues ; celles de Wasabi les remplacent.
 - La taille de la fenêtre et la largeur de l'arborescence ne sont pas
   conservées.
 - Une police à chasse fixe d'egui pour le terminal, sans gras ni italique ;

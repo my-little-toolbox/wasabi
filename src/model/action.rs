@@ -11,7 +11,7 @@ use super::clipboard::{FileClip, OnConflict};
 use super::integration::Integration;
 use super::palette::Palette;
 use super::properties::Change;
-use super::settings::{DetailsColumn, IconSize, SortColumn, ViewMode};
+use super::settings::{DetailsColumn, IconSize, IconSource, SortColumn, ViewMode};
 use super::symfony::Daemon;
 use super::task::TaskId;
 use super::terminal::{TerminalCommand, TerminalId};
@@ -157,6 +157,8 @@ pub enum Action {
     ToggleFullTree,
     /// Jeu de couleurs de l'interface.
     SetPalette(&'static Palette),
+    /// Icônes du bureau ou de Wasabi.
+    SetIconSource(IconSource),
     /// Ajoute `.wasabicfg` à ce `.gitignore` global.
     AddToGitignore(PathBuf),
     /// `true` : ne plus proposer d'ajouter `.wasabicfg` au `.gitignore`

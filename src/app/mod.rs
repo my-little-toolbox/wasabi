@@ -247,6 +247,7 @@ impl ExplorerApp {
     fn poll_background(&mut self, ctx: &egui::Context) {
         self.poll_clipboard(ctx);
         self.desktop_colors.poll();
+        self.icons.poll(ctx, self.settings.icons);
         self.collect_loaded(ctx, Duration::ZERO);
         self.tree_loader.apply(&mut self.tree, Duration::ZERO);
         // Le fil réveille l'interface à la fin ; avant, il faut une image

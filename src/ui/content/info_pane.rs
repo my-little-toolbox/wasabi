@@ -113,7 +113,10 @@ fn header_picture(ui: &mut Ui, view: &View<'_>, is_root: bool) {
         Thumbnail::Failed | Thumbnail::Unsupported | Thumbnail::Folder(_) => match image {
             Some(entry) => {
                 if !text_header(ui, view, entry) {
-                    icon_header(ui, view, Icon::for_entry(entry));
+                    let rect = allocate_header(ui, header_side(ui));
+                    let tint = Skin::PLAIN_TINT;
+                    view.icons.paint_entry(ui.painter(), rect, entry, tint);
+                    ui.add_space(8.0);
                 }
             }
             None => {
