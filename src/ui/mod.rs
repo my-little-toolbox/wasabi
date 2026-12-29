@@ -39,6 +39,7 @@ use crate::model::action::Action;
 use crate::model::bookmarks::Bookmarks;
 use crate::model::directory::Directory;
 use crate::model::history::History;
+use crate::model::palette::Palette;
 use crate::model::settings::Settings;
 use crate::model::task::TaskInfo;
 use crate::preview::{Documents, Pictures, TextPreviews};
@@ -50,6 +51,8 @@ pub use terminal::{TerminalTab, Terminals};
 /// Tout ce que l'interface a le droit de lire.
 pub struct View<'a> {
     pub settings: &'a Settings,
+    /// Couleurs du thème appliqué par xfce-plus, s'il y en a un.
+    pub desktop_palette: Option<&'a Palette>,
     pub directory: &'a Directory,
     pub history: &'a History,
     pub tree: &'a TreeNode,

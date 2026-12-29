@@ -14,6 +14,7 @@ Tous ces fichiers sont du texte, modifiables à la main **Wasabi fermé**.
 | `$XDG_DATA_HOME/applications/wasabi.desktop` (`~/.local/share/applications`) | lanceur de l'AppImage, si elle est dans le menu des applications |
 | `$XDG_CONFIG_HOME/mimeapps.list` | applications par défaut du bureau : Wasabi n'y change que celle des dossiers, à la demande |
 | `$XDG_CONFIG_HOME/xfce4/helpers.rc` et `$XDG_DATA_HOME/xfce4/helpers/wasabi.desktop` | sous XFCE, l'explorateur choisi, à la demande |
+| `~/.themes/xfce-plus/xfce-plus.theme` | couleurs du thème appliqué par xfce-plus, seulement lues |
 | `$XDG_CACHE_HOME/thumbnails/` (`~/.cache/thumbnails`) | miniatures, partagées avec les autres applications |
 
 ## `preferences.conf`
@@ -40,7 +41,7 @@ integration.yarn=false
 
 | Clé | Valeurs |
 |---|---|
-| `palette` | jeu de couleurs : son nom en minuscules, avec des tirets (`chicago-95`, `dusk-blue`, `the-60s-usa`) ; inconnu, il redevient `chicago-95`. L'ancienne clé `theme` n'est plus lue |
+| `palette` | jeu de couleurs : son nom en minuscules, avec des tirets (`chicago-95`, `dusk-blue`, `the-60s-usa`) ; inconnu, il redevient `chicago-95`. `xfce-plus` suit le thème appliqué par xfce-plus ([Couleurs](12-couleurs.md#suivre-xfce-plus)). L'ancienne clé `theme` n'est plus lue |
 | `show_hidden` | fichiers cachés affichés |
 | `always_shown` | noms des fichiers et dossiers cachés toujours affichés, séparés par des virgules (vide par défaut) |
 | `full_tree` | arborescence à partir de `/` |

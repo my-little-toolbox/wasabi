@@ -48,8 +48,8 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
   polices du système, il faut en avoir une qui les couvre
   (`fonts-noto-cjk`…). Emoji monochromes.
 - Une seule allure ; ni la police ni la taille du texte ne se règlent, et on
-  ne peut pas ajouter ses propres couleurs. Celles du bureau (clair ou
-  sombre) ne sont pas suivies.
+  ne peut pas ajouter ses propres couleurs. Celles du bureau ne sont suivies
+  que si elles viennent de [xfce-plus](12-couleurs.md#suivre-xfce-plus).
 
 ## Aide
 
