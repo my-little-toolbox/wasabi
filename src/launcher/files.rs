@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use super::{Entry, Status, default_app, entry};
+use super::{Entry, Status, default_app, entry, xfce};
 use crate::fs::conf::{read_optional, remove_if_exists, write_config};
 use crate::fs::path;
 
@@ -22,14 +22,22 @@ pub struct Places {
     system: Vec<PathBuf>,
     /// `~/.config/mimeapps.list`.
     mimeapps: PathBuf,
+    /// `~/.config/xfce4/helpers.rc`.
+    xfce_choices: PathBuf,
+    /// Le bureau est XFCE.
+    xfce: bool,
 }
 
 impl Places {
     pub fn of_user() -> Option<Self> {
+        let config = path::xdg_config_home()?;
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
         Some(Self {
             data: path::xdg_data_home()?,
             system: path::xdg_data_dirs(),
-            mimeapps: path::xdg_config_home()?.join("mimeapps.list"),
+            mimeapps: config.join("mimeapps.list"),
+            xfce_choices: config.join("xfce4/helpers.rc"),
+            xfce: desktop.split(':').any(|d| d.eq_ignore_ascii_case("xfce")),
         })
     }
 
@@ -67,13 +75,15 @@ impl Places {
         let mimeapps = read(&self.mimeapps)?.unwrap_or_default();
         Ok(Status {
             entry,
-            opens_folders: default_app::is_default(&mimeapps, DESKTOP_ID),
+            opens_folders: default_app::is_default(&mimeapps, DESKTOP_ID)
+                && (!self.xfce || self.is_xfce_choice(appimage)?),
         })
     }
 
     /// Corrige le lanceur créé par Wasabi si l'AppImage qu'il lance n'existe
     /// plus : elle a été déplacée ou renommée. Rend `true` s'il a changé.
     pub fn follow(&self, appimage: &Path) -> io::Result<bool> {
+        self.follow_in_xfce(appimage)?;
         let desktop = self.desktop();
         let Some(text) = read(&desktop)?.filter(|text| entry::is_ours(text)) else {
             return Ok(false);
@@ -94,22 +104,19 @@ impl Places {
     }
 
     /// Retire ce que `register` a écrit. Le lanceur d'un autre reste.
-    pub fn remove(&self) -> io::Result<()> {
+    pub fn remove(&self, appimage: &Path) -> io::Result<()> {
         if !read(&self.desktop())?.is_some_and(|text| entry::is_ours(&text)) {
             return Ok(());
         }
-        self.set_opens_folders(false)?;
+        self.set_opens_folders(appimage, false)?;
         remove_if_exists(&self.desktop())?;
         remove_if_exists(&self.icon())?;
         remove_if_exists(&self.metainfo())
     }
 
-    pub fn set_opens_folders(&self, enabled: bool) -> io::Result<()> {
-        // Un lien (fichiers de configuration rangés ailleurs) reste un lien.
-        let file = self
-            .mimeapps
-            .canonicalize()
-            .unwrap_or_else(|_| self.mimeapps.clone());
+    pub fn set_opens_folders(&self, appimage: &Path, enabled: bool) -> io::Result<()> {
+        self.set_xfce_choice(appimage, enabled)?;
+        let file = target(&self.mimeapps);
         let before = read(&file)?.unwrap_or_default();
         if default_app::is_default(&before, DESKTOP_ID) == enabled {
             return Ok(());
@@ -118,6 +125,66 @@ impl Places {
             &file,
             &default_app::with_default(&before, DESKTOP_ID, enabled),
         )
+    }
+
+    fn xfce_helper(&self, id: &str) -> PathBuf {
+        self.data.join(format!("xfce4/helpers/{id}.desktop"))
+    }
+
+    /// XFCE lance-t-il cette AppImage, par le fichier de Wasabi ou un autre
+    /// que l'utilisateur a réglé lui-même ?
+    fn is_xfce_choice(&self, appimage: &Path) -> io::Result<bool> {
+        let choices = read(&self.xfce_choices)?.unwrap_or_default();
+        // Un nom, jamais un chemin.
+        let Some(id) = xfce::choice(&choices).filter(|id| !id.contains('/')) else {
+            return Ok(false);
+        };
+        let program = read(&self.xfce_helper(id))?.and_then(|text| xfce::program(&text));
+        Ok(program.is_some_and(|program| same_file(Path::new(&program), appimage)))
+    }
+
+    /// Choisit cette AppImage dans XFCE, ou rétablit le choix d'avant. Sous un
+    /// autre bureau, ne fait que rétablir.
+    fn set_xfce_choice(&self, appimage: &Path, enabled: bool) -> io::Result<()> {
+        if enabled && !self.xfce || self.is_xfce_choice(appimage)? == enabled {
+            return Ok(());
+        }
+        let file = target(&self.xfce_choices);
+        let choices = read(&file)?.unwrap_or_default();
+        let helper = self.xfce_helper(xfce::ID);
+        if enabled {
+            let former = match xfce::choice(&choices) {
+                // Une autre AppImage de Wasabi : garder ce qu'elle remplaçait.
+                Some(xfce::ID) => read(&helper)?.and_then(|t| xfce::former(&t).map(str::to_owned)),
+                other => other.map(str::to_owned),
+            };
+            let text = xfce::helper(appimage, former.as_deref()).ok_or_else(|| {
+                io::Error::other(format!(
+                    "XFCE n'accepte pas le chemin {} (caractère ; % ou \")",
+                    appimage.display()
+                ))
+            })?;
+            write_config(&helper, &text)?;
+            write_config(&file, &xfce::with_choice(&choices, Some(xfce::ID)))
+        } else {
+            let former = read(&helper)?.and_then(|t| xfce::former(&t).map(str::to_owned));
+            // Un choix fait à la main n'est pas ce que Wasabi a remplacé.
+            let former = former.filter(|_| xfce::choice(&choices) == Some(xfce::ID));
+            write_config(&file, &xfce::with_choice(&choices, former.as_deref()))?;
+            remove_if_exists(&helper)
+        }
+    }
+
+    /// Comme `follow`, pour le fichier de Wasabi dans XFCE.
+    fn follow_in_xfce(&self, appimage: &Path) -> io::Result<()> {
+        let helper = self.xfce_helper(xfce::ID);
+        if let Some(text) = read(&helper)?
+            && xfce::program(&text).is_some_and(|program| entry::is_gone(&program))
+            && let Some(moved) = xfce::helper(appimage, xfce::former(&text))
+        {
+            write_config(&helper, &moved)?;
+        }
+        Ok(())
     }
 
     /// Prévient le bureau, comme `install.sh`. Sans ces outils, il verra les
@@ -151,6 +218,11 @@ fn read(path: &Path) -> io::Result<Option<String>> {
     }
 }
 
+/// Fichier à écrire : un lien (configuration rangée ailleurs) reste un lien.
+fn target(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+}
+
 fn same_file(a: &Path, b: &Path) -> bool {
     a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
@@ -180,6 +252,8 @@ mod tests {
                 data: dir.join("share"),
                 system: vec![dir.join("system")],
                 mimeapps: dir.join("config/mimeapps.list"),
+                xfce_choices: dir.join("config/xfce4/helpers.rc"),
+                xfce: false,
             };
             Self { dir, places }
         }
@@ -207,12 +281,12 @@ mod tests {
         let (places, app) = (&bench.places, bench.appimage("w.AppImage"));
         assert_eq!(bench.entry(&app), Entry::Absent);
         places.register(&app).unwrap();
-        places.set_opens_folders(true).unwrap();
+        places.set_opens_folders(&app, true).unwrap();
         let status = places.status(&app).unwrap();
         assert_eq!((status.entry, status.opens_folders), (Entry::Ours, true));
         assert!(places.icon().exists() && places.metainfo().exists());
 
-        places.remove().unwrap();
+        places.remove(&app).unwrap();
         let status = places.status(&app).unwrap();
         assert_eq!((status.entry, status.opens_folders), (Entry::Absent, false));
         assert!(!places.icon().exists() && !places.metainfo().exists());
@@ -242,7 +316,7 @@ mod tests {
         std::fs::create_dir_all(places.data.join("applications")).unwrap();
         std::fs::write(places.desktop(), foreign).unwrap();
         assert!(!places.follow(&app).unwrap());
-        places.remove().unwrap();
+        places.remove(&app).unwrap();
         assert_eq!(std::fs::read_to_string(places.desktop()).unwrap(), foreign);
         assert_eq!(bench.entry(&app), Entry::Foreign("/disparu/wasabi".into()));
     }
@@ -262,17 +336,70 @@ mod tests {
     #[test]
     fn keeps_a_linked_or_unreadable_mimeapps() {
         let bench = Bench::new("mimeapps");
+        let app = bench.appimage("w.AppImage");
         let real = bench.dir.join("dotfiles.list");
         std::fs::write(&real, "[Default Applications]\ntext/plain=a.desktop\n").unwrap();
         std::fs::create_dir_all(bench.dir.join("config")).unwrap();
         std::os::unix::fs::symlink(&real, &bench.places.mimeapps).unwrap();
-        bench.places.set_opens_folders(true).unwrap();
+        bench.places.set_opens_folders(&app, true).unwrap();
         assert!(bench.places.mimeapps.is_symlink());
         let text = std::fs::read_to_string(&real).unwrap();
         assert!(text.contains("text/plain=a.desktop") && text.contains(DESKTOP_ID));
 
         std::fs::write(&real, b"\xff").unwrap();
-        assert!(bench.places.set_opens_folders(true).is_err());
+        assert!(bench.places.set_opens_folders(&app, true).is_err());
         assert_eq!(std::fs::read(&real).unwrap(), b"\xff");
+    }
+
+    #[test]
+    fn follows_the_choice_in_xfce() {
+        let mut bench = Bench::new("xfce");
+        bench.places.xfce = true;
+        let app = bench.appimage("w.AppImage");
+        let places = &bench.places;
+        let choices = || std::fs::read_to_string(&places.xfce_choices).unwrap();
+        let opens = |app: &Path| places.status(app).unwrap().opens_folders;
+        write_config(&places.xfce_choices, "FileManager=thunar\nA=b\n").unwrap();
+        places.register(&app).unwrap();
+        // Le choix standard ne suffit pas : c'est celui de la 0.56.0.
+        write_config(
+            &places.mimeapps,
+            "[Default Applications]\ninode/directory=wasabi.desktop;\n",
+        )
+        .unwrap();
+        assert!(!opens(&app));
+        places.set_opens_folders(&app, true).unwrap();
+        assert!(opens(&app));
+        assert_eq!(choices(), "FileManager=wasabi\nA=b\n");
+
+        let moved = bench.dir.join("moved.AppImage");
+        std::fs::rename(&app, &moved).unwrap();
+        assert!(places.follow(&moved).unwrap());
+        assert!(opens(&moved));
+
+        places.remove(&moved).unwrap();
+        assert_eq!(choices(), "FileManager=thunar\nA=b\n");
+        assert!(!places.xfce_helper(xfce::ID).exists());
+    }
+
+    /// « Autre… » dans les paramètres de XFCE.
+    #[test]
+    fn knows_a_choice_made_by_hand_in_xfce() {
+        let mut bench = Bench::new("xfce-hand");
+        bench.places.xfce = true;
+        let app = bench.appimage("w.AppImage");
+        let places = &bench.places;
+        write_config(&places.xfce_choices, "FileManager=custom-FileManager\n").unwrap();
+        let custom = places.xfce_helper("custom-FileManager");
+        let text = format!("X-XFCE-CommandsWithParameter={} \"%s\"\n", app.display());
+        write_config(&custom, &text).unwrap();
+        places.set_opens_folders(&app, true).unwrap();
+        assert!(places.status(&app).unwrap().opens_folders);
+        assert!(!places.xfce_helper(xfce::ID).exists());
+
+        places.set_opens_folders(&app, false).unwrap();
+        assert!(!places.status(&app).unwrap().opens_folders);
+        assert_eq!(std::fs::read_to_string(&places.xfce_choices).unwrap(), "");
+        assert!(custom.exists());
     }
 }

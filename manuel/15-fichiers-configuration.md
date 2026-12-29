@@ -13,6 +13,7 @@ Tous ces fichiers sont du texte, modifiables à la main **Wasabi fermé**.
 | `.wasabicfg` dans chaque dossier | affichage de ce dossier |
 | `$XDG_DATA_HOME/applications/wasabi.desktop` (`~/.local/share/applications`) | lanceur de l'AppImage, si elle est dans le menu des applications |
 | `$XDG_CONFIG_HOME/mimeapps.list` | applications par défaut du bureau : Wasabi n'y change que celle des dossiers, à la demande |
+| `$XDG_CONFIG_HOME/xfce4/helpers.rc` et `$XDG_DATA_HOME/xfce4/helpers/wasabi.desktop` | sous XFCE, l'explorateur choisi, à la demande |
 | `$XDG_CACHE_HOME/thumbnails/` (`~/.cache/thumbnails`) | miniatures, partagées avec les autres applications |
 
 ## `preferences.conf`

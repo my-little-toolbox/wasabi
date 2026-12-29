@@ -88,3 +88,7 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
   dernier qui enregistre l'emporte.
 - AppImage : pas de distribution sans glibc (Alpine). Déplacée, elle disparaît
   du menu des applications jusqu'à ce qu'on la relance.
+- Explorateur par défaut : les icônes du bureau et « Afficher dans le dossier »
+  des navigateurs s'adressent directement à l'explorateur du bureau (Thunar sous
+  XFCE), pas à Wasabi. Sous XFCE, le chemin de l'AppImage ne peut contenir ni
+  `;`, ni `%`, ni guillemet.

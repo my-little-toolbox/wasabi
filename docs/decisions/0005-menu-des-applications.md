@@ -21,11 +21,19 @@ pas.
 - **Être l'explorateur par défaut est un choix à part**, décoché : il change tout
   le bureau. Il s'écrit dans `~/.config/mimeapps.list`, devant les choix
   précédents, qui reprennent leur place quand on le retire.
+- **XFCE a son propre choix** (`xfce4/helpers.rc`), que suivent `xdg-open` et son
+  raccourci « Gestionnaire de fichiers ». Sous XFCE, la case l'écrit aussi
+  (`xfce.rs`) et retient le précédent ; elle n'est cochée que si les deux choix
+  désignent Wasabi. XFCE passe une URI `file://`, que Wasabi accepte au lancement.
 
 Écarté : passer par AppImageLauncher ou `appimaged`, à installer en plus ;
 s'enregistrer sans demander.
 
 ## Pas fait
+
+Le service D-Bus `org.freedesktop.FileManager1` (« Afficher dans le dossier » des
+navigateurs) et `org.xfce.FileManager` (icônes du bureau de XFCE) : l'explorateur
+du bureau, Thunar par exemple, les garde.
 
 Les associations de Cracotte (`.crac`), qui relèvent de son dépôt. Un lanceur pour
 tous les utilisateurs : `install.sh`.

@@ -1156,7 +1156,8 @@ src/
 │                      folder.rs (dossiers illustrés)
 ├── launcher/          AppImage dans le menu des applications : entry.rs (texte
 │                      du lanceur), files.rs (fichiers), default_app.rs
-│                      (explorateur par défaut, mimeapps.list)
+│                      (explorateur par défaut, mimeapps.list), xfce.rs
+│                      (celui de XFCE, helpers.rc)
 ├── update/            version.rs, release.rs (dernière version sur GitHub),
 │                      install.rs (remplacement de l'AppImage, relance)
 └── util/              format.rs (tailles, dates, permissions), worker.rs (fils
