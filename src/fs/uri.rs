@@ -54,6 +54,15 @@ pub fn file_path(uri: &str) -> Option<PathBuf> {
     Some(PathBuf::from(OsStr::from_bytes(&bytes)))
 }
 
+/// Chemin donné au lancement : des bureaux (XFCE) passent une URI `file://`
+/// même à un programme qui attend un chemin.
+pub fn path_argument(argument: std::ffi::OsString) -> PathBuf {
+    argument
+        .to_str()
+        .and_then(file_path)
+        .unwrap_or_else(|| argument.into())
+}
+
 /// `text/uri-list` (RFC 2483) : une URI par ligne, terminée par CR LF.
 pub fn uri_list(paths: &[PathBuf]) -> String {
     paths
@@ -109,5 +118,13 @@ mod tests {
             [PathBuf::from("/x"), PathBuf::from("/z z")]
         );
         assert_eq!(file_path("file:///%zz"), None);
+    }
+
+    #[test]
+    fn an_argument_is_a_path_or_a_file_uri() {
+        let path = |argument: &str| path_argument(argument.into());
+        assert_eq!(path("file:///tmp/Mes%20docs"), Path::new("/tmp/Mes docs"));
+        assert_eq!(path("/tmp/100%20"), Path::new("/tmp/100%20"));
+        assert_eq!(path("Images"), Path::new("Images"));
     }
 }

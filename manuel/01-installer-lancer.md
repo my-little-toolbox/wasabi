@@ -98,7 +98,10 @@ La ranger d'abord à sa place définitive (`~/Applications`, par exemple).
 
 - **Ajouter** installe son lanceur et son icône, pour votre compte seulement et
   sans `sudo`. **Ouvrir les dossiers avec Wasabi** (décochée) en fait aussi
-  l'explorateur par défaut du bureau.
+  l'explorateur par défaut du bureau, y compris dans les *Applications par
+  défaut* de XFCE. Les icônes du bureau et « Afficher dans le dossier » d'un
+  navigateur peuvent continuer d'ouvrir l'explorateur d'origine (voir
+  [Limites](16-limites.md)).
 - **Non merci** ne repose plus la question. **Échap** la remet au prochain
   lancement.
 

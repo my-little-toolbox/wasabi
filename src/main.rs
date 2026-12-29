@@ -19,8 +19,6 @@ mod update;
 mod util;
 mod yarn;
 
-use std::path::PathBuf;
-
 use app::ExplorerApp;
 
 /// Identifiant de la fenêtre : doit être le nom du lanceur
@@ -40,7 +38,7 @@ fn prefer_x11(builder: &mut winit::event_loop::EventLoopBuilder<eframe::UserEven
 
 fn main() -> eframe::Result {
     // Dossier de départ optionnel : `cargo run -- /chemin/voulu`
-    let start_dir = std::env::args_os().nth(1).map(PathBuf::from);
+    let start_dir = std::env::args_os().nth(1).map(fs::uri::path_argument);
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
