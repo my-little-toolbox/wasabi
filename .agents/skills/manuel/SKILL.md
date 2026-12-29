@@ -83,7 +83,8 @@ $S/tout.sh menus wheat     # seulement un scénario, ou la fenêtre dans un jeu 
   `type`, `pause`, `go chemin` (barre d'adresse), `shot nom`, `crop nom l h`,
   `shotwin nom titre` et `window titre` (fenêtres à part : Préférences,
   boîtes de dialogue), `ferme titre` (Échap dans une fenêtre à part).
-- `scenarios/*.sh` : `fenetre`, `menus`, `boites`, `outils`, indépendants, et
+- `scenarios/*.sh` : `fenetre`, `menus`, `boites`, `outils`, `appimage`
+  (boîte du premier lancement), indépendants, et
   `couleurs` ; une capture par `shot`. Ajouter la capture d'une
   nouveauté au scénario qui convient, puis l'intégrer au chapitre.
 - `icones.png` vient de `cargo test planche`.

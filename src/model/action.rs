@@ -270,6 +270,20 @@ pub enum Action {
     /// Ferme Wasabi et lance la version installée, sur le même dossier.
     RestartUpdated,
     SetCheckUpdates(bool),
+    /// Demande s'il faut ajouter Wasabi au menu des applications, ou y
+    /// remplacer le lanceur en place.
+    AskRegisterLauncher,
+    /// Ajoute l'AppImage au menu des applications ; `open_folders` : elle
+    /// devient aussi l'explorateur par défaut.
+    RegisterLauncher {
+        open_folders: bool,
+    },
+    /// Retire du menu ce que Wasabi y a mis, sans le proposer de nouveau.
+    RemoveLauncher,
+    /// Ne plus proposer d'ajouter Wasabi au menu au démarrage.
+    DeclineLauncher,
+    /// Wasabi est, ou n'est plus, l'explorateur choisi pour les dossiers.
+    SetOpensFolders(bool),
     /// Ouvre l'aide, à cette page du manuel si elle est donnée.
     ShowHelp(Option<String>),
     /// Ouvre une adresse web (lien du manuel) dans le navigateur.

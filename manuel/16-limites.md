@@ -86,4 +86,5 @@ complète et à jour est à la fin du [README du dépôt](../README.md#limites-a
   (texte, image d'une page web) est refusé.
 - Plusieurs Wasabi ouverts partagent les mêmes préférences et favoris : le
   dernier qui enregistre l'emporte.
-- AppImage : elle ne s'ajoute pas au menu des applications ; pas de distribution sans glibc (Alpine).
+- AppImage : pas de distribution sans glibc (Alpine). Déplacée, elle disparaît
+  du menu des applications jusqu'à ce qu'on la relance.

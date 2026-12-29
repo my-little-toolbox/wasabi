@@ -47,3 +47,9 @@ le menu *Affichage* et la barre d'outils (voir
 | | |
 |---|---|
 | ![Onglet Intégrations](images/preferences-integrations.png) | Une case par outil de développement qui ajoute des boutons à la barre d'outils : **PHP / Symfony** et **Rust / Cargo**, cochées par défaut, et **JavaScript / Yarn (expérimental)**, décochée par défaut. Décochée, une intégration n'affiche plus ses boutons et ne lance plus rien. Voir [Outils de développement](09-outils-developpement.md). |
+
+## Système
+
+| | |
+|---|---|
+| ![Onglet Système](images/preferences-systeme.png) | Pour l'AppImage seulement. **Wasabi dans le menu des applications** ajoute ou retire son lanceur et son icône. **Ouvrir les dossiers avec Wasabi** en fait l'explorateur par défaut du bureau ; la décocher rend sa place au précédent. Voir [Dans le menu des applications](01-installer-lancer.md#dans-le-menu-des-applications). |
