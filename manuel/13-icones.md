@@ -2,7 +2,29 @@
 
 [← Sommaire](README.md) · [← Précédent](12-couleurs.md) · [Suivant →](14-raccourcis.md)
 
-Toutes les icônes de Wasabi sont des dessins **originaux** en SVG, dans
+## Icônes du bureau
+
+Par défaut, Wasabi prend les icônes du **thème choisi dans votre bureau** (Xfce,
+GTK 3 ou 4, sinon KDE), selon la norme freedesktop :
+
+- dossiers, dossier personnel, corbeille, poste de travail, favoris ;
+- fichiers, selon leur type : un PDF, une page web ou un script Python ont chacun la
+  leur si le thème la prévoit ;
+- boutons Précédent, Suivant, Parent, Actualiser, Terminal, Éditeur, lancer et
+  arrêter : tous ensemble, ou aucun s'il en manque un au thème.
+
+Un autre thème choisi dans les réglages du bureau change aussi Wasabi, en quelques
+secondes, sans le relancer.
+
+Les autres icônes, et celles que le thème n'a pas, sont celles de Wasabi. C'est aussi
+le cas des [dossiers illustrés](03-affichage.md#dossiers-illustrés).
+
+*Affichage › Préférences… › Affichage*, **Icônes : de Wasabi** les reprend toutes à
+Wasabi. Les captures de ce manuel sont faites ainsi.
+
+## Icônes de Wasabi
+
+Les icônes de Wasabi sont des dessins **originaux** en SVG, dans
 `assets/icons/` du dépôt. Elles sont intégrées au programme et converties à la
 taille exacte d'affichage : elles restent nettes à toutes les tailles.
 
@@ -58,7 +80,7 @@ Les dossiers illustrés superposent `folder-back.svg`, les images, puis
 ## Icônes des applications
 
 Les icônes du sous-menu [Ouvrir avec](05-gerer-fichiers.md#ouvrir-avec)
-viennent, elles, du thème d'icônes du bureau (Xfce, GTK 3 ou 4, sinon KDE),
+viennent toujours du thème d'icônes du bureau (Xfce, GTK 3 ou 4, sinon KDE),
 selon la norme freedesktop « Icon Theme ». Les icônes XPM ne sont pas lues.
 
 ## Pour les développeurs

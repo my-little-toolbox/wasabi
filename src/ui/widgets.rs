@@ -16,7 +16,6 @@ use eframe::egui::{
 
 use super::View;
 use crate::fs::entry::FileEntry;
-use crate::theme::icons::Icon;
 use crate::theme::{Skin, chrome, folder, metrics};
 use crate::thumbnail::{Thumbnail, ThumbnailSize};
 
@@ -171,9 +170,7 @@ pub fn entry_picture(ui: &Ui, view: &View<'_>, entry: &FileEntry, rect: Rect, ti
             let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
             painter.image(texture.id(), target, uv, tint);
         }
-        _ => view
-            .icons
-            .paint(painter, rect, Icon::for_entry(entry), tint),
+        _ => view.icons.paint_entry(painter, rect, entry, tint),
     }
 }
 

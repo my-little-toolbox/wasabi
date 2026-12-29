@@ -4,6 +4,9 @@
 //! exacte d'affichage, en pixels de l'écran : ils restent nets à toutes les
 //! tailles. Chaque couple (icône, taille) n'est calculé qu'une fois. Les ciels
 //! de la zone d'informations, aux flous longs à calculer, le sont par un fil.
+//!
+//! Au choix de l'utilisateur, celles qui ont un nom dans la norme freedesktop
+//! viennent plutôt du thème d'icônes du bureau (`desktop_icons.rs`).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -11,12 +14,14 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
 
 use eframe::egui::{
-    Color32, ColorImage, Context, IconData, Image, Painter, Rect, TextureHandle, TextureOptions,
-    emath::GuiRounding, load::SizedTexture, pos2, vec2,
+    Color32, ColorImage, Context, IconData, Image, Painter, Rect, TextureHandle, TextureId,
+    TextureOptions, emath::GuiRounding, load::SizedTexture, pos2, vec2,
 };
 use resvg::{tiny_skia, usvg};
 
+use super::desktop_icons::{DesktopIcons, Subject};
 use crate::fs::entry::{FileEntry, FileKind};
+use crate::model::settings::IconSource;
 use crate::util::worker;
 
 /// Au-delà, une icône est agrandie au lieu d'être redessinée.
@@ -97,6 +102,48 @@ icons! {
 }
 
 impl Icon {
+    /// Icônes de la barre d'outils prises au bureau toutes ensemble, ou pas du
+    /// tout.
+    pub(super) const TOOLBAR: [Self; 8] = [
+        Self::Back,
+        Self::Forward,
+        Self::Up,
+        Self::Refresh,
+        Self::Terminal,
+        Self::Editor,
+        Self::Play,
+        Self::Stop,
+    ];
+
+    /// Noms dans la norme freedesktop « Icon Naming », du plus précis au plus
+    /// général. Vide : l'icône est toujours celle de Wasabi.
+    pub(super) fn desktop_names(self) -> &'static [&'static str] {
+        match self {
+            Self::Folder => &["folder", "inode-directory"],
+            Self::FolderOpen => &["folder-open", "folder"],
+            Self::Computer => &["computer"],
+            Self::Home => &["user-home"],
+            Self::Trash => &["user-trash"],
+            Self::BookmarkFolder => &["user-bookmarks"],
+            Self::File => &["unknown", "application-x-generic", "text-x-generic"],
+            Self::Text => &["text-x-generic"],
+            Self::Image => &["image-x-generic"],
+            Self::Audio => &["audio-x-generic"],
+            Self::Video => &["video-x-generic"],
+            Self::Archive => &["package-x-generic"],
+            Self::Executable => &["application-x-executable"],
+            Self::Back => &["go-previous"],
+            Self::Forward => &["go-next"],
+            Self::Up => &["go-up"],
+            Self::Refresh => &["view-refresh"],
+            Self::Terminal => &["utilities-terminal"],
+            Self::Editor => &["accessories-text-editor"],
+            Self::Play => &["media-playback-start"],
+            Self::Stop => &["media-playback-stop"],
+            _ => &[],
+        }
+    }
+
     /// Trop longue à dessiner pour le fil de l'interface (flous).
     fn is_slow(self) -> bool {
         matches!(self, Self::InfoBackdrop | Self::InfoBackdropNight)
@@ -177,6 +224,8 @@ pub struct Icons {
     window: std::cell::OnceCell<Arc<IconData>>,
     textures: RefCell<HashMap<Key, TextureHandle>>,
     painting: RefCell<Option<Painting>>,
+    /// Icônes du bureau, si l'utilisateur les a choisies.
+    desktop: RefCell<Option<DesktopIcons>>,
 }
 
 impl Icons {
@@ -185,14 +234,58 @@ impl Icons {
         self.window.get_or_init(|| Arc::new(window_icon())).clone()
     }
 
+    /// Prend les icônes à `source`, et reçoit celles que le bureau a données
+    /// depuis l'image précédente. À appeler à chaque image.
+    pub fn poll(&self, ctx: &Context, source: IconSource) {
+        let mut desktop = self.desktop.borrow_mut();
+        match source {
+            IconSource::Desktop => desktop
+                .get_or_insert_with(|| DesktopIcons::start(ctx))
+                .poll(),
+            IconSource::Wasabi => *desktop = None,
+        }
+    }
+
     /// Dessine l'icône dans le carré `rect`. `tint` multiplie ses couleurs.
     pub fn paint(&self, painter: &Painter, rect: Rect, icon: Icon, tint: Color32) {
+        self.paint_subject(painter, rect, icon, Subject::Icon, tint);
+    }
+
+    /// Icône d'un élément : celle de son type dans le thème du bureau, sinon
+    /// celle de sa famille.
+    pub fn paint_entry(&self, painter: &Painter, rect: Rect, entry: &FileEntry, tint: Color32) {
+        let family = Icon::for_entry(entry);
+        let subject = |family| match entry.kind {
+            FileKind::Folder | FileKind::Special | FileKind::BrokenLink => Subject::Icon(family),
+            _ if family == Icon::Cracotte => Subject::Icon(family),
+            _ => Subject::File {
+                name: entry.name.clone(),
+                family,
+            },
+        };
+        self.paint_subject(painter, rect, family, subject, tint);
+    }
+
+    /// `icon` est l'icône de Wasabi, à défaut de celle du bureau pour
+    /// `subject`.
+    fn paint_subject(
+        &self,
+        painter: &Painter,
+        rect: Rect,
+        icon: Icon,
+        subject: impl FnOnce(Icon) -> Subject,
+        tint: Color32,
+    ) {
         let scale = painter.pixels_per_point();
         let side = (rect.width().min(rect.height()) * scale).round() as u32;
         if side == 0 {
             return;
         }
-        let Some(texture) = self.texture(painter.ctx(), icon, side.min(MAX_PIXELS)) else {
+        let side = side.min(MAX_PIXELS);
+        let texture = self
+            .desktop_texture(icon, subject, side)
+            .or_else(|| self.texture(painter.ctx(), icon, side));
+        let Some(texture) = texture else {
             return;
         };
         // Aligné sur la grille de l'écran : un pixel d'image par pixel affiché.
@@ -205,14 +298,31 @@ impl Icons {
     /// `points` de côté.
     pub fn image(&self, ctx: &Context, icon: Icon, points: f32) -> Option<Image<'static>> {
         let side = (points * ctx.pixels_per_point()).round() as u32;
-        let texture = self.texture(ctx, icon, side.clamp(1, MAX_PIXELS))?;
+        let side = side.clamp(1, MAX_PIXELS);
+        let texture = self
+            .desktop_texture(icon, Subject::Icon, side)
+            .or_else(|| self.texture(ctx, icon, side))?;
         Some(Image::from_texture(SizedTexture::new(
             texture,
             vec2(points, points),
         )))
     }
 
-    fn texture(&self, ctx: &Context, icon: Icon, side: u32) -> Option<eframe::egui::TextureId> {
+    fn desktop_texture(
+        &self,
+        icon: Icon,
+        subject: impl FnOnce(Icon) -> Subject,
+        side: u32,
+    ) -> Option<TextureId> {
+        let mut desktop = self.desktop.borrow_mut();
+        let desktop = desktop.as_mut()?;
+        if icon.desktop_names().is_empty() {
+            return None;
+        }
+        desktop.texture(subject(icon), side)
+    }
+
+    fn texture(&self, ctx: &Context, icon: Icon, side: u32) -> Option<TextureId> {
         if let Some(texture) = self.textures.borrow().get(&(icon, side)) {
             return Some(texture.id());
         }

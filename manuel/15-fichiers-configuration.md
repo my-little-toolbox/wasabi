@@ -25,6 +25,7 @@ rétablit les réglages par défaut.
 ```ini
 # Préférences de Wasabi
 palette=chicago-95
+icons=desktop
 show_hidden=false
 always_shown=.c64, .zshrc
 full_tree=false
@@ -42,6 +43,7 @@ integration.yarn=false
 | Clé | Valeurs |
 |---|---|
 | `palette` | jeu de couleurs : son nom en minuscules, avec des tirets (`chicago-95`, `dusk-blue`, `the-60s-usa`) ; inconnu, il redevient `chicago-95`. `xfce-plus` suit le thème appliqué par xfce-plus ([Couleurs](12-couleurs.md#suivre-xfce-plus)). L'ancienne clé `theme` n'est plus lue |
+| `icons` | `desktop` : [icônes du bureau](13-icones.md#icônes-du-bureau) ; `wasabi` : celles de Wasabi |
 | `show_hidden` | fichiers cachés affichés |
 | `always_shown` | noms des fichiers et dossiers cachés toujours affichés, séparés par des virgules (vide par défaut) |
 | `full_tree` | arborescence à partir de `/` |

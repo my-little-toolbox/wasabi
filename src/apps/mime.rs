@@ -31,6 +31,9 @@ pub struct MimeDb {
     patterns: Vec<(String, Glob)>,
     aliases: HashMap<String, String>,
     parents: HashMap<String, Vec<String>>,
+    /// Icône propre à un type (`icons`), et icône générale (`generic-icons`).
+    icons: HashMap<String, String>,
+    generic_icons: HashMap<String, String>,
 }
 
 impl MimeDb {
@@ -48,6 +51,8 @@ impl MimeDb {
         self.add_globs(&read("globs2"));
         self.add_aliases(&read("aliases"));
         self.add_subclasses(&read("subclasses"));
+        add_icons(&mut self.icons, &read("icons"));
+        add_icons(&mut self.generic_icons, &read("generic-icons"));
     }
 
     /// Lignes `poids:type:motif[:options]`.
@@ -105,6 +110,21 @@ impl MimeDb {
                 parents.push(parent);
             }
         }
+    }
+
+    /// Noms de l'icône d'un type, du plus précis au plus général, comme GIO :
+    /// `application-pdf`, puis `x-office-document`.
+    pub fn icon_names(&self, mime: &str) -> Vec<String> {
+        let generic = self.generic_icons.get(mime).cloned().unwrap_or_else(|| {
+            let media = mime.split('/').next().unwrap_or(mime);
+            format!("{media}-x-generic")
+        });
+        self.icons
+            .get(mime)
+            .cloned()
+            .into_iter()
+            .chain([mime.replace('/', "-"), generic])
+            .collect()
     }
 
     /// Nom canonique d'un type (un alias désigne un autre type).
@@ -187,6 +207,15 @@ impl MimeDb {
             i += 1;
         }
         chain
+    }
+}
+
+/// Lignes `type:icône` ; le premier dossier lu l'emporte.
+fn add_icons(icons: &mut HashMap<String, String>, text: &str) {
+    for (mime, icon) in text.lines().filter_map(|l| l.split_once(':')) {
+        icons
+            .entry(mime.to_owned())
+            .or_insert_with(|| icon.trim().to_owned());
     }
 }
 
@@ -336,6 +365,24 @@ mod tests {
         // Tout texte descend de text/plain, même sans ligne `subclasses`.
         assert_eq!(db.lineage("text/x-rust"), ["text/x-rust", "text/plain"]);
         assert_eq!(db.lineage(UNKNOWN), [UNKNOWN]);
+    }
+
+    #[test]
+    fn names_icons_from_specific_to_general() {
+        let mut db = sample();
+        add_icons(
+            &mut db.generic_icons,
+            "application/pdf:x-office-document\napplication/pdf:autre\n",
+        );
+        add_icons(&mut db.icons, "text/x-csrc:source-c\n");
+        assert_eq!(
+            db.icon_names("application/pdf"),
+            ["application-pdf", "x-office-document"]
+        );
+        assert_eq!(
+            db.icon_names("text/x-csrc"),
+            ["source-c", "text-x-csrc", "text-x-generic"]
+        );
     }
 
     #[test]

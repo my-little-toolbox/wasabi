@@ -133,26 +133,17 @@ pub struct IconThemes {
 impl IconThemes {
     /// Thème d'icônes du bureau (voir [`desktop_theme`]).
     pub fn load() -> Self {
-        let mut bases: Vec<PathBuf> = path::home_dir()
-            .map(|h| h.join(".icons"))
-            .into_iter()
-            .collect();
-        let data = path::xdg_data_home()
-            .into_iter()
-            .chain(path::xdg_data_dirs());
-        let data: Vec<PathBuf> = data.collect();
-        bases.extend(data.iter().map(|d| d.join("icons")));
-        let mut pixmaps: Vec<PathBuf> = data.iter().map(|d| d.join("pixmaps")).collect();
+        let mut pixmaps: Vec<PathBuf> = data_dirs().map(|d| d.join("pixmaps")).collect();
         pixmaps.push(PathBuf::from("/usr/share/pixmaps"));
         pixmaps.dedup();
         Self::new(
-            bases,
+            base_dirs(),
             pixmaps,
             desktop_theme().as_deref().unwrap_or("hicolor"),
         )
     }
 
-    fn new(bases: Vec<PathBuf>, pixmaps: Vec<PathBuf>, theme: &str) -> Self {
+    pub(crate) fn new(bases: Vec<PathBuf>, pixmaps: Vec<PathBuf>, theme: &str) -> Self {
         let mut themes = Self {
             bases,
             pixmaps,
@@ -199,6 +190,22 @@ impl IconThemes {
         })
     }
 
+    /// Fichier de la première icône trouvée parmi `names`, de la plus précise à
+    /// la plus générale. Comme le veut la norme, un thème qui a l'une d'elles
+    /// l'emporte sur ses parents. `pixmaps` n'est pas consulté.
+    pub fn find_first<S: AsRef<str>>(&self, names: &[S], size: u32) -> Option<PathBuf> {
+        self.chain
+            .iter()
+            .filter_map(|theme| self.themes.get(theme))
+            .find_map(|theme| {
+                names
+                    .iter()
+                    .map(AsRef::as_ref)
+                    .filter(|name| !name.is_empty() && !name.contains('/'))
+                    .find_map(|name| lookup(theme, name, size))
+            })
+    }
+
     /// Fichier de l'icône `icon` pour un carré de `size` pixels. `icon` peut
     /// aussi être un chemin absolu.
     pub fn find(&self, icon: &str, size: u32) -> Option<PathBuf> {
@@ -225,6 +232,40 @@ impl IconThemes {
                     .find_map(|dir| existing(&dir.join(name)))
             })
     }
+}
+
+/// Dossiers de données de l'utilisateur, puis du système.
+fn data_dirs() -> impl Iterator<Item = PathBuf> {
+    path::xdg_data_home()
+        .into_iter()
+        .chain(path::xdg_data_dirs())
+}
+
+/// Dossiers où chercher les thèmes, du plus prioritaire au moins prioritaire.
+fn base_dirs() -> Vec<PathBuf> {
+    path::home_dir()
+        .map(|h| h.join(".icons"))
+        .into_iter()
+        .chain(data_dirs().map(|d| d.join("icons")))
+        .collect()
+}
+
+/// De quoi reconnaître un changement de thème d'icônes sans le lire : son nom
+/// et la date de ses `index.theme` (xfce-plus réécrit le sien, sous le même
+/// nom). `None` si le thème est introuvable.
+pub fn fingerprint() -> Option<String> {
+    theme_fingerprint(&base_dirs(), &desktop_theme()?)
+}
+
+fn theme_fingerprint(bases: &[PathBuf], theme: &str) -> Option<String> {
+    let files: Vec<_> = bases
+        .iter()
+        .filter_map(|base| {
+            let meta = fs::metadata(base.join(theme).join("index.theme")).ok()?;
+            Some((base, meta.modified().ok(), meta.len()))
+        })
+        .collect();
+    (!files.is_empty()).then(|| format!("{theme} {files:?}"))
 }
 
 /// Icône dans un seul thème : taille exacte, sinon la plus proche.
@@ -394,7 +435,34 @@ Type=Fixed
         assert_eq!(found("vieux"), at("pixmaps/vieux.png"));
         assert_eq!(found("absent"), None);
         assert_eq!(found("../essai"), None);
+
+        // Un nom général du thème passe avant un nom précis de son parent.
+        let first = |names: &[&str]| {
+            let file = themes.find_first(names, 16)?;
+            Some(file.strip_prefix(&base).unwrap().to_path_buf())
+        };
+        assert_eq!(first(&["herite", "exact"]), at("essai/apps/16/exact.png"));
+        assert_eq!(
+            first(&["absent", "herite"]),
+            at("parent/apps/16/herite.png")
+        );
+        assert_eq!(first(&["../essai", "vieux"]), None);
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn fingerprint_follows_the_index() {
+        let base = std::env::temp_dir().join(format!("wasabi-empreinte-{}", std::process::id()));
+        let bases = [base.clone()];
+        assert_eq!(theme_fingerprint(&bases, "essai"), None);
+        let index = base.join("essai/index.theme");
+        touch(&index);
+        let before = theme_fingerprint(&bases, "essai");
+        assert!(before.is_some());
+        assert_eq!(theme_fingerprint(&bases, "essai"), before);
+        fs::write(&index, "[Icon Theme]\nInherits=autre\n").unwrap();
+        assert_ne!(theme_fingerprint(&bases, "essai"), before);
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

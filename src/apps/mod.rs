@@ -8,7 +8,7 @@
 pub mod associations;
 pub mod desktop_entry;
 pub mod exec;
-mod icon_image;
+pub mod icon_image;
 pub mod icon_theme;
 pub mod mime;
 

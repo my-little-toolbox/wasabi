@@ -81,6 +81,11 @@ description: Dessiner dans l'interface d'Wasabi (style Windows 98, jeux de coule
 
 - SVG dans `assets/icons/`, inscrits dans la macro `icons!` de `theme/icons.rs`.
   Rendu avec `resvg` à la taille exacte en pixels, mis en cache.
+- Icônes du bureau (décision 0007) : `icons.paint` et `icons.image` prennent d'eux-mêmes
+  celle du thème si `Icon::desktop_names` donne un nom freedesktop et que
+  l'utilisateur le veut ; un fichier ou dossier se dessine par `icons.paint_entry`
+  (type MIME). Une icône ajoutée qui a un nom dans la norme s'y inscrit, et dans
+  `Icon::TOOLBAR` si elle est dans la barre d'outils.
 - `resvg` n'a pas la gestion du texte : convertir le texte en tracés.
 - `info-backdrop` et `info-backdrop-night` (ciel de la zone d'informations)
   gardent leurs couleurs ; `chrome::info_backdrop` prend celui de nuit avec un

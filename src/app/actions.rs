@@ -203,6 +203,7 @@ impl ExplorerApp {
             }
 
             Action::SetPalette(palette) => self.settings.palette = palette,
+            Action::SetIconSource(source) => self.settings.icons = source,
             Action::AddToGitignore(file) => self.add_to_gitignore(&file),
             Action::SetGitignoreDeclined(declined) => self.settings.gitignore_declined = declined,
             Action::SetEditorCommand(command) => {

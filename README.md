@@ -499,6 +499,7 @@ Fenêtre « Préférences » (Affichage › Préférences…, Ctrl+,), fenêtre 
 de taille fixe qui laisse la fenêtre principale utilisable (Échap ou « Fermer » la ferme ;
 la redemander la ramène au premier plan), en six onglets : « Couleurs » ;
 « Affichage » (fichiers cachés, arborescence complète, barre des favoris,
+icônes du bureau ou de Wasabi,
 liste des fichiers et dossiers cachés à toujours afficher : noms exacts
 séparés par des virgules, enregistrée quand le champ perd le clavier) ;
 « Éditeur » (commande de l'éditeur de texte, `nano` par défaut, enregistrée
@@ -520,7 +521,7 @@ menu « Affichage » et la barre d'outils.
 Enregistrées à chaque changement dans
 `$XDG_CONFIG_HOME/wasabi/preferences.conf` (par défaut
 `~/.config/wasabi/`) et appliquées au lancement : jeu de couleurs
-(`palette=dusk-blue`), fichiers cachés,
+(`palette=dusk-blue`), icônes (`icons=desktop` ou `wasabi`), fichiers cachés,
 fichiers cachés toujours affichés (`always_shown=.c64, .zshrc`),
 arborescence complète ou à partir du dossier personnel (`full_tree`),
 barre des favoris masquée (`hide_bookmarks_bar`), éditeur (`editor`,
@@ -1161,7 +1162,7 @@ src/
 │                      bevel.rs (reliefs), chrome.rs (cadres, boutons, menus),
 │                      scrollbar.rs (barres de défilement), tabs.rs (onglets),
 │                      terminal.rs (palette du terminal), icons.rs (SVG),
-│                      folder.rs (dossiers illustrés)
+│                      desktop_icons.rs (icônes du bureau), folder.rs (dossiers illustrés)
 ├── launcher/          AppImage dans le menu des applications : entry.rs (texte
 │                      du lanceur), files.rs (fichiers), default_app.rs
 │                      (explorateur par défaut, mimeapps.list), xfce.rs
@@ -1208,7 +1209,14 @@ Exemple « Renommer » :
 
 ## Icônes
 
-Toutes les icônes sont des fichiers SVG dans `assets/icons/`, intégrés à
+Par défaut, dossiers, lieux, types de fichiers et boutons courants de la barre
+d'outils prennent les icônes du thème du bureau (norme freedesktop, trouvé comme
+pour « Ouvrir avec »), suivi sans relancer Wasabi. Celles que le thème n'a pas, et
+celles qui n'ont pas de nom dans la norme, sont celles de Wasabi. Préférences ›
+Affichage › Icônes choisit l'un ou l'autre
+([décision 0007](docs/decisions/0007-icones-du-bureau.md)).
+
+Les icônes de Wasabi sont des fichiers SVG dans `assets/icons/`, intégrés à
 l'exécutable et convertis à la taille exacte d'affichage (écrans haute densité
 compris). Pour en changer une, remplacer le fichier puis recompiler. Pour en
 ajouter une, créer le SVG et l'inscrire dans la liste `icons!` de
@@ -1296,7 +1304,10 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   un nom qui n'est pas de l'UTF-8 ou contient un caractère de contrôle n'est
   pas proposé. Le contenu d'un dossier est gardé deux secondes.
 - Le type des fichiers affiché est déduit de l'extension et des permissions
-  (« Ouvrir avec » utilise, lui, la base MIME du système).
+  (« Ouvrir avec » et les icônes du bureau utilisent, eux, la base MIME du système).
+- Icônes du bureau : thème de GNOME non détecté (réglage dans dconf), icônes XPM non
+  lues : celles de Wasabi les remplacent. Les dossiers illustrés et la plupart des
+  outils de développement gardent toujours celles de Wasabi.
 - « Ouvrir avec » : icônes XPM non lues (place vide), thème d'icônes de
   GNOME non détecté (réglage dans dconf : `hicolor` est utilisé) ; pas de choix d'une
   application hors de la liste, pas de réglage de l'application par défaut
