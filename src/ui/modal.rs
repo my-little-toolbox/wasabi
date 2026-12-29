@@ -32,6 +32,7 @@ pub const EMPTY_TRASH: Kind = Kind("empty-trash");
 pub const DELETE_BRANCH: Kind = Kind("delete-branch");
 pub const CLOSE_TERMINAL: Kind = Kind("close-terminal");
 pub const GITIGNORE: Kind = Kind("gitignore");
+pub const LAUNCHER: Kind = Kind("launcher");
 pub const NEW_FOLDER: Kind = Kind("new-folder");
 pub const RENAME: Kind = Kind("rename");
 

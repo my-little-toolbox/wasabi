@@ -19,6 +19,11 @@ export HOME=$BASE/alice XDG_CONFIG_HOME=$BASE/config \
   XDG_CACHE_HOME=$BASE/cache XDG_DATA_HOME=$BASE/alice/.local/share \
   XDG_DATA_DIRS=/nonexistent SHELL=/bin/bash \
   GTK_THEME=Adwaita LANG=fr_FR.UTF-8
+# Comme lancé d'une AppImage : onglet « Système », boîte du premier lancement.
+mkdir -p "$HOME/.local/bin"; touch "$HOME/.local/bin/wasabi.AppImage"
+export APPDIR=$ROOT/target/debug APPIMAGE=$HOME/.local/bin/wasabi.AppImage
+[ "$(basename "$SCENARIO")" = appimage.sh ] &&
+  sed -i "s|^launcher_declined=.*|launcher_declined=false|" "$BASE/config/wasabi/preferences.conf"
 unset XDG_CURRENT_DESKTOP DBUS_SESSION_BUS_ADDRESS
 # Un écran libre, choisi par Xvfb : d'autres captures peuvent tourner.
 Xvfb -displayfd 3 -screen 0 1000x650x24 3>"$BASE/display" >/dev/null 2>&1 & X=$!

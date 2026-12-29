@@ -83,6 +83,10 @@ pub fn show(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut V
         if gitignore(ctx, file, actions) {
             state.gitignore_prompt = None;
         }
+    } else if let Some(prompt) = &mut state.launcher_prompt {
+        if super::launcher::prompt(ctx, view, prompt, actions) {
+            state.launcher_prompt = None;
+        }
     } else if state.show_about && super::about::show(ctx, view, actions) {
         state.show_about = false;
     }

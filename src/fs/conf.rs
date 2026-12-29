@@ -25,7 +25,7 @@ pub fn remove_if_exists(path: &Path) -> io::Result<()> {
     }
 }
 
-/// Fichier de `~/.config/wasabi` : son dossier est créé au besoin.
+/// Fichier de `~/.config/wasabi`, ou du menu des applications : son dossier est créé au besoin.
 pub fn write_config(path: &Path, text: &str) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;

@@ -9,6 +9,7 @@ mod desktop_dnd;
 mod editor;
 mod file_actions;
 mod gitignore;
+mod launcher;
 mod loading;
 mod preview;
 mod properties;
@@ -32,6 +33,7 @@ use crate::fs::preferences;
 use crate::fs::tree::TreeNode;
 use crate::git::GitService;
 use crate::help::images::HelpImages;
+use crate::launcher::Launcher;
 use crate::model::action::Action;
 use crate::model::directory::Directory;
 use crate::model::history::History;
@@ -79,6 +81,8 @@ pub struct ExplorerApp {
     properties: properties::PropertiesService,
     /// Recherche et installation d'une version plus récente.
     updates: Updates,
+    /// Entrée de l'AppImage dans le menu des applications.
+    launcher: Launcher,
     ui_state: UiState,
     tasks: TaskManager,
     /// Lecture du prochain dossier à afficher.
@@ -142,6 +146,7 @@ impl ExplorerApp {
             yarn: YarnService::new(&cc.egui_ctx),
             properties: properties::PropertiesService::new(&cc.egui_ctx),
             updates: Updates::start(&cc.egui_ctx, settings.check_updates),
+            launcher: Launcher::start(&cc.egui_ctx),
             ui_state: UiState::default(),
             tasks: TaskManager::new(&cc.egui_ctx),
             loader: Loader::new(&cc.egui_ctx),
@@ -260,6 +265,7 @@ impl ExplorerApp {
         self.collect_branch_commands(ctx);
         self.collect_properties(ctx);
         self.collect_updates();
+        self.collect_launcher(ctx);
         // On a pu travailler ailleurs (éditeur, terminal) : relire Git.
         let refocused = ctx.input(|i| {
             i.events
@@ -365,6 +371,7 @@ impl eframe::App for ExplorerApp {
             symfony: &self.symfony,
             yarn: &self.yarn,
             updates: &self.updates,
+            launcher: &self.launcher,
             marker: marker.as_ref(),
             tasks: &tasks,
             cut: self.clipboard.cut_paths(),

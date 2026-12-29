@@ -182,6 +182,8 @@ pub struct Settings {
     /// Chercher une version plus récente au démarrage (boîte « À propos »).
     /// Non par défaut : Wasabi n'appelle pas GitHub de lui-même.
     pub check_updates: bool,
+    /// Ne plus proposer d'ajouter l'AppImage au menu des applications.
+    pub launcher_declined: bool,
 }
 
 impl Settings {

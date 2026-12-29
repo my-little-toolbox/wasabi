@@ -31,7 +31,7 @@ cargo run -- /usr/share        # ouvre un dossier précis
 cargo run --release            # version optimisée (plus rapide)
 ```
 
-## Installer dans le menu des applications
+## Installer depuis les sources
 
 Le script `packaging/linux/install.sh` compile la version optimisée puis
 installe le programme, son lanceur (`wasabi.desktop`), son icône et ses
@@ -49,6 +49,9 @@ Pour tous les utilisateurs, compiler d'abord sans `sudo`, puis installer dans
 cargo build --release --locked
 sudo packaging/linux/install.sh             # implique --no-build
 ```
+
+L'AppImage n'a pas besoin de ce script : elle
+[s'ajoute elle-même au menu](#dans-le-menu-des-applications).
 
 Autres options : `--prefix /un/dossier`, `--no-build` ; la variable `DESTDIR`
 est respectée. Le lanceur contient le chemin complet du programme :
@@ -75,8 +78,7 @@ chmod +x wasabi-0.55.0-linux-x86_64.AppImage
 ```
 
 Sur un système sans FUSE (un conteneur, par exemple), ajouter
-`--appimage-extract-and-run`. L'AppImage ne s'ajoute pas au menu des
-applications.
+`--appimage-extract-and-run`.
 
 Pour la fabriquer depuis les sources, seul **Docker** est nécessaire (ni
 Rust ni paquets système) :
@@ -86,6 +88,32 @@ packaging/linux/appimage/package.sh
 ```
 
 Le fichier est écrit dans `target/package/`.
+
+### Dans le menu des applications
+
+Au premier lancement, l'AppImage propose de s'ajouter au menu des applications.
+La ranger d'abord à sa place définitive (`~/Applications`, par exemple).
+
+![Ajouter Wasabi au menu des applications](images/menu-applications.png)
+
+- **Ajouter** installe son lanceur et son icône, pour votre compte seulement et
+  sans `sudo`. **Ouvrir les dossiers avec Wasabi** (décochée) en fait aussi
+  l'explorateur par défaut du bureau.
+- **Non merci** ne repose plus la question. **Échap** la remet au prochain
+  lancement.
+
+Si le menu a déjà un lanceur pour Wasabi, installé par `install.sh` ou modifié à
+la main, la boîte le dit et propose de le **remplacer**. Le programme installé par
+`install.sh` (`~/.local/bin/wasabi`) n'est pas touché.
+
+Une [mise à jour](#mettre-à-jour) ne change rien au menu. Si l'AppImage est
+déplacée ou renommée, la lancer une fois de sa nouvelle place corrige le lanceur.
+Lancer une seconde AppImage ne change pas le menu tant que la première existe.
+
+Tout se change dans
+[*Préférences › Système*](11-preferences.md#système). Avant de supprimer
+l'AppImage, y décocher **Wasabi dans le menu des applications** retire son lanceur
+et son icône.
 
 ## Mettre à jour
 

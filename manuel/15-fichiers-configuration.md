@@ -11,6 +11,8 @@ Tous ces fichiers sont du texte, modifiables à la main **Wasabi fermé**.
 | `$XDG_CONFIG_HOME/wasabi/bookmarks.conf` | favoris |
 | `$XDG_CONFIG_HOME/wasabi/folders.conf` | affichage des dossiers en lecture seule et de la corbeille |
 | `.wasabicfg` dans chaque dossier | affichage de ce dossier |
+| `$XDG_DATA_HOME/applications/wasabi.desktop` (`~/.local/share/applications`) | lanceur de l'AppImage, si elle est dans le menu des applications |
+| `$XDG_CONFIG_HOME/mimeapps.list` | applications par défaut du bureau : Wasabi n'y change que celle des dossiers, à la demande |
 | `$XDG_CACHE_HOME/thumbnails/` (`~/.cache/thumbnails`) | miniatures, partagées avec les autres applications |
 
 ## `preferences.conf`
@@ -29,6 +31,7 @@ hide_bookmarks_bar=false
 editor=nano
 editor_in_terminal=true
 check_updates=false
+launcher_declined=false
 integration.symfony=true
 integration.cargo=true
 integration.yarn=false
@@ -45,6 +48,7 @@ integration.yarn=false
 | `editor` | commande de l'éditeur de texte, options comprises (`nano` par défaut) |
 | `editor_in_terminal` | l'éditeur s'ouvre dans le terminal intégré, en plein écran |
 | `check_updates` | rechercher une version plus récente au démarrage (case de *? › À propos*) |
+| `launcher_declined` | ne plus proposer d'ajouter l'AppImage au menu des applications |
 | `integration.<id>` | intégration active (`symfony`, `cargo`, `yarn`) |
 
 ## `.wasabicfg`

@@ -11,6 +11,7 @@ pub mod dialogs;
 pub mod drag_drop;
 mod git_status;
 pub mod help;
+pub mod launcher;
 mod menu_bar;
 mod modal;
 mod preferences;
@@ -82,6 +83,8 @@ pub struct View<'a> {
     pub yarn: &'a crate::yarn::YarnService,
     /// Recherche et installation d'une version plus récente.
     pub updates: &'a crate::update::Updates,
+    /// Entrée de l'AppImage dans le menu des applications.
+    pub launcher: &'a crate::launcher::Launcher,
     /// Marques du dépôt du dossier affiché.
     pub marker: Option<&'a Marker>,
     /// Actions de fichiers en cours ou en attente.
@@ -127,6 +130,8 @@ pub struct UiState {
     pub confirm_close_terminal: Option<(crate::model::terminal::TerminalId, String)>,
     /// Proposer d'ajouter `.wasabicfg` à ce `.gitignore` global.
     pub gitignore_prompt: Option<PathBuf>,
+    /// Proposer d'ajouter Wasabi au menu des applications.
+    pub launcher_prompt: Option<launcher::Prompt>,
     /// Dossier cliqué dans l'arborescence : cible des commandes tant qu'il
     /// est affiché et qu'on n'a pas cliqué dans la liste des fichiers.
     pub tree_focus: Option<PathBuf>,
@@ -228,6 +233,7 @@ impl UiState {
             || self.confirm_delete_branch.is_some()
             || self.confirm_close_terminal.is_some()
             || self.gitignore_prompt.is_some()
+            || self.launcher_prompt.is_some()
             || self.bookmark_panel.is_some()
     }
 }
