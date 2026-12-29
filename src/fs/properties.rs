@@ -4,20 +4,32 @@
 //!
 //! Une modification ne suit jamais un lien symbolique et ne touche que
 //! l'élément affiché : il est ouvert sans le suivre (`O_PATH | O_NOFOLLOW`),
-//! puis reconnu par son disque et son numéro d'inode avant tout changement.
+//! puis reconnu par son disque, son numéro d'inode et sa date de création
+//! avant tout changement.
 
+use std::fs::{File, Metadata};
 use std::io;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-use rustix::fs::{AtFlags, CWD, FileType, OFlags};
+use rustix::fs::{AtFlags, CWD, OFlags};
 use rustix::process::{Gid, Uid};
 
 use super::accounts::Accounts;
 use super::entry::FileEntry;
 use super::trash_bin;
 use crate::model::properties::{Account, Change, Identity, Mode, Properties};
+
+impl Identity {
+    fn of(metadata: &Metadata) -> Self {
+        Self {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+            created: metadata.created().ok(),
+        }
+    }
+}
 
 pub fn read(path: &Path) -> io::Result<Properties> {
     let own = std::fs::symlink_metadata(path)?;
@@ -46,10 +58,7 @@ pub fn read(path: &Path) -> io::Result<Properties> {
     let groups = choosable_groups(&accounts, root, &group);
 
     Ok(Properties {
-        identity: Identity {
-            device: own.dev(),
-            inode: own.ino(),
-        },
+        identity: Identity::of(&own),
         is_link,
         is_folder,
         size: if is_folder { 0 } else { entry.size },
@@ -94,29 +103,25 @@ fn choosable_groups(accounts: &Accounts, root: bool, current: &Account) -> Vec<A
 /// lu. Le propriétaire et le groupe d'abord : leur changement peut retirer
 /// les bits setuid et setgid, que les droits demandés remettent.
 pub fn apply(path: &Path, change: &Change) -> io::Result<()> {
-    let fd = rustix::fs::open(
+    let file = File::from(rustix::fs::open(
         path,
         OFlags::PATH | OFlags::NOFOLLOW | OFlags::CLOEXEC,
         rustix::fs::Mode::empty(),
-    )?;
-    let stat = rustix::fs::fstat(&fd)?;
-    let identity = Identity {
-        device: stat.st_dev,
-        inode: stat.st_ino,
-    };
-    if identity != change.identity {
+    )?);
+    let metadata = file.metadata()?;
+    if Identity::of(&metadata) != change.identity {
         return Err(io::Error::other(
             "l'élément a été remplacé depuis l'ouverture de la fenêtre",
         ));
     }
-    if FileType::from_raw_mode(stat.st_mode) == FileType::Symlink {
+    if metadata.file_type().is_symlink() {
         return Err(io::Error::other(
             "un lien symbolique n'a pas de droits propres",
         ));
     }
     if change.owner.is_some() || change.group.is_some() {
         rustix::fs::chownat(
-            &fd,
+            &file,
             "",
             change.owner.map(Uid::from_raw),
             change.group.map(Gid::from_raw),
@@ -126,7 +131,7 @@ pub fn apply(path: &Path, change: &Change) -> io::Result<()> {
     if let Some(mode) = change.mode {
         // `fchmod` refuse un descripteur `O_PATH` : passer par son lien
         // dans /proc, qui désigne l'inode ouvert et non un chemin.
-        let proc = format!("/proc/self/fd/{}", fd.as_raw_fd());
+        let proc = format!("/proc/self/fd/{}", file.as_raw_fd());
         let mode = rustix::fs::Mode::from_raw_mode(mode.0);
         rustix::fs::chmodat(CWD, proc.as_str(), mode, AtFlags::empty())?;
     }
@@ -216,10 +221,12 @@ mod tests {
         assert!(apply(&link, &change).is_err());
         assert_eq!(mode_of(&target), 0o644);
 
-        // Le fichier lu a été remplacé par un autre du même nom.
+        // Le fichier lu a été remplacé par un autre du même nom, qui peut
+        // recevoir son numéro d'inode. Les dates de création avancent par
+        // pas de quelques millisecondes : attendre qu'elles diffèrent.
         let properties = read(&target).unwrap();
         std::fs::remove_file(&target).unwrap();
-        std::fs::write(dir.join("autre"), "").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(50));
         std::fs::write(&target, "").unwrap();
         std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o644)).unwrap();
         let change = Change {

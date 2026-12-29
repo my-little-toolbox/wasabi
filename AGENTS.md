@@ -441,7 +441,7 @@ d'éléments, dates) et Droits (propriétaire : root seulement ; groupe parmi
 ceux de l'utilisateur ; cases lecture/écriture/exécution, bits spéciaux
 gardés : `model/properties.rs`, `Mode`, `Change`) ; lecture et
 `Action::SetProperties` par un fil (`app/properties.rs`,
-`fs/properties.rs` : `O_PATH | O_NOFOLLOW`, identité disque + inode
+`fs/properties.rs` : `O_PATH | O_NOFOLLOW`, identité disque + inode + date de création
 vérifiée, jamais un lien ni la corbeille ; comptes : `fs/accounts.rs`) ;
 F1 ouvre son chapitre (`HelpState::show` accepte `page.md#titre`) ;
 renommer (F2, *Fichier › Renommer…*, clic droit ; jamais dans la
