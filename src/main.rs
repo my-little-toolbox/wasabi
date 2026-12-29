@@ -7,6 +7,7 @@ mod desktop;
 mod fs;
 mod git;
 mod help;
+mod launcher;
 mod model;
 mod preview;
 mod symfony;

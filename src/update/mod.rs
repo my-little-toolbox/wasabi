@@ -13,6 +13,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 
 use eframe::egui::Context;
 
+pub use install::running_appimage;
 pub use release::{Answer, REPOSITORY};
 
 /// Installation d'une version plus récente.

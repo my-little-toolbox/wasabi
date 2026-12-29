@@ -80,6 +80,9 @@ src/ui/bookmarks/ favoris : barre, menus, fenêtre de l'étoile (Firefox)
 src/update/    mise à jour depuis GitHub : version.rs, release.rs (dernière
                version), install.rs (remplacement de l'AppImage, relance) ;
                affichée par ui/about.rs, décision 0001
+src/launcher/  AppImage dans le menu des applications (lanceur, icône,
+               explorateur par défaut), par un fil d'arrière-plan ; affichée
+               par ui/launcher.rs, décision 0005
 src/terminal/  terminaux intégrés : shell en pseudo-terminal (alacritty_terminal,
                son propre fil), dossier partagé avec l'explorateur par le
                terminal actif (sync.rs) ; onglets dans app/terminal.rs

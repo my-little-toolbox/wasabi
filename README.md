@@ -95,6 +95,12 @@ Procédé repris de Kernal Studio :
 Pour la lancer : `chmod +x`, puis l'ouvrir ; sans FUSE (conteneur), ajouter
 `--appimage-extract-and-run`.
 
+Au premier lancement, elle propose de s'ajouter au menu des applications
+(lanceur, icône, métadonnées, comme `install.sh`, dans `~/.local/share`) et de
+devenir l'explorateur par défaut ; ensuite, Préférences › Système. Elle corrige
+son lanceur si elle a été déplacée. Détails :
+[décision 0005](docs/decisions/0005-menu-des-applications.md).
+
 ## Mise à jour
 
 *? › À propos* recherche la dernière version publiée sur GitHub, à la demande
@@ -485,7 +491,7 @@ Les tailles, marges et espacements de tous les composants sont dans
 
 Fenêtre « Préférences » (Affichage › Préférences…, Ctrl+,), fenêtre à part
 de taille fixe qui laisse la fenêtre principale utilisable (Échap ou « Fermer » la ferme ;
-la redemander la ramène au premier plan), en cinq onglets : « Couleurs » ;
+la redemander la ramène au premier plan), en six onglets : « Couleurs » ;
 « Affichage » (fichiers cachés, arborescence complète, barre des favoris,
 liste des fichiers et dossiers cachés à toujours afficher : noms exacts
 séparés par des virgules, enregistrée quand le champ perd le clavier) ;
@@ -495,7 +501,8 @@ quand le champ perd le clavier ; case « Lancer dans le terminal », cochée) ;
 décocher équivaut à « Ne plus demander », recocher la fait revenir) ;
 « Intégrations » (une case par outil de développement qui ajoute des boutons
 à la barre d'outils : « PHP / Symfony » et « Rust / Cargo », cochées par
-défaut ; « JavaScript / Yarn (expérimental) », décochée par défaut).
+défaut ; « JavaScript / Yarn (expérimental) », décochée par défaut) ; « Système »
+(AppImage dans le menu des applications, explorateur par défaut).
 Ctrl+Tab ou Ctrl+Pg. suiv. passe à l'onglet suivant, Ctrl+Maj+Tab ou
 Ctrl+Pg. préc. au précédent ; l'onglet ouvert est retrouvé à la réouverture
 (pas d'un lancement à l'autre). Ce sont les onglets de
@@ -1027,6 +1034,7 @@ src/
 │   ├── view_saving.rs affichage par dossier : .wasabicfg écrits en
 │   │                  arrière-plan, folders.conf (FolderViewStore)
 │   ├── gitignore.rs   proposer d'ajouter .wasabicfg au .gitignore global
+│   ├── launcher.rs    proposer l'AppImage pour le menu des applications
 │   ├── branches.rs    changer de branche, en supprimer une (fil à part)
 │   ├── properties.rs  fenêtre « Propriétés » : lecture et modifications (fil à part)
 │   ├── bookmarks.rs   favoris : lecture, modifications, enregistrement
@@ -1118,6 +1126,7 @@ src/
 ├── ui/                un module par zone de la fenêtre
 │   ├── menu_bar.rs, toolbar.rs, address_bar.rs, status_bar.rs
 │   ├── tree_panel.rs, dialogs.rs, widgets.rs (dont les menus qui défilent)
+│   ├── launcher.rs    menu des applications : question, onglet « Système »
 │   ├── preferences.rs fenêtre « Préférences »
 │   ├── properties.rs  fenêtre « Propriétés » (Général, Droits)
 │   ├── rename.rs      boîte « Renommer » (un élément, ou règle et aperçu)
@@ -1145,6 +1154,9 @@ src/
 │                      scrollbar.rs (barres de défilement), tabs.rs (onglets),
 │                      terminal.rs (palette du terminal), icons.rs (SVG),
 │                      folder.rs (dossiers illustrés)
+├── launcher/          AppImage dans le menu des applications : entry.rs (texte
+│                      du lanceur), files.rs (fichiers), default_app.rs
+│                      (explorateur par défaut, mimeapps.list)
 ├── update/            version.rs, release.rs (dernière version sur GitHub),
 │                      install.rs (remplacement de l'AppImage, relance)
 └── util/              format.rs (tailles, dates, permissions), worker.rs (fils
@@ -1285,8 +1297,8 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   est relu au plus toutes les dix secondes.
 - Sans installation (`cargo run`), il n'y a pas de lanceur : sous Wayland
   natif, l'icône de fenêtre peut manquer. Voir « Installer ».
-- AppImage : ne s'ajoute pas au menu des applications ; publiée pour x86_64
-  seulement et sans signature ; pas de distribution sans glibc (Alpine). `LD_LIBRARY_PATH`
+- AppImage : déplacée, elle quitte le menu des applications jusqu'à son prochain
+  lancement ; publiée pour x86_64 seulement et sans signature ; pas de distribution sans glibc (Alpine). `LD_LIBRARY_PATH`
   (bibliothèques de secours, s'il en faut) et `XDG_DATA_DIRS` passent aux
   programmes lancés depuis Wasabi, terminal compris.
 - L'identifiant `wasabi` n'est pas au format « nom de domaine inversé » attendu

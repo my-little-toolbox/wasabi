@@ -2,11 +2,12 @@
 key ctrl+comma; pause 2
 P=$(window "Préférences")
 shotwin preferences-couleurs "Préférences"
-for t in affichage editeur git integrations; do
+for t in affichage editeur git integrations systeme; do
   xdotool windowfocus "$P"; key ctrl+Tab; shotwin preferences-$t "Préférences"
 done
 # Intégration Yarn (expérimentale, décochée par défaut) : cochée pour les
 # captures du bouton.
+xdotool windowfocus "$P"; key ctrl+shift+Tab
 xdotool mousemove --window "$P" 24 121 click 1; sleep 0.5
 ferme "Préférences"
 go ~/Projets/site-symfony

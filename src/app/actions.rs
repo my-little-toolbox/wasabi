@@ -245,6 +245,17 @@ impl ExplorerApp {
             Action::CancelUpdate => self.updates.cancel(),
             Action::RestartUpdated => self.restart_updated(ctx),
             Action::SetCheckUpdates(check) => self.settings.check_updates = check,
+            Action::AskRegisterLauncher => self.ask_register_launcher(),
+            Action::RegisterLauncher { open_folders } => {
+                self.settings.launcher_declined = false;
+                self.launcher.register(open_folders);
+            }
+            Action::RemoveLauncher => {
+                self.settings.launcher_declined = true;
+                self.launcher.remove();
+            }
+            Action::DeclineLauncher => self.settings.launcher_declined = true,
+            Action::SetOpensFolders(enabled) => self.launcher.open_folders(enabled),
             Action::ShowHelp(page) => self.ui_state.help.show(page.as_deref()),
             Action::OpenUrl(url) => {
                 if let Err(err) = opener::open_url(&url) {
@@ -269,6 +280,7 @@ impl ExplorerApp {
             Action::ShowPreferences => {
                 self.ui_state.show_preferences = true;
                 self.ui_state.focus_preferences = true;
+                self.launcher.look();
             }
             Action::NewWindow(folder) => {
                 if let Err(err) = opener::open_new_window(&folder) {

@@ -162,7 +162,7 @@ printf 'PS1="\\w \\$ "\n' > "$H/.bashrc"
 
 # --- Configuration de Wasabi ---
 C=$BASE/config/wasabi; mkdir -p "$C"
-printf 'palette=chicago-95\nshow_hidden=false\nfull_tree=false\ngitignore_declined=true\nhide_bookmarks_bar=false\n' > "$C/preferences.conf"
+printf 'palette=chicago-95\nshow_hidden=false\nfull_tree=false\ngitignore_declined=true\nlauncher_declined=true\nhide_bookmarks_bar=false\n' > "$C/preferences.conf"
 TAB=$'\t'
 cat > "$C/bookmarks.conf" <<B
 # Favoris de Wasabi

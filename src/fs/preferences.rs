@@ -111,6 +111,7 @@ fn parse(text: &str) -> Settings {
             ),
             "editor_in_terminal" => set(&mut s.editor.in_terminal, value.parse().ok()),
             "check_updates" => set(&mut s.check_updates, value.parse().ok()),
+            "launcher_declined" => set(&mut s.launcher_declined, value.parse().ok()),
             key => {
                 let integration = key
                     .strip_prefix("integration.")
@@ -129,7 +130,7 @@ fn serialize(s: &Settings) -> String {
         "# Préférences de Wasabi\n\
          palette={}\nshow_hidden={}\nalways_shown={}\nfull_tree={}\ngitignore_declined={}\n\
          hide_bookmarks_bar={}\neditor={}\neditor_in_terminal={}\n\
-         check_updates={}\n",
+         check_updates={}\nlauncher_declined={}\n",
         s.palette.id,
         s.show_hidden,
         s.always_shown,
@@ -139,6 +140,7 @@ fn serialize(s: &Settings) -> String {
         s.editor.command,
         s.editor.in_terminal,
         s.check_updates,
+        s.launcher_declined,
     );
     for integration in Integration::ALL {
         let enabled = s.integrations.enabled(integration);
@@ -169,6 +171,7 @@ mod tests {
                 in_terminal: false,
             },
             check_updates: true,
+            launcher_declined: true,
             ..Settings::default()
         };
         save(&path, &settings).unwrap();

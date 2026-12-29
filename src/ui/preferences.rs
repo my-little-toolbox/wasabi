@@ -1,6 +1,6 @@
 //! Fenêtre « Préférences » : les réglages de `preferences.conf`, regroupés
 //! ici pour alléger les menus, une page par onglet (Couleurs, Affichage, Éditeur, Git,
-//! Intégrations). Fenêtre du système à part (comme celles des
+//! Intégrations, Système). Fenêtre du système à part (comme celles des
 //! tâches), qui ne bloque pas la fenêtre principale. Chaque changement
 //! s'applique et s'enregistre aussitôt ; la fenêtre n'a qu'un bouton
 //! « Fermer ».
@@ -79,7 +79,14 @@ pub fn window(ctx: &Context, view: &View<'_>, state: &mut UiState, actions: &mut
 }
 
 /// Libellés des onglets, dans l'ordre des pages de `page`.
-const TABS: [&str; 5] = ["Couleurs", "Affichage", "Éditeur", "Git", "Intégrations"];
+const TABS: [&str; 6] = [
+    "Couleurs",
+    "Affichage",
+    "Éditeur",
+    "Git",
+    "Intégrations",
+    "Système",
+];
 
 fn contents(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<Action>) {
     let mut chosen = state.preferences_tab;
@@ -90,7 +97,8 @@ fn contents(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
                 1 => display(ui, view, state, actions),
                 2 => editor(ui, view, state, actions),
                 3 => git(ui, view, actions),
-                _ => integrations(ui, view, actions),
+                4 => integrations(ui, view, actions),
+                _ => super::launcher::page(ui, view, actions),
             })
         });
     });
