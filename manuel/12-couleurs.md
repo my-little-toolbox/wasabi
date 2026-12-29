@@ -40,7 +40,7 @@ Creatures*, *Mystery* et *Underwater*, noir sur un fond trop soutenu pour se
 lire, est blanc.
 
 Le [terminal](08-terminal.md) garde toujours les couleurs de l'invite MS-DOS,
-et les icônes les leurs.
+et les [icônes](13-icones.md) les leurs.
 
 ## Suivre xfce-plus
 

@@ -20,6 +20,7 @@ use crate::model::action::Action;
 use crate::model::editor::Editor;
 use crate::model::integration::Integration;
 use crate::model::palette::{self, Palette, XFCE_PLUS};
+use crate::model::settings::IconSource;
 use crate::theme::{Skin, chrome, chrome::ToggleMark, metrics};
 use crate::ui::widgets::Hint;
 
@@ -197,6 +198,23 @@ fn display(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec<
     if super::bookmarks::bar::is_empty(view) {
         response.hint("Elle apparaîtra avec le premier favori qu'elle contient");
     }
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        ui.label("Icônes :");
+        for (source, label, hint) in [
+            (
+                IconSource::Desktop,
+                "du bureau",
+                "Thème d'icônes du bureau, complété par les icônes de Wasabi",
+            ),
+            (IconSource::Wasabi, "de Wasabi", "Toujours les mêmes"),
+        ] {
+            let mark = ToggleMark::Radio(settings.icons == source);
+            if chrome::dialog_toggle(ui, mark, label).hint(hint).clicked() {
+                actions.push(Action::SetIconSource(source));
+            }
+        }
+    });
     ui.add_space(8.0);
     ui.label("Toujours afficher ces fichiers et dossiers cachés :");
     let draft = state

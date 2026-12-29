@@ -17,7 +17,7 @@ use crate::model::always_shown::AlwaysShown;
 use crate::model::editor::Editor;
 use crate::model::integration::Integration;
 use crate::model::palette::Palette;
-use crate::model::settings::{IconSize, Settings, SortColumn, ViewMode};
+use crate::model::settings::{IconSize, IconSource, Settings, SortColumn, ViewMode};
 
 /// Nom écrit dans le fichier pour chaque valeur, et l'inverse. Le `match`
 /// de `$name` est exhaustif : une variante ajoutée sans nom ne compile pas.
@@ -47,6 +47,10 @@ names!(size_name, parse_size, IconSize {
     Medium => "medium",
     Large => "large",
     ExtraLarge => "extra-large",
+});
+names!(source_name, parse_source, IconSource {
+    Desktop => "desktop",
+    Wasabi => "wasabi",
 });
 names!(column_name, parse_column, SortColumn {
     Name => "name",
@@ -100,6 +104,7 @@ fn parse(text: &str) -> Settings {
         let value = value.trim();
         match key.trim() {
             "palette" => set(&mut s.palette, Palette::from_id(value)),
+            "icons" => set(&mut s.icons, parse_source(value)),
             "show_hidden" => set(&mut s.show_hidden, value.parse().ok()),
             "always_shown" => s.always_shown = AlwaysShown::parse(value),
             "full_tree" => set(&mut s.full_tree, value.parse().ok()),
@@ -128,10 +133,11 @@ fn parse(text: &str) -> Settings {
 fn serialize(s: &Settings) -> String {
     let mut text = format!(
         "# Préférences de Wasabi\n\
-         palette={}\nshow_hidden={}\nalways_shown={}\nfull_tree={}\ngitignore_declined={}\n\
+         palette={}\nicons={}\nshow_hidden={}\nalways_shown={}\nfull_tree={}\ngitignore_declined={}\n\
          hide_bookmarks_bar={}\neditor={}\neditor_in_terminal={}\n\
          check_updates={}\nlauncher_declined={}\n",
         s.palette.id,
+        source_name(s.icons),
         s.show_hidden,
         s.always_shown,
         s.full_tree,
@@ -161,6 +167,7 @@ mod tests {
 
         let settings = Settings {
             palette: Palette::from_id("wheat").unwrap(),
+            icons: IconSource::Wasabi,
             show_hidden: true,
             always_shown: AlwaysShown::parse(".c64, .zshrc"),
             full_tree: true,

@@ -156,10 +156,21 @@ pub struct FolderView {
     pub widths: ColumnWidths,
 }
 
+/// D'où viennent les icônes qui ont un nom dans la norme freedesktop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum IconSource {
+    /// Thème d'icônes du bureau, complété par celles de Wasabi.
+    #[default]
+    Desktop,
+    Wasabi,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Settings {
     /// Jeu de couleurs de l'interface.
     pub palette: &'static Palette,
+    /// Icônes du bureau (par défaut) ou de Wasabi.
+    pub icons: IconSource,
     /// Affichage du dossier courant : enregistré par dossier
     /// (`fs/folder_views.rs`), pas dans les préférences.
     pub view: FolderView,

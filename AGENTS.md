@@ -89,6 +89,8 @@ src/terminal/  terminaux intégrés : shell en pseudo-terminal (alacritty_termin
                terminal actif (sync.rs) ; onglets dans app/terminal.rs
 src/ui/        une zone de la fenêtre par module
 src/theme/     le style : metrics.rs (tailles, marges), bevel.rs (reliefs),
+               icons.rs (SVG de Wasabi) et desktop_icons.rs (thème d'icônes du
+               bureau, fil d'arrière-plan : décision 0007),
                skin.rs (couleurs déduites de la palette), chrome.rs (cadres,
                boutons, menus), barres de défilement, onglets, terminal,
                icônes SVG, dossiers illustrés
@@ -135,7 +137,8 @@ déplacement de code, supprimer l'ancien fichier.
    (`chrome::field_text`, `widgets::line_edit`). Vérifier avec `chicago-95`,
    un jeu sombre (`dusk-blue`) et `underwater` (texte blanc sur les fenêtres,
    noir dans les listes).
-4. Icônes **originales** en SVG : ne pas reproduire celles de Microsoft.
+4. Icônes **originales** en SVG : ne pas reproduire celles de Microsoft, ni
+   copier dans le dépôt (captures comprises) celles d'un thème du bureau.
 5. `git` ne se lance que par `git/command.rs`, qui empêche la configuration d'un
    dépôt d'exécuter des programmes. Toute nouvelle sous-commande doit respecter
    le test `never_runs_programs_named_by_the_repository`.

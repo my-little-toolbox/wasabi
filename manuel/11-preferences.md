@@ -24,7 +24,7 @@ ou **Ctrl+Pg. préc.** au précédent. **F1** ouvre ce chapitre dans l'[aide](02
 
 | | |
 |---|---|
-| ![Onglet Affichage](images/preferences-affichage.png) | **Fichiers cachés** (aussi Ctrl+H), **Arborescence complète** (à partir de `/` au lieu du dossier personnel), **Barre des favoris** (aussi Ctrl+Maj+B). **Toujours afficher ces fichiers et dossiers cachés** : noms exacts séparés par des virgules (`.c64, .zshrc`), affichés même quand les fichiers cachés sont masqués ; la liste est enregistrée en quittant le champ (Entrée, Tab, autre onglet, fermeture). Voir [Fichiers cachés](03-affichage.md#fichiers-cachés). |
+| ![Onglet Affichage](images/preferences-affichage.png) | **Fichiers cachés** (aussi Ctrl+H), **Arborescence complète** (à partir de `/` au lieu du dossier personnel), **Barre des favoris** (aussi Ctrl+Maj+B). **Icônes** : celles **du bureau** (par défaut) ou **de Wasabi**, voir [Icônes](13-icones.md#icônes-du-bureau). **Toujours afficher ces fichiers et dossiers cachés** : noms exacts séparés par des virgules (`.c64, .zshrc`), affichés même quand les fichiers cachés sont masqués ; la liste est enregistrée en quittant le champ (Entrée, Tab, autre onglet, fermeture). Voir [Fichiers cachés](03-affichage.md#fichiers-cachés). |
 
 L'affichage de chaque dossier (vue, taille, tri) n'est pas ici : il reste dans
 le menu *Affichage* et la barre d'outils (voir

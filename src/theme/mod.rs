@@ -11,6 +11,7 @@
 
 mod bevel;
 pub mod chrome;
+mod desktop_icons;
 pub mod folder;
 pub mod icons;
 pub mod metrics;
