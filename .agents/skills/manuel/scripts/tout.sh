@@ -10,7 +10,7 @@ WASABI_TAG=v$(python3 packaging/release.py version) cargo build --quiet
 mkdir -p "$IMAGES"
 # Les scénarios sont indépendants : chacun sa démo et son écran, en parallèle.
 jobs=()
-for s in ${@:-fenetre menus boites outils appimage millennium wheat dusk-blue underwater}; do
+for s in ${@:-fenetre menus boites outils appimage xfce-plus millennium wheat dusk-blue underwater}; do
   # Un scénario, ou un jeu de couleurs : une capture de la fenêtre avec.
   scenario=$HERE/scenarios/$s.sh id=chicago-95
   [ -f "$scenario" ] || { scenario=$HERE/scenarios/couleurs.sh; id=$s; }

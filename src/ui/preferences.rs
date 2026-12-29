@@ -10,7 +10,7 @@
 //! préférences.
 
 use eframe::egui::{
-    Align, CentralPanel, Context, Frame, Key, Layout, Margin, Panel, Sense, Ui, Vec2,
+    Align, CentralPanel, Context, Frame, Key, Layout, Margin, Panel, Response, Sense, Ui, Vec2,
     ViewportBuilder, ViewportCommand, ViewportId, vec2,
 };
 
@@ -19,7 +19,7 @@ use super::{UiState, View, widgets};
 use crate::model::action::Action;
 use crate::model::editor::Editor;
 use crate::model::integration::Integration;
-use crate::model::palette;
+use crate::model::palette::{self, Palette, XFCE_PLUS};
 use crate::theme::{Skin, chrome, chrome::ToggleMark, metrics};
 use crate::ui::widgets::Hint;
 
@@ -109,9 +109,16 @@ fn contents(ui: &mut Ui, view: &View<'_>, state: &mut UiState, actions: &mut Vec
     }
 }
 
-/// Jeux de couleurs, clairs puis sombres, avec un échantillon chacun. Un
+/// Jeux de couleurs : celui du bureau (seulement si xfce-plus en a appliqué
+/// un), les clairs puis les sombres, avec un échantillon chacun. Un
 /// clic l'applique aussitôt.
 fn colors(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
+    if let Some(sample) = view.desktop_palette {
+        ui.label("Du bureau :");
+        palette_choice(ui, view, actions, &XFCE_PLUS, sample)
+            .hint("Suit le thème appliqué par xfce-plus");
+        ui.add_space(6.0);
+    }
     for (title, dark) in [("Clairs :", false), ("Sombres :", true)] {
         ui.label(title);
         let palettes: Vec<_> = palette::ALL
@@ -123,21 +130,34 @@ fn colors(ui: &mut Ui, view: &View<'_>, actions: &mut Vec<Action>) {
         ui.columns(2, |columns| {
             for (ui, palettes) in columns.iter_mut().zip(palettes.chunks(half)) {
                 for &palette in palettes {
-                    ui.horizontal(|ui| {
-                        let (rect, _) = ui.allocate_exact_size(SAMPLE, Sense::empty());
-                        chrome::palette_sample(ui.painter(), rect, palette);
-                        let current = view.settings.palette == palette;
-                        if chrome::dialog_toggle(ui, ToggleMark::Radio(current), palette.label)
-                            .clicked()
-                        {
-                            actions.push(Action::SetPalette(palette));
-                        }
-                    });
+                    palette_choice(ui, view, actions, palette, palette);
                 }
             }
         });
         ui.add_space(6.0);
     }
+}
+
+/// Bouton radio qui choisit `palette`, après un échantillon des couleurs de
+/// `sample`.
+fn palette_choice(
+    ui: &mut Ui,
+    view: &View<'_>,
+    actions: &mut Vec<Action>,
+    palette: &'static Palette,
+    sample: &Palette,
+) -> Response {
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(SAMPLE, Sense::empty());
+        chrome::palette_sample(ui.painter(), rect, sample);
+        let current = view.settings.palette == palette;
+        let response = chrome::dialog_toggle(ui, ToggleMark::Radio(current), palette.label);
+        if response.clicked() {
+            actions.push(Action::SetPalette(palette));
+        }
+        response
+    })
+    .inner
 }
 
 /// Taille de l'échantillon d'un jeu de couleurs.
@@ -291,7 +311,7 @@ fn check(
     checked: bool,
     label: &str,
     action: Action,
-) -> eframe::egui::Response {
+) -> Response {
     let mut checked = checked;
     let response = chrome::check_box(ui, &mut checked, label);
     if response.clicked() {

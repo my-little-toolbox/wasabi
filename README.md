@@ -484,6 +484,12 @@ texte secondaire). Le texte des fenêtres de trois jeux (Dangerous Creatures,
 Mystery, Underwater), noir et peu lisible à l'origine, est blanc : un test
 exige un contraste d'au moins 4,5.
 
+Un jeu de plus, « xfce-plus », suit le thème appliqué à XFCE par xfce-plus, sans
+relancer Wasabi : ses couleurs sont lues dans `~/.themes/xfce-plus/xfce-plus.theme`
+(`fs/xfce_plus.rs`), relu chaque seconde en arrière-plan (`app/desktop_colors.rs`).
+Il n'est proposé que si ce fichier existe
+([décision 0006](docs/decisions/0006-couleurs-de-xfce-plus.md)).
+
 Les tailles, marges et espacements de tous les composants sont dans
 `theme/metrics.rs`, les reliefs dans `theme/bevel.rs`.
 
@@ -1031,6 +1037,7 @@ src/
 │   ├── clipboard.rs   copier, couper, coller : presse-papiers, conflits
 │   ├── appearance.rs  couleurs à l'écran, enregistrement des préférences
 │   │                  et de l'affichage des dossiers
+│   ├── desktop_colors.rs couleurs du thème appliqué par xfce-plus, suivies
 │   ├── view_saving.rs affichage par dossier : .wasabicfg écrits en
 │   │                  arrière-plan, folders.conf (FolderViewStore)
 │   ├── gitignore.rs   proposer d'ajouter .wasabicfg au .gitignore global
@@ -1074,6 +1081,7 @@ src/
 │   ├── conf.rs        petits fichiers : lecture si présent, écriture atomique
 │   │                  (temporaire neuf, jamais un lien suivi)
 │   ├── preferences.rs lecture et écriture des préférences
+│   ├── xfce_plus.rs   couleurs du thème appliqué par xfce-plus
 │   ├── bookmarks.rs   bookmarks.conf (lecture tolérante, écriture atomique)
 │   ├── folder_views.rs .wasabicfg de chaque dossier, folders.conf
 │   ├── entry.rs       un fichier et son type
@@ -1330,7 +1338,7 @@ jour en même temps que le code. `CLAUDE.md` renvoie vers `AGENTS.md`.
   hors de Wasabi n'est pas vue ; une surveillance lancée par Wasabi survit s'il
   est tué (SIGKILL, plantage) au lieu d'être fermé.
 - Une seule allure ; ni police, ni taille de texte, ni couleurs personnelles ;
-  les couleurs claires ou sombres du bureau ne sont pas suivies.
+  les couleurs du bureau ne sont suivies que si elles viennent de xfce-plus.
 - La police est celle fournie par egui, sans police pixelisée. Les
   caractères qu'elle n'a pas (japonais, chinois, coréen, arabe…) sont pris dans
   les polices du système (fontconfig) : il faut en avoir une qui les couvre,
