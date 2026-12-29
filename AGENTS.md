@@ -2,7 +2,8 @@
 
 Explorateur de fichiers Linux en Rust + egui (eframe 0.37), avec la disposition
 et l'allure de celui de Windows 98. **Un seul style** à maintenir (`theme/`) ;
-l'utilisateur ne choisit que les couleurs (`model/palette.rs`). Pas de système
+l'utilisateur ne choisit que les couleurs (`model/palette.rs`), ou suit celles de
+xfce-plus (`fs/xfce_plus.rs`, `app/desktop_colors.rs`, décision 0006). Pas de système
 de thèmes, pas de feuilles de style : essayé avec **tartan**, abandonné à sa
 demande. Ni Wasabi ni Cracotte n'en dépendent plus.
 

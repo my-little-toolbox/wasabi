@@ -9,9 +9,12 @@
 //! leur nom d'origine. Une seule retouche : le texte des fenêtres
 //! de « Dangerous Creatures », « Mystery » et « Underwater », noir à l'origine sur un
 //! fond trop soutenu pour le lire, est blanc.
+//!
+//! « xfce-plus » ([`XFCE_PLUS`]) n'a pas de couleurs à lui : il suit celles du
+//! thème appliqué au bureau par xfce-plus (`fs/xfce_plus.rs`).
 
 /// Couleurs `0xrrggbb` d'un jeu.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Palette {
     /// Nom écrit dans `preferences.conf`.
     pub id: &'static str,
@@ -38,7 +41,19 @@ impl Palette {
     pub const DEFAULT: &'static Self = &ALL[0];
 
     pub fn from_id(id: &str) -> Option<&'static Self> {
-        ALL.iter().find(|p| p.id == id)
+        ALL.iter().chain([&XFCE_PLUS]).find(|p| p.id == id)
+    }
+
+    /// Jeu « xfce-plus » aux couleurs du bureau, dans l'ordre de [`palette`].
+    /// Un texte trop peu lisible devient noir ou blanc, comme dans les autres
+    /// jeux.
+    pub fn xfce_plus(colors: [u32; 9]) -> Self {
+        let mut p = palette(XFCE_PLUS.id, XFCE_PLUS.label, colors);
+        p.text = readable(p.text, p.face, TEXT_CONTRAST);
+        p.field_text = readable(p.field_text, p.field, TEXT_CONTRAST);
+        p.tooltip_text = readable(p.tooltip_text, p.tooltip, TEXT_CONTRAST);
+        p.selection_text = readable(p.selection_text, p.selection, SELECTION_CONTRAST);
+        p
     }
 
     /// Listes sombres, au texte clair.
@@ -76,6 +91,22 @@ pub fn contrast(a: u32, b: u32) -> f32 {
     a.max(b) / a.min(b)
 }
 
+/// Contraste exigé d'un texte, et de celui de la sélection, qui garde des
+/// couleurs parfois plus douces.
+const TEXT_CONTRAST: f32 = 4.5;
+const SELECTION_CONTRAST: f32 = 3.0;
+
+/// `text` s'il se lit sur `back`, sinon le noir ou le blanc, le plus lisible.
+fn readable(text: u32, back: u32, least: f32) -> u32 {
+    if contrast(text, back) >= least {
+        text
+    } else if contrast(0x000000, back) >= contrast(0xffffff, back) {
+        0x000000
+    } else {
+        0xffffff
+    }
+}
+
 /// Dans l'ordre : fond et son texte, arête, champs et leur texte, sélection
 /// et son texte, infobulle et son texte.
 const fn palette(id: &'static str, label: &'static str, colors: [u32; 9]) -> Palette {
@@ -104,6 +135,14 @@ const fn palette(id: &'static str, label: &'static str, colors: [u32; 9]) -> Pal
         tooltip_text,
     }
 }
+
+/// Suit le thème appliqué par xfce-plus. Ce sont les couleurs de
+/// « Chicago 95 », tant que celles du bureau ne sont pas connues.
+pub static XFCE_PLUS: Palette = Palette {
+    id: "xfce-plus",
+    label: "xfce-plus",
+    ..ALL[0]
+};
 
 /// « Chicago 95 », puis Redmond97 SE par ordre alphabétique.
 #[rustfmt::skip]
@@ -172,6 +211,26 @@ mod tests {
     }
 
     #[test]
+    fn xfce_plus_can_be_saved_and_stays_readable() {
+        assert_eq!(Palette::from_id("xfce-plus"), Some(&XFCE_PLUS));
+        assert!(!ALL.iter().any(|p| p.id == XFCE_PLUS.id));
+
+        // Noir sur gris soutenu, blanc sur jaune, le reste lisible.
+        let p = Palette::xfce_plus([
+            0x707070, 0x000000, 0x060606, 0xffffff, 0x000080, 0xffff00, 0xffffff, 0x000000,
+            0x202020,
+        ]);
+        assert_eq!(
+            (p.id, p.face, p.field_text),
+            (XFCE_PLUS.id, 0x707070, 0x000080)
+        );
+        assert_eq!(
+            (p.text, p.selection_text, p.tooltip_text),
+            (0xffffff, 0x000000, 0xffffff)
+        );
+    }
+
+    #[test]
     fn dark_palettes_are_told_apart() {
         assert_eq!(Palette::DEFAULT.label, "Chicago 95");
         assert!(!Palette::DEFAULT.is_dark());
@@ -185,10 +244,10 @@ mod tests {
     fn text_stands_out_everywhere() {
         for p in &ALL {
             for (text, back, least) in [
-                (p.text, p.face, 4.5),
-                (p.field_text, p.field, 4.5),
-                (p.tooltip_text, p.tooltip, 4.5),
-                (p.selection_text, p.selection, 3.0),
+                (p.text, p.face, TEXT_CONTRAST),
+                (p.field_text, p.field, TEXT_CONTRAST),
+                (p.tooltip_text, p.tooltip, TEXT_CONTRAST),
+                (p.selection_text, p.selection, SELECTION_CONTRAST),
             ] {
                 let got = contrast(text, back);
                 assert!(

@@ -5,7 +5,8 @@
 Wasabi a une seule allure, celle de Windows 95 et 98 : gris, reliefs,
 pointillés et angles droits. Seules ses **couleurs** se choisissent, parmi
 43 jeux, dans *Préférences › Couleurs* (voir
-[Préférences](11-preferences.md#couleurs)). Le changement est immédiat.
+[Préférences](11-preferences.md#couleurs)), ou suivent celles du bureau avec
+[xfce-plus](#suivre-xfce-plus). Le changement est immédiat.
 
 ## Jeux de couleurs
 
@@ -40,6 +41,20 @@ lire, est blanc.
 
 Le [terminal](08-terminal.md) garde toujours les couleurs de l'invite MS-DOS,
 et les icônes les leurs.
+
+## Suivre xfce-plus
+
+xfce-plus applique à XFCE les couleurs d'un thème de Windows 95 ou 98. Le jeu
+**xfce-plus**, en tête de *Préférences › Couleurs*, donne les mêmes à Wasabi, et les
+suit : un autre thème appliqué change aussi Wasabi, en une seconde environ, sans le
+relancer.
+
+![Jeu de couleurs xfce-plus](images/preferences-xfce-plus.png)
+
+- Il n'apparaît que si xfce-plus a déjà appliqué les couleurs d'un thème.
+- Un texte trop peu lisible sur son fond devient noir ou blanc.
+- Si vous choisissez ensuite un autre thème dans les réglages de XFCE, Wasabi garde
+  les dernières couleurs de xfce-plus.
 
 ## L'allure de Windows 98
 

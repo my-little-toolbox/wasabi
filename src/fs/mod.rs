@@ -23,4 +23,5 @@ pub mod rename;
 pub mod trash_bin;
 pub mod tree;
 pub mod uri;
+pub mod xfce_plus;
 pub mod yarn;

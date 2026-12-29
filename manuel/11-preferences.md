@@ -18,7 +18,7 @@ ou **Ctrl+Pg. préc.** au précédent. **F1** ouvre ce chapitre dans l'[aide](02
 
 | | |
 |---|---|
-| ![Onglet Couleurs](images/preferences-couleurs.png) | Choix du **jeu de couleurs**, clairs puis sombres, chacun avec un échantillon : fond des fenêtres, liste et sélection. **Chicago 95** par défaut. Voir [Couleurs](12-couleurs.md). |
+| ![Onglet Couleurs](images/preferences-couleurs.png) | Choix du **jeu de couleurs**, clairs puis sombres, chacun avec un échantillon : fond des fenêtres, liste et sélection. **Chicago 95** par défaut. **xfce-plus**, en tête s'il a appliqué un thème, suit les couleurs du bureau. Voir [Couleurs](12-couleurs.md). |
 
 ## Affichage
 

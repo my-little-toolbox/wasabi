@@ -5,6 +5,7 @@ mod appearance;
 mod bookmarks;
 mod branches;
 mod clipboard;
+mod desktop_colors;
 mod desktop_dnd;
 mod editor;
 mod file_actions;
@@ -100,7 +101,9 @@ pub struct ExplorerApp {
     /// Terminaux intégrés, le premier lancé au premier affichage.
     terminal: Option<terminal::TerminalState>,
     /// Jeu de couleurs appliqué à l'écran.
-    applied_palette: Option<&'static Palette>,
+    applied_palette: Option<Palette>,
+    /// Couleurs du thème appliqué par xfce-plus.
+    desktop_colors: desktop_colors::DesktopColors,
     /// Fichier des préférences (absent sans dossier personnel).
     preferences_file: Option<PathBuf>,
     saved_settings: Settings,
@@ -157,6 +160,7 @@ impl ExplorerApp {
             clipboard: clipboard::Clipboard::new(&cc.egui_ctx),
             terminal: None,
             applied_palette: None,
+            desktop_colors: desktop_colors::DesktopColors::start(&cc.egui_ctx),
             preferences_file,
             saved_settings: settings.persistent(),
             folder_views: FolderViewStore::new(&cc.egui_ctx),
@@ -242,6 +246,7 @@ impl ExplorerApp {
     /// Ce que les fils d'arrière-plan ont terminé depuis l'image précédente.
     fn poll_background(&mut self, ctx: &egui::Context) {
         self.poll_clipboard(ctx);
+        self.desktop_colors.poll();
         self.collect_loaded(ctx, Duration::ZERO);
         self.tree_loader.apply(&mut self.tree, Duration::ZERO);
         // Le fil réveille l'interface à la fin ; avant, il faut une image
@@ -346,6 +351,7 @@ impl eframe::App for ExplorerApp {
         let marker = self.git.marker(&self.directory.path);
         let view = ui::View {
             settings: &self.settings,
+            desktop_palette: self.desktop_colors.palette(),
             directory: &self.directory,
             history: &self.history,
             tree: &self.tree,

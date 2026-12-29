@@ -5,14 +5,18 @@ use eframe::egui;
 
 use super::ExplorerApp;
 use crate::fs::preferences;
+use crate::model::palette::XFCE_PLUS;
 use crate::theme;
 
 impl ExplorerApp {
     /// Applique le jeu de couleurs choisi, s'il n'est pas déjà à l'écran.
+    /// « xfce-plus » prend les couleurs du bureau, dès qu'elles sont connues.
     pub(super) fn sync_appearance(&mut self, ctx: &egui::Context) {
-        let wanted = self.settings.palette;
+        let chosen = self.settings.palette;
+        let desktop = self.desktop_colors.palette();
+        let wanted = *desktop.filter(|_| *chosen == XFCE_PLUS).unwrap_or(chosen);
         if self.applied_palette != Some(wanted) {
-            theme::apply(ctx, wanted);
+            theme::apply(ctx, &wanted);
             self.applied_palette = Some(wanted);
             ctx.request_repaint();
         }
