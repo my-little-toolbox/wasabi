@@ -16,6 +16,7 @@ mod shortcuts;
 mod tasks;
 mod terminal;
 mod tree_loading;
+mod updates;
 mod view_saving;
 
 use std::path::PathBuf;
@@ -42,6 +43,7 @@ use crate::symfony::SymfonyService;
 use crate::theme::icons::Icons;
 use crate::thumbnail::Thumbnails;
 use crate::ui::{self, UiState};
+use crate::update::Updates;
 use crate::yarn::YarnService;
 use loading::{Loader, Purpose};
 use tasks::TaskManager;
@@ -75,6 +77,8 @@ pub struct ExplorerApp {
     yarn: YarnService,
     /// Fenêtre « Propriétés » : lecture et modifications.
     properties: properties::PropertiesService,
+    /// Recherche et installation d'une version plus récente.
+    updates: Updates,
     ui_state: UiState,
     tasks: TaskManager,
     /// Lecture du prochain dossier à afficher.
@@ -137,6 +141,7 @@ impl ExplorerApp {
             symfony: SymfonyService::new(&cc.egui_ctx),
             yarn: YarnService::new(&cc.egui_ctx),
             properties: properties::PropertiesService::new(&cc.egui_ctx),
+            updates: Updates::start(&cc.egui_ctx, settings.check_updates),
             ui_state: UiState::default(),
             tasks: TaskManager::new(&cc.egui_ctx),
             loader: Loader::new(&cc.egui_ctx),
@@ -217,6 +222,7 @@ impl ExplorerApp {
             // Quitter au milieu d'une copie laisserait un travail à moitié fait.
             if ctx.input(|i| i.viewport().close_requested()) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                self.updates.restart_in(None);
                 self.ui_state.report(
                     "Des actions sont en cours. Attendez leur fin ou annulez-les \
                      (icône en bas à droite) avant de fermer."
@@ -253,6 +259,7 @@ impl ExplorerApp {
         self.collect_yarn(ctx);
         self.collect_branch_commands(ctx);
         self.collect_properties(ctx);
+        self.collect_updates();
         // On a pu travailler ailleurs (éditeur, terminal) : relire Git.
         let refocused = ctx.input(|i| {
             i.events
@@ -308,6 +315,10 @@ impl eframe::App for ExplorerApp {
         self.inject_external_pointer(ctx, raw_input);
     }
 
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.updates.on_exit();
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         // Avant tout widget : Ctrl+C, Ctrl+X et Ctrl+V d'un champ de saisie.
         ui::clipboard_keys::apply(ui.ctx());
@@ -353,6 +364,7 @@ impl eframe::App for ExplorerApp {
             properties: self.properties.sheet(),
             symfony: &self.symfony,
             yarn: &self.yarn,
+            updates: &self.updates,
             marker: marker.as_ref(),
             tasks: &tasks,
             cut: self.clipboard.cut_paths(),

@@ -4,11 +4,11 @@ Explorateur de fichiers Linux en Rust + egui (eframe 0.37), avec la disposition
 et l'allure de celui de Windows 98. **Un seul style** à maintenir (`theme/`) ;
 l'utilisateur ne choisit que les couleurs (`model/palette.rs`). Pas de système
 de thèmes, pas de feuilles de style : essayé avec **tartan**, abandonné à sa
-demande. Wasabi ne dépend plus de tartan, mais la bibliothèque de Cracotte,
-elle, l'utilise encore : `../tartan` reste nécessaire pour compiler.
+demande. Ni Wasabi ni Cracotte n'en dépendent plus.
 
 Le `README.md` décrit les fonctionnalités et le comportement ; `manuel/` est
-le manuel de l'utilisateur, illustré. Ce fichier dit comment travailler sur le
+le manuel de l'utilisateur, illustré ; `docs/decisions/`, les choix de
+conception et leurs raisons. Ce fichier dit comment travailler sur le
 projet.
 
 ## Attentes de l'utilisateur
@@ -49,8 +49,8 @@ src/help/      aide intégrée : manuel/ inclus par build.rs (embedded.rs),
                recherche (search.rs) ; seul images.rs dépend d'egui
 src/preview/   aperçu texte coloré, avec ses changements Git (diff.rs,
                version commitée par git/committed.rs) ; document.rs : document Cracotte lu
-               et analysé par la bibliothèque de Cracotte (`../cracotte`,
-               sans eframe), rendu par `cracotte::render`
+               et analysé par la bibliothèque de Cracotte (dépendance
+               Git à un commit fixé, sans eframe : décision 0002), rendu par `cracotte::render`
                (ui/content/document_preview.rs) : jamais réimplémenté ici
 src/util/      format.rs ; worker.rs : fils requête/réponse (`latest`,
                `deduplicated`), à réutiliser plutôt que recopier ;
@@ -77,6 +77,9 @@ src/git/       état Git (lecture, fils d'arrière-plan ; écritures à la
                menu des branches (branches.rs), ajout de `.wasabicfg` au
                .gitignore global)
 src/ui/bookmarks/ favoris : barre, menus, fenêtre de l'étoile (Firefox)
+src/update/    mise à jour depuis GitHub : version.rs, release.rs (dernière
+               version), install.rs (remplacement de l'AppImage, relance) ;
+               affichée par ui/about.rs, décision 0001
 src/terminal/  terminaux intégrés : shell en pseudo-terminal (alacritty_terminal,
                son propre fil), dossier partagé avec l'explorateur par le
                terminal actif (sync.rs) ; onglets dans app/terminal.rs
@@ -88,6 +91,10 @@ src/theme/     le style : metrics.rs (tailles, marges), bevel.rs (reliefs),
 assets/icons/  icônes SVG originales
 packaging/linux/ lanceur .desktop, métadonnées AppStream, install.sh ;
                appimage/ : AppImage construite dans Docker (AlmaLinux 9)
+packaging/     release.py : versions et publication ; notices.py : licences
+               des crates dans l'AppImage
+docs/decisions/ un fichier par sujet : l'état actuel et ses raisons
+.github/       CI, publication, dépendances ; .githooks/ : hooks locaux
 manuel/        manuel de l'utilisateur (Markdown lu sur GitHub **et** intégré
                au programme comme aide, F1 ; un chapitre par fichier,
                captures PNG 8 bits dans manuel/images/)
@@ -165,8 +172,13 @@ aussi visible sous `.claude/skills`).
 | `test-visuel` | contrôler l'interface sans écran |
 | `manuel` | manuel utilisateur et ses captures : à chaque changement visible |
 | `verifier-livrer` | avant toute livraison |
+| `pull-request` | issue, branche, commit, pull request, CI, fusion |
+| `release` | publier une version, construire l'AppImage |
 
-## État au 28/12/2026 : version 0.54.0
+## État au 28/12/2026
+
+Cet historique s'arrête à la version 0.54.0 : ensuite, les pull requests et les
+nouveautés de chaque version publiée, et `docs/decisions/` pour les choix.
 
 Historique des demandes, dans l'ordre : explorateur de base ; aperçu d'image ;
 miniatures et tailles d'icônes ; dossiers avec `folder.jpg` ; dossiers avec
@@ -429,7 +441,7 @@ d'éléments, dates) et Droits (propriétaire : root seulement ; groupe parmi
 ceux de l'utilisateur ; cases lecture/écriture/exécution, bits spéciaux
 gardés : `model/properties.rs`, `Mode`, `Change`) ; lecture et
 `Action::SetProperties` par un fil (`app/properties.rs`,
-`fs/properties.rs` : `O_PATH | O_NOFOLLOW`, identité disque + inode
+`fs/properties.rs` : `O_PATH | O_NOFOLLOW`, identité disque + inode + date de création
 vérifiée, jamais un lien ni la corbeille ; comptes : `fs/accounts.rs`) ;
 F1 ouvre son chapitre (`HelpState::show` accepte `page.md#titre`) ;
 renommer (F2, *Fichier › Renommer…*, clic droit ; jamais dans la
@@ -512,9 +524,15 @@ droits appliqués à son contenu dans « Propriétés », propriétés de plusie
 (Ctrl), fusion de dossiers en collant, corbeilles des autres disques, colonne « Emplacement
 d'origine » en vue « Détails », Ctrl+Z, zone
 d'information redimensionnable, miniatures SVG, paquets `.deb`/`.rpm`
-(`cargo-deb`), CI produisant les paquets.
+(`cargo-deb`).
 Ne pas les implémenter sans demande.
 
-## Dépôt
+## Dépôt et méthode
 
-`git init` a été fait mais il n'y a aucun commit. Ne pas committer sans demande.
+- **Jamais de commit ni d'envoi sur `master`** (version publiée) **ni sur
+  `develop`** (prochaine version) : issue, branche depuis `develop`, pull request
+  vers `develop` (skill `pull-request`). `master` ne reçoit que des publications
+  (skill `release`). Les deux sont protégées sur GitHub.
+- Ne pas committer, pousser, fusionner ni publier sans demande.
+- Le numéro de version ne change que par `packaging/release.py`.
+- Un choix qui engage s'écrit dans `docs/decisions/`, dans la même pull request.

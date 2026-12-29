@@ -33,12 +33,17 @@ pub fn run_program(path: &Path) -> io::Result<()> {
 /// Lance une autre instance de Wasabi (le même exécutable), ouverte sur
 /// `folder` : une fenêtre de plus, indépendante de celle-ci.
 pub fn open_new_window(folder: &Path) -> io::Result<()> {
-    let program = appimage_file(
-        &std::env::current_exe()?,
+    let program = own_program(&std::env::current_exe()?);
+    spawn(&[program.into(), folder.into()], Some(folder))
+}
+
+/// Le fichier de Wasabi, lancé depuis `exe` : l'AppImage s'il en vient.
+pub fn own_program(exe: &Path) -> PathBuf {
+    appimage_file(
+        exe,
         std::env::var_os("APPDIR").as_deref(),
         std::env::var_os("APPIMAGE").as_deref(),
-    );
-    spawn(&[program.into(), folder.into()], Some(folder))
+    )
 }
 
 /// Le programme à relancer : dans une AppImage, le fichier `.AppImage`

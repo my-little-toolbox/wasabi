@@ -1,0 +1,36 @@
+# Mises à jour des crates et des actions GitHub : une pull request groupée par
+# semaine pour chacune, vers develop (décision 0002). GitHub lit ce fichier dans
+# master.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    # Aucune : les étiquettes choisissent la rubrique des nouveautés et le
+    # prochain numéro de version (décision 0001).
+    labels: []
+    ignore:
+      # Commit choisi à la main.
+      - dependency-name: cracotte
+      # Même version que celle d'eframe (Cargo.toml) : change avec lui.
+      - dependency-name: winit
+    groups:
+      # À part : une version majeure demande de toucher au code et ne doit pas
+      # retenir les autres. Dependabot compte 0.37 → 0.38 comme mineure, alors
+      # qu'elle peut casser aussi.
+      crates:
+        update-types: [minor, patch]
+      crates-major:
+        update-types: [major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    labels: []
+    groups:
+      actions:
+        patterns: ["*"]

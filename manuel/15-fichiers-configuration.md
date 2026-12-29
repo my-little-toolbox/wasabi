@@ -28,6 +28,7 @@ gitignore_declined=false
 hide_bookmarks_bar=false
 editor=nano
 editor_in_terminal=true
+check_updates=false
 integration.symfony=true
 integration.cargo=true
 integration.yarn=false
@@ -43,6 +44,7 @@ integration.yarn=false
 | `hide_bookmarks_bar` | barre des favoris masquée |
 | `editor` | commande de l'éditeur de texte, options comprises (`nano` par défaut) |
 | `editor_in_terminal` | l'éditeur s'ouvre dans le terminal intégré, en plein écran |
+| `check_updates` | rechercher une version plus récente au démarrage (case de *? › À propos*) |
 | `integration.<id>` | intégration active (`symfony`, `cargo`, `yarn`) |
 
 ## `.wasabicfg`

@@ -48,7 +48,8 @@ le programme. Conséquences :
 | icône ajoutée ou renommée | `13-icones.md` (table dans l'ordre de `icons!`) |
 | raccourci | `14-raccourcis.md` (et le chapitre de la fonction) |
 | limite levée ou nouvelle | `16-limites.md` |
-| version | `manuel/README.md` (« Ce manuel décrit la version… ») |
+| installation, mise à jour | `01-installer-lancer.md` |
+| version | `manuel/README.md` : changée par `packaging/release.py`, pas à la main |
 
 Un nouveau chapitre : fichier numéroté, entrée dans le sommaire, liens
 « ← Précédent / Suivant → » des chapitres voisins.

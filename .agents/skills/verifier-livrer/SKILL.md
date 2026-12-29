@@ -1,16 +1,16 @@
 ---
 name: verifier-livrer
-description: Contrôles à passer avant de livrer une version de Wasabi.
+description: Contrôles à passer avant de pousser un changement de Wasabi.
 ---
 
 # Vérifier et livrer
 
-1. Version : `Cargo.toml` (chaque demande a incrémenté le numéro mineur ;
-   `cargo build` met `Cargo.lock` à jour).
+1. Version : ne pas y toucher, `packaging/release.py` la change à la publication
+   (skill `release`).
 2. README à jour (fonctionnalités, architecture, limites), `AGENTS.md`
-   (section « État ») et **manuel** (`manuel/`, skill `manuel`) : chapitres
-   concernés, captures refaites pour tout changement visible, version dans
-   `manuel/README.md`. Le manuel est mis à jour en même temps que le code,
+   (architecture, règles), `docs/decisions/` (choix qui engage) et **manuel**
+   (`manuel/`, skill `manuel`) : chapitres concernés, captures refaites pour
+   tout changement visible. Le manuel est mis à jour en même temps que le code,
    jamais « plus tard ».
 3. Contrôles :
 
@@ -20,11 +20,15 @@ description: Contrôles à passer avant de livrer une version de Wasabi.
    cargo test
    ```
 
+   Dépendances changées : aussi `cargo deny check` et
+   `python3 packaging/notices.py target/notices` (décisions 0002 et 0004).
+
 4. Toute nouveauté visible : skill `test-visuel`, avec `chicago-95`, `dusk-blue` et
    `underwater`.
 5. `cargo build --locked` : `Cargo.lock` doit être à jour. Pas de zip :
    l'utilisateur travaille dans le dépôt.
-6. Réponse en français, courte : ce qui a changé, comment l'essayer, ce qui a été
+6. Commit, pull request : skill `pull-request`.
+7. Réponse en français, courte : ce qui a changé, comment l'essayer, ce qui a été
    vérifié **et ce qui ne l'a pas été**.
 
 Pour un changement visuel, fournir une capture (celle du manuel convient).
