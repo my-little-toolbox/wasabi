@@ -14,14 +14,14 @@ alacritty_terminal = "0.26"
 # ../cracotte : docs/decisions/0002-dependances.md.
 cracotte = { git = "https://github.com/my-little-toolbox/cracotte", rev = "6ffe334a308e7fa37671cd1f4ca76900f6e4fb45", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-eframe = { version = "0.37", default-features = false, features = ["clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }
 md5 = "0.8"
 png = "0.18"
 # Manuel intégré (aide) : lecture du Markdown de manuel/.
 pulldown-cmark = { version = "0.13", default-features = false }
 raw-window-handle = "0.6"
-resvg = { version = "0.50", default-features = false }
+resvg = { version = "0.51", default-features = false }
 # Mise à jour : réponse de GitHub, somme de contrôle et téléchargement du paquet.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -38,7 +38,7 @@ ureq = "3"
 # Mêmes versions que celles d'eframe : forcer X11, et glisser-déposer XDND.
 winit = { version = "0.30", default-features = false, features = ["x11"] }
 # Glisser-déposer XDND ; XFixes : savoir quand le presse-papiers change.
-x11rb = { version = "0.13", features = ["xfixes"] }
+x11rb = { version = "0.14", features = ["xfixes"] }
 
 # La coloration syntaxique, le dessin des icônes et le décodage des images (mode « aperçu » :
 # photos entières) sont trop lents sans optimisation, même en mise au point.
