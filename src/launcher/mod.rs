@@ -7,6 +7,7 @@
 mod default_app;
 mod entry;
 mod files;
+mod xfce;
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -173,16 +174,16 @@ fn work(places: &Places, appimage: &std::path::Path, job: &Job) -> Outcome {
             "ajouter Wasabi au menu des applications",
             places
                 .register(appimage)
-                .and_then(|()| places.set_opens_folders(open_folders))
+                .and_then(|()| places.set_opens_folders(appimage, open_folders))
                 .map(|()| true),
         ),
         Job::Remove => (
             "retirer Wasabi du menu des applications",
-            places.remove().map(|()| true),
+            places.remove(appimage).map(|()| true),
         ),
         Job::OpenFolders(enabled) => (
             "changer l'explorateur par défaut",
-            places.set_opens_folders(enabled).map(|()| true),
+            places.set_opens_folders(appimage, enabled).map(|()| true),
         ),
     };
     if matches!(done, Ok(true)) {
