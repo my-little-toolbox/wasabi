@@ -31,4 +31,8 @@ if [ -n "$fallback" ]; then
     export LD_LIBRARY_PATH
 fi
 
+# Posée par le lanceur de l'AppImage. zsh donnerait sa valeur comme nom à chaque
+# commande du terminal : `cargo` (rustup) se croirait appelé « wasabi ».
+unset ARGV0
+
 exec "$here/usr/bin/wasabi" "$@"
